@@ -22,3 +22,4 @@ _to_delete/
 *.log
 Thumbs.db
 .DS_Store
+.claude/
