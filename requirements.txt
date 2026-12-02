@@ -1,0 +1,9 @@
+# Modul B — Perencanaan Jalur
+# Wajib (Tahap 1-2):
+numpy>=1.24
+matplotlib>=3.7
+pytest>=7.0
+
+# Opsional (dipakai mulai Tahap 3-4; kode core TIDAK bergantung padanya):
+shapely>=2.0      # operasi polygon lanjutan (dekomposisi sel)
+ortools>=9.8     # pembanding VRP opsional (routing/ortools_solver.py, flag --ortools)

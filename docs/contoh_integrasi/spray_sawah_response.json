@@ -1,0 +1,38 @@
+{
+  "script": "takeoff(7);\ngoto(0, -42.8, 7);\nspray(\"on\");\ngoto(-30, -42.8, 7);\nspray(\"off\");\ngoto(-30, -48.4, 7);\nspray(\"on\");\ngoto(0, -48.4, 7);\nspray(\"off\");\ngoto(0, -54, 7);\nspray(\"on\");\ngoto(-18.4, -54, 7);\nspray(\"off\");\ngoto(0, 0, 7);\nland();\ntakeoff(7);\ngoto(-18.4, -54, 7);\nspray(\"on\");\ngoto(-30, -54, 7);\nspray(\"off\");\ngoto(-30, -59.6, 7);\nspray(\"on\");\ngoto(0, -59.6, 7);\nspray(\"off\");\ngoto(0, -65.2, 7);\nspray(\"on\");\ngoto(-30, -65.2, 7);\nspray(\"off\");\ngoto(0, 0, 7);\nland();",
+  "scripts": [
+    "takeoff(7);\ngoto(0, -42.8, 7);\nspray(\"on\");\ngoto(-30, -42.8, 7);\nspray(\"off\");\ngoto(-30, -48.4, 7);\nspray(\"on\");\ngoto(0, -48.4, 7);\nspray(\"off\");\ngoto(0, -54, 7);\nspray(\"on\");\ngoto(-18.4, -54, 7);\nspray(\"off\");\ngoto(0, 0, 7);\nland();\ntakeoff(7);\ngoto(-18.4, -54, 7);\nspray(\"on\");\ngoto(-30, -54, 7);\nspray(\"off\");\ngoto(-30, -59.6, 7);\nspray(\"on\");\ngoto(0, -59.6, 7);\nspray(\"off\");\ngoto(0, -65.2, 7);\nspray(\"on\");\ngoto(-30, -65.2, 7);\nspray(\"off\");\ngoto(0, 0, 7);\nland();"
+  ],
+  "statements": 30,
+  "warnings": [],
+  "api_version": "1",
+  "scenario": "spray",
+  "method": "boustrophedon",
+  "metrics": {
+    "total_distance": 429.0682482933232,
+    "time": 107.2670620733308,
+    "energy": 13.944718069533002,
+    "battery_end": 92.66736634062744,
+    "turns": 13,
+    "refills": 1,
+    "sorties": 2,
+    "num_waypoints": 19,
+    "vehicles_used": 1,
+    "coverage": 100.0,
+    "overlap": 2.857142857142857,
+    "dose_ok": 100.0,
+    "target_cells": 210,
+    "passes": 6,
+    "spray_liters": 375.0,
+    "violations": {
+      "battery": 0,
+      "tank": 0,
+      "no_fly": 0,
+      "altitude": 0,
+      "sprayed_nospray_cells": 0
+    },
+    "violation_total": 0,
+    "feasible": true,
+    "runtime_s": 0.107381155000013
+  }
+}

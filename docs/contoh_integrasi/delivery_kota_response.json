@@ -1,0 +1,37 @@
+{
+  "script": "takeoff(20);\ngoto(-29, 2, 20);\npickup();\ngoto(-35, -73, 20);\ngoto(-51, -89, 20);\ngoto(-57, -125, 20);\ndrop();\ngoto(-51, -89, 20);\ngoto(-35, -73, 20);\ngoto(0, 0, 20);\nland();",
+  "scripts": [
+    "takeoff(20);\ngoto(-29, 2, 20);\npickup();\ngoto(-35, -73, 20);\ngoto(-51, -89, 20);\ngoto(-57, -125, 20);\ndrop();\ngoto(-51, -89, 20);\ngoto(-35, -73, 20);\ngoto(0, 0, 20);\nland();"
+  ],
+  "statements": 11,
+  "warnings": [
+    "1 titik berada di luar batas peta ±100 m; goto bisa ditolak simulator."
+  ],
+  "api_version": "1",
+  "scenario": "delivery",
+  "method": "proposed",
+  "metrics": {
+    "total_distance": 343.5132638829581,
+    "time": 85.87831597073952,
+    "energy": 13.683498752514867,
+    "battery_end": 86.31650124748512,
+    "turns": 5,
+    "refills": 0,
+    "sorties": 1,
+    "num_waypoints": 9,
+    "vehicles_used": 1,
+    "pickups": 1,
+    "drops": 1,
+    "violations": {
+      "battery": 0,
+      "tank": 0,
+      "no_fly": 0,
+      "altitude": 0,
+      "unserved": 0,
+      "double_pickup": 0
+    },
+    "violation_total": 0,
+    "feasible": true,
+    "runtime_s": 0.0003091659999938656
+  }
+}
