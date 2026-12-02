@@ -25,15 +25,28 @@ def _seen_defects(event: dict) -> list[dict]:
     ]
 
 
-def inspection_state(config: dict, log: list[dict]) -> dict:
-    """Which defects were photographed or marked, which panels were photographed."""
-    panels_all = config["mission"]["panels"]
-    photographed, marked, panels = {}, set(), set()
-    wrong, marks, quality_sum, quality_n = 0, 0, 0.0, 0
-    for e in log:
+class InspectionState:
+    """Which defects were photographed or marked, which panels were photographed.
+
+    Fed one entry at a time, so the mission engine can ask after every photo without
+    replaying the whole log again.
+    """
+
+    def __init__(self, config: dict):
+        self.panels_all = config["mission"]["panels"]
+        self.defect_ids = [d["id"] for d in config["mission"]["defects"]]
+        self.photographed: dict = {}
+        self.marked: set = set()
+        self.panels: set = set()
+        self.wrong = self.marks = self.quality_n = 0
+        self.quality_sum = 0.0
+
+    def feed(self, e: dict) -> None:
         if e["type"] == "photo":
             pos = e["pose"]["pos"]
-            for p in panels_all:
+            for p in self.panels_all:
+                if p["id"] in self.panels:
+                    continue
                 pr = project(e["pose"], {"x": p["x"], "y": p["y"], "z": p["z"], "hx": 1, "hy": 1})
                 facing = (pos[0] - p["x"]) * p["nx"] + (pos[2] - p["z"]) * p["nz"] > 0
                 if (
@@ -43,33 +56,58 @@ def inspection_state(config: dict, log: list[dict]) -> dict:
                     and 0 <= pr["center"][0] <= 1
                     and 0 <= pr["center"][1] <= 1
                 ):
-                    panels.add(p["id"])
+                    self.panels.add(p["id"])
             speed = e.get("speed") if is_number(e.get("speed")) else 0
             yaw_rate = abs(e["yaw_rate"]) if is_number(e.get("yaw_rate")) else 0
             for v in _seen_defects(e):
-                photographed.setdefault(v.get("id"), e["t_ms"])
+                self.photographed.setdefault(v.get("id"), e["t_ms"])
                 sharp = min(
                     1 if speed <= 0.5 else clamp01(1 - (speed - 0.5) / 2.5),
                     1 if yaw_rate <= 10 else clamp01(1 - (yaw_rate - 10) / 50),
                 )
                 area = v.get("area") if is_number(v.get("area")) else 0
-                quality_sum += 0.5 * sharp + 0.5 * clamp01(area / 0.003)
-                quality_n += 1
+                self.quality_sum += 0.5 * sharp + 0.5 * clamp01(area / 0.003)
+                self.quality_n += 1
         elif e["type"] == "mark":
-            marks += 1
+            self.marks += 1
             seen = _seen_defects(e)
             if seen:
-                marked.update(v.get("id") for v in seen)
+                self.marked.update(v.get("id") for v in seen)
             else:
-                wrong += 1
-    return {
-        "photographed": photographed,
-        "marked": marked,
-        "panels": panels,
-        "wrong": wrong,
-        "marks": marks,
-        "quality": quality_sum / quality_n if quality_n else 0,
-    }
+                self.wrong += 1
+
+    @property
+    def complete(self) -> bool:
+        return len(self.panels) == len(self.panels_all) and all(
+            d in self.photographed and d in self.marked for d in self.defect_ids
+        )
+
+    def as_dict(self) -> dict:
+        return {
+            "photographed": self.photographed,
+            "marked": self.marked,
+            "panels": self.panels,
+            "wrong": self.wrong,
+            "marks": self.marks,
+            "quality": self.quality_sum / self.quality_n if self.quality_n else 0,
+        }
+
+
+class InspectionTracker:
+    def __init__(self, config: dict):
+        self.state, self.met = InspectionState(config), False
+
+    def feed(self, entry: dict) -> None:
+        if not self.met and entry["type"] in ("photo", "mark"):
+            self.state.feed(entry)
+            self.met = self.state.complete
+
+
+def inspection_state(config: dict, log: list[dict]) -> dict:
+    state = InspectionState(config)
+    for e in log:
+        state.feed(e)
+    return state.as_dict()
 
 
 def _report(config: dict, state: dict) -> dict:
@@ -165,8 +203,10 @@ class InspectionScorer(Scorer):
         return {"found": found, "total": n, "report": _report(ctx.config, state)}
 
     def objectives_met(self, config: dict, log: list[dict]) -> bool:
-        m = config["mission"]
-        state = inspection_state(config, sort_log(log))
-        return len(state["panels"]) == len(m["panels"]) and all(
-            d["id"] in state["photographed"] and d["id"] in state["marked"] for d in m["defects"]
-        )
+        state = InspectionState(config)
+        for e in sort_log(log):
+            state.feed(e)
+        return state.complete
+
+    def tracker(self, config: dict) -> InspectionTracker:
+        return InspectionTracker(config)

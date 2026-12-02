@@ -5,7 +5,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import delete, event, insert
+from sqlalchemy import delete, event, func, insert
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.db.tables import EventRow, MissionRow, RunRow, ScoreRow, TelemetryRow, WorldRow
@@ -247,6 +247,12 @@ class Repo:
                 connection.execute(insert(TelemetryRow), samples)
             if events:
                 connection.execute(insert(EventRow), events)
+
+    def count_entries(self, run_id: str, samples: bool) -> int:
+        table = TelemetryRow if samples else EventRow
+        query = select(func.count()).select_from(table).where(table.run_id == _number(run_id))
+        with self._session() as s:
+            return s.exec(query).one()
 
     def get_log(self, run_id: str) -> list[dict]:
         """Events then samples, each in arrival order (scoring sorts them by time)."""

@@ -10,6 +10,7 @@ router = APIRouter()
 
 POLICY_VIOLATION = 1008
 LOW_BATTERY = 20
+MAX_FRAME = 16_384  # bytes; a real frame is about 250
 
 
 @router.websocket("/ws/v1/runs/{run_id}")
@@ -35,8 +36,11 @@ async def telemetry(socket: WebSocket, run_id: str):
             message = await socket.receive()
             if message["type"] == "websocket.disconnect":
                 break
+            text = message.get("text") or ""
+            if len(text) > MAX_FRAME:
+                continue
             try:
-                frame = TelemetryFrame.model_validate_json(message.get("text") or "")
+                frame = TelemetryFrame.model_validate_json(text)
             except ValidationError:
                 continue  # a broken frame is ignored, the connection stays open
             if not hub.ingest(run_id, {**frame.model_dump(), "type": "sample"}):

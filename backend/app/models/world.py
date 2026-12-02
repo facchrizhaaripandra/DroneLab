@@ -11,6 +11,7 @@ Number = Annotated[float, Field(allow_inf_nan=False)]
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 Point2 = Annotated[list[Number], Field(min_length=2, max_length=2)]
 MAX_FIELD_CELLS = 100_000
+MAX_ITEMS = 200  # victims, panels, defects, zones per world: scoring time grows with them
 
 
 class Open(BaseModel):
@@ -38,7 +39,7 @@ class Victim(Spot):
 
 class SarMission(Open):
     area: Rect
-    victims: list[Victim] = Field(min_length=1)
+    victims: list[Victim] = Field(min_length=1, max_length=MAX_ITEMS)
     markRadius: Positive | None = None
 
     @model_validator(mode="after")
@@ -79,9 +80,9 @@ class Sun(Open):
 
 
 class PhotoMission(Open):
-    landmarks: list[Landmark] = Field(min_length=1)
+    landmarks: list[Landmark] = Field(min_length=1, max_length=50)
     sun: Sun
-    shots: list[Shot] = Field(min_length=1)
+    shots: list[Shot] = Field(min_length=1, max_length=50)
 
     @model_validator(mode="after")
     def subjects_exist(self):
@@ -106,7 +107,7 @@ class Dose(Open):
 
 class AgriMission(Open):
     field: FieldGrid
-    noSpray: list[Rect]
+    noSpray: list[Rect] = Field(max_length=MAX_ITEMS)
     dose: Dose
 
     @model_validator(mode="after")
@@ -122,7 +123,7 @@ class AgriMission(Open):
 class DeliveryMission(Open):
     pickup: Zone
     drop: Zone
-    noFly: list[Rect] = []
+    noFly: list[Rect] = Field(default=[], max_length=MAX_ITEMS)
 
 
 # ---- M5 ----
@@ -153,8 +154,8 @@ class SafeRange(Open):
 
 class InspectionMission(Open):
     structure: Structure
-    panels: list[Panel] = Field(min_length=1)
-    defects: list[Defect] = Field(min_length=1)
+    panels: list[Panel] = Field(min_length=1, max_length=MAX_ITEMS)
+    defects: list[Defect] = Field(min_length=1, max_length=MAX_ITEMS)
     safe: SafeRange
 
 

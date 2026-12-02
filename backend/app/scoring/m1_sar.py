@@ -101,3 +101,22 @@ class SarScorer(Scorer):
     def objectives_met(self, config: dict, log: list[dict]) -> bool:
         found, _, _ = _found(config, log)
         return len(found) == len(config["mission"]["victims"])
+
+    def tracker(self, config: dict) -> "SarTracker":
+        return SarTracker(config)
+
+
+class SarTracker:
+    """Checks each mark once instead of re-reading every earlier mark."""
+
+    def __init__(self, config: dict):
+        self.config, self.found, self.met = config, set(), False
+        self.total = len(config["mission"]["victims"])
+
+    def feed(self, entry: dict) -> None:
+        if self.met or entry["type"] != "mark":
+            return
+        victim = marked_victim(self.config, entry)
+        if victim:
+            self.found.add(victim["id"])
+            self.met = len(self.found) == self.total

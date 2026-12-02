@@ -1,6 +1,7 @@
 """M2: photography and videography."""
 
 import math
+from bisect import bisect_left, bisect_right
 
 from app.scoring.base import Scorer, ScoringContext, is_number, register, visible_of
 from app.scoring.camera import DEG, ang_diff, bearing, in_frame, project
@@ -147,7 +148,7 @@ def video_factors(clip: dict, shot: dict, config: dict, collisions: int) -> dict
 
 
 def clips_of(log: list[dict], fin_ms: float) -> list[dict]:
-    """Recorded clips. A clip still open ends at the finish."""
+    """Recorded clips. A clip still open ends at the finish. `log` is sorted by t_ms."""
     clips, current = [], None
     for e in log:
         if e["type"] == "record_start" and current is None:
@@ -157,8 +158,9 @@ def clips_of(log: list[dict], fin_ms: float) -> list[dict]:
             current = None
     if current is not None:
         clips.append({**current, "end": fin_ms})
-    for c in clips:
-        inside = [e for e in log if c["start"] <= e["t_ms"] <= c["end"]]
+    times = [e["t_ms"] for e in log]
+    for c in clips:  # binary search instead of reading the whole log for every clip
+        inside = log[bisect_left(times, c["start"]) : bisect_right(times, c["end"])]
         c["dur_s"] = (c["end"] - c["start"]) / 1000
         c["samples"] = [e for e in inside if e["type"] == "sample"]
         c["collisions"] = sum(1 for e in inside if e["type"] == "collision")

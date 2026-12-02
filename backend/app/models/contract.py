@@ -3,12 +3,15 @@
 import math
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 
 # int or float, so a stored log keeps the numbers exactly as they arrived
-Millis = Annotated[int | float, Field(ge=0, allow_inf_nan=False)]
-Number = Annotated[int | float, Field(allow_inf_nan=False)]
-Vector = Annotated[list[Number], Field(min_length=3, max_length=3)]
+# strict: true/false are not numbers. The bounds are far beyond any real flight.
+Real = StrictInt | StrictFloat
+Millis = Annotated[Real, Field(ge=0, le=1e8, allow_inf_nan=False)]
+Number = Annotated[Real, Field(allow_inf_nan=False)]
+Coord = Annotated[Real, Field(ge=-1e6, le=1e6, allow_inf_nan=False)]
+Vector = Annotated[list[Coord], Field(min_length=3, max_length=3)]
 FinishReason = Literal["completed", "timeout", "battery", "crashed", "drowned", "out_of_area"]
 
 
@@ -74,7 +77,7 @@ class TelemetryFrame(BaseModel):
 
 class Finish(BaseModel):
     t_ms: Millis
-    battery: Annotated[int | float, Field(ge=0, le=100, allow_inf_nan=False)]
+    battery: Annotated[Real, Field(ge=0, le=100, allow_inf_nan=False)]
     reason: FinishReason
     progress: Number | None = None
 

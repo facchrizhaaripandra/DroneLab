@@ -2,7 +2,9 @@
 
 import math
 import struct
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
+
+WIDE = Context(prec=1000)  # enough digits for any finite float
 
 
 def js_round(x: float) -> int:
@@ -21,7 +23,10 @@ def clamp01(x: float) -> float:
 
 def js_fixed(x: float, digits: int) -> str:
     """Number.prototype.toFixed: rounds the exact binary value, ties away from zero."""
-    return str(Decimal(x).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
+    if math.isinf(x):
+        return "Infinity" if x > 0 else "-Infinity"
+    step = Decimal(1).scaleb(-digits)
+    return str(Decimal(x).quantize(step, rounding=ROUND_HALF_UP, context=WIDE))
 
 
 def js_num(x: float) -> str:

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1 (2026-11-28)
+
+### Diperbaiki
+- Penilaian M5 dengan ratusan foto tanpa menyelesaikan misi melewati batas tunggu simulator 1,5 detik (600 foto: 5,5 detik, sekarang 0,16 detik). Pengecekan tujuan M5 dan M1 kini bertahap.
+- Galat 500 yang membuat run tidak bisa dinilai lagi: `id` cacat berupa list atau objek, angka sangat besar (`1e30`), dan angin `1e300`. Data seperti ini sekarang ditolak (400) atau diabaikan saat penilaian, termasuk yang sudah tersimpan sebelumnya.
+- Nilai `true`/`false` tidak lagi diterima sebagai angka.
+- Ribuan klip video pendek di M2 dinilai jauh lebih cepat.
+
+### Ditambahkan
+- Batas ukuran body, ukuran bingkai telemetri, jumlah peristiwa dan bingkai per run, serta jumlah objek per dunia (lihat `docs/api.md`).
+
 ## 0.2.0 (2026-11-28)
 
 ### Ditambahkan

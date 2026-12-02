@@ -17,6 +17,9 @@ class Recorder:
     def add_entries(self, run_id, entries):
         self.written.append((run_id, len(entries)))
 
+    def count_entries(self, run_id, samples):
+        return 0
+
 
 def test_writing_a_batch_of_samples_is_fast(tmp_path, settings):
     repo = Repo(str(tmp_path / "fast.db"))

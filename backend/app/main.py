@@ -14,6 +14,7 @@ from app.clients.planner import PlannerClient
 from app.config import Settings
 from app.db.repo import Repo
 from app.errors import install_error_handlers
+from app.limits import BodySizeLimit
 from app.service import RunService
 from app.telemetry import TelemetryHub
 
@@ -64,6 +65,7 @@ def create_app(
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type"],
     )
+    app.add_middleware(BodySizeLimit)
     install_error_handlers(app)
     for module in (health, missions, worlds, runs, leaderboard, ai, ws):
         app.include_router(module.router)

@@ -71,17 +71,31 @@ def register(cls: type[Scorer]) -> type[Scorer]:
     return cls
 
 
+# Values no real flight produces. Entries beyond them are ignored, so they cannot overflow
+# the scoring math (the API refuses them already; this also covers data stored earlier).
+MAX_COORD = 1e6  # m or m/s
+MAX_T_MS = 1e8  # about 28 hours
+MAX_WIND = 100  # m/s
+
+
 def is_number(v) -> bool:
     return isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _vector(v) -> bool:
-    return isinstance(v, list | tuple) and len(v) == 3 and all(is_number(x) for x in v)
+    return (
+        isinstance(v, list | tuple)
+        and len(v) == 3
+        and all(is_number(x) and abs(x) <= MAX_COORD for x in v)
+    )
 
 
 def is_usable(entry: dict) -> bool:
     """False for entries a scorer could not read. They are ignored, never an error."""
-    if not isinstance(entry, dict) or not is_number(entry.get("t_ms")):
+    if not isinstance(entry, dict):
+        return False
+    t_ms = entry.get("t_ms")
+    if not is_number(t_ms) or not 0 <= t_ms <= MAX_T_MS:
         return False
     kind = entry.get("type")
     if not isinstance(kind, str):
@@ -91,7 +105,11 @@ def is_usable(entry: dict) -> bool:
     if kind == "wind":
         wind = entry.get("wind")
         return (
-            isinstance(wind, dict) and is_number(wind.get("speed")) and is_number(wind.get("dir"))
+            isinstance(wind, dict)
+            and is_number(wind.get("speed"))
+            and 0 <= wind["speed"] <= MAX_WIND
+            and is_number(wind.get("dir"))
+            and abs(wind["dir"]) <= 3600
         )
     if kind in ("photo", "mark", "drop", "refill"):
         pose = entry.get("pose")
@@ -103,11 +121,17 @@ def is_usable(entry: dict) -> bool:
 
 
 def visible_of(event: dict) -> list[dict]:
-    """The objects a photo or mark saw. Malformed items are skipped."""
+    """The objects a photo or mark saw. Malformed items (odd label or id) are skipped."""
     items = event.get("visible")
     if not isinstance(items, list):
         return []
-    return [v for v in items if isinstance(v, dict) and "label" in v]
+    return [
+        v
+        for v in items
+        if isinstance(v, dict)
+        and isinstance(v.get("label"), str)
+        and (v.get("id") is None or (isinstance(v["id"], int | str) and v["id"] is not True))
+    ]
 
 
 def sort_log(log: list[dict]) -> list[dict]:

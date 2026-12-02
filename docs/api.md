@@ -10,6 +10,20 @@ Alamat lokal: `http://localhost:8000`. Dokumentasi interaktif (Swagger) selalu m
 - CORS dan WebSocket hanya menerima asal di `ALLOWED_ORIGINS`. Alat tanpa header `Origin` diterima.
 - Tidak ada autentikasi. Jalankan hanya di komputer atau jaringan yang Anda percaya.
 
+## Batas
+
+| Batas | Nilai | Bila dilewati |
+|---|---|---|
+| Ukuran body | 1 MB (2 MB untuk `/detect`) | 413 `payload_too_large` |
+| Peristiwa per run | 20.000 | 413 `run_too_large` |
+| Bingkai telemetri per run | 200.000 (sekitar 2,8 jam pada 20 Hz) | bingkai berikutnya diabaikan |
+| Ukuran satu bingkai telemetri | 16 KB | bingkai diabaikan |
+| `t_ms` | 0 sampai 100.000.000 (sekitar 28 jam) | 400 |
+| Koordinat dan kecepatan | ±1.000.000 | 400 di WebSocket dan `finish`; peristiwa disimpan tetapi tidak dinilai |
+| Angka | `true`/`false` bukan angka | 400 |
+| Korban, panel, cacat, zona per dunia | 200 (landmark dan bidikan 50) | 400 |
+| `id` objek di `visible` | angka atau teks | objek itu diabaikan |
+
 | Kode galat | HTTP | Arti |
 |---|---|---|
 | `bad_json` | 400 | body bukan JSON |
@@ -20,6 +34,8 @@ Alamat lokal: `http://localhost:8000`. Dokumentasi interaktif (Swagger) selalu m
 | `unknown_run`, `unknown_mission`, `unknown_world` | 404 | data tidak ada |
 | `no_report` | 404 | laporan hanya untuk misi inspeksi |
 | `conflict` | 409 | id sudah dipakai |
+| `payload_too_large` | 413 | body lebih dari 1 MB (2 MB untuk `/detect`) |
+| `run_too_large` | 413 | run sudah punya 20.000 peristiwa |
 | `run_finished`, `run_not_finished` | 409 | status run tidak cocok |
 | `ai_bad_response`, `planner_bad_response` | 502 | jawaban layanan tidak sesuai kontrak |
 | `ai_down`, `planner_down` | 503 | layanan tidak aktif atau terlalu lama |

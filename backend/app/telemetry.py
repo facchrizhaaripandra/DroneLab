@@ -6,6 +6,8 @@ import time
 
 from app.db.repo import Repo
 
+MAX_SAMPLES_PER_RUN = 200_000  # about 2.8 hours at 20 Hz
+
 
 class TelemetryHub:
     def __init__(self, repo: Repo, flush_interval_s: float):
@@ -15,11 +17,17 @@ class TelemetryHub:
         self._open: dict[str, int] = {}
         self._drained: dict[str, asyncio.Event] = {}
         self._sealed: set[str] = set()
+        self._counts: dict[str, int] = {}  # samples stored or buffered per run
 
     def ingest(self, run_id: str, frame: dict) -> bool:
         """Takes one sample. False when the run is already finished (the frame is dropped)."""
         if run_id in self._sealed:
             return False
+        if run_id not in self._counts:  # first frame since start-up: count what is stored
+            self._counts[run_id] = self.repo.count_entries(run_id, samples=True)
+        if self._counts[run_id] >= MAX_SAMPLES_PER_RUN:
+            return False
+        self._counts[run_id] += 1
         self._buffers.setdefault(run_id, []).append(frame)
         last = self._flushed_at.setdefault(run_id, time.monotonic())
         if time.monotonic() - last >= self.flush_interval_s:

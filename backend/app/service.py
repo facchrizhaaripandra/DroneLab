@@ -10,6 +10,8 @@ from app.scoring import score_run
 from app.scoring.m5_inspection import inspection_report
 from app.telemetry import TelemetryHub
 
+MAX_EVENTS_PER_RUN = 20_000  # a 10 minute run has a few hundred
+
 
 class RunService:
     def __init__(self, repo: Repo, hub: TelemetryHub, settings: Settings):
@@ -48,6 +50,8 @@ class RunService:
             raise ApiError(404, "unknown_run", "Run tidak ditemukan")
         if finished:
             raise ApiError(409, "run_finished", "Run sudah selesai")
+        if self.repo.count_entries(run_id, samples=False) >= MAX_EVENTS_PER_RUN:
+            raise ApiError(413, "run_too_large", "Batas jumlah peristiwa run ini tercapai")
         self.repo.add_entries(run_id, [event])
 
     def log(self, run_id: str) -> list[dict]:
