@@ -10,6 +10,7 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const round1 = (v) => Math.round(v * 10) / 10;
 const timeFactor = (tMs, parS) => clamp01(2 - tMs / 1000 / parS); // full at par time, 0 at 2x par
 const HOME_R = 3;
+export const REFILL_RADIUS = HOME_R + 2; // m, a refill counts within this distance of H (sim-params.json)
 const inRect = (x, z, r) => x >= r.min[0] && x <= r.max[0] && z >= r.min[1] && z <= r.max[1];
 
 // Time spent inside zones of one kind ('nofly', 'fire'): enter/exit pairs, an open interval ends at finish.
@@ -202,7 +203,7 @@ export function replayAgri(config, log) {
   // The simulator draws a new wind for every run and reports it as a 'wind' event; it wins over the config.
   const wind = log.find((e) => e.type === 'wind')?.wind ?? config.wind;
   for (const e of log) {
-    if (e.type === 'refill' && Math.hypot(e.pose.pos[0], e.pose.pos[2]) <= HOME_R + 2) refill(a);
+    if (e.type === 'refill' && Math.hypot(e.pose.pos[0], e.pose.pos[2]) <= REFILL_RADIUS) refill(a);
     else if (e.type === 'sample') sprayStep(a, e, wind);
   }
   return a;

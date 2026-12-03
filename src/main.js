@@ -57,7 +57,7 @@ import { Battery } from "./battery.js";
 import { AabbPhysics, createPhysics } from "./physics.js";
 import { makeWater, missionWaterZones, WATER_WARN } from "./water.js";
 import { DroneDamage } from "./damage.js";
-import { commandContext, createGateway } from "./gateway.js";
+import { commandContext, createGateway, planForEditor } from "./gateway.js";
 import { events } from "./events.js";
 
 const W = 1280,
@@ -242,6 +242,7 @@ const editor = createEditor(stage, {
     commander.state === "paused" ? commander.resume() : runScript(src, true),
   onStop: () => commander.stop("Dihentikan pemain"),
   onNatural: translate,
+  onPlan: planRoute,
 });
 commander.onLog = (e) => editor.log(e);
 
@@ -255,6 +256,30 @@ function runScript(src, stepMode) {
   autopilot.cancel();
   commander.start(stepMode);
   if (stepMode) commander.resume();
+}
+
+// Route planning: the planner (role B) answers through the gateway; the route lands in the editor to check first.
+async function planRoute() {
+  if (!session || session.kind !== "mission") {
+    editor.logText("Rencanakan jalur hanya dipakai di misi", "warn");
+    return;
+  }
+  editor.logText("Meminta rencana jalur ke planner...");
+  // the gateway fills in the world of the run (or of the variant) and the simulator's limits
+  const params =
+    session.runId && gateway.official
+      ? { run_id: session.runId }
+      : { variant: session.variant || undefined };
+  const r = await gateway.plan({
+    scenario: session.def.id,
+    world: {},
+    goal: {},
+    params,
+  });
+  refreshGatewayLabel();
+  const shown = planForEditor(r);
+  for (const l of shown.lines) editor.logText(l.text, l.kind);
+  if (shown.parts.length) editor.setParts(shown.parts);
 }
 
 // Natural language: local parser first, then the LLM through the gateway. Never throws.

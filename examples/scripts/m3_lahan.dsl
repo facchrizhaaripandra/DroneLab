@@ -1,0 +1,17 @@
+takeoff(7);
+goto(37.5, 4.8, 7);
+speed(3.5);
+spray("on");
+goto(42.5, 4.8, 7);
+spray("off");
+goto(42.5, 10.4, 7);
+spray("on");
+goto(26, 10.4, 7);
+spray("off");
+goto(26, 16, 7);
+spray("on");
+goto(42.5, 16, 7);
+spray("off");
+speed(8);
+goto(0, 0, 7);
+land();

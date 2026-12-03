@@ -1,22 +1,24 @@
 """What the gateway adds to a planning request: the simulator's rules and the map of the run.
 
-The planner (role B) must not guess these. The numbers mirror the simulator:
+The planner (role B) must not guess these. They come from contracts/sim-params.json, which
+tests on both sides keep equal to the simulator:
   near_alt        src/missions.js NEAR_ALT          pickup()/drop() only this low
   max_speed       src/config.js PHYS.maxSpeed      horizontal speed at full stick
   spray_env       src/agri.js SPRAY_ENV            spraying that counts in the M3 score
-  swath_width     src/agri.js swathWidth           width = clamp(alt * factor, min, max)
-  max_statements  src/dsl.js                       statements per script
+  swath_width     src/agri.js SWATH                width = clamp(alt * factor, min, max)
+  max_statements  src/dsl.js MAX_STATEMENTS        statements per script
 """
 
 from app.db.repo import Repo
 from app.errors import ApiError
+from app.sim_params import SIM_PARAMS
 
 SIM_LIMITS = {
-    "near_alt": 3,
-    "max_speed": 8,
-    "spray_env": {"alt_min": 3, "alt_max": 8, "speed_max": 4},
-    "swath_width": {"factor": 0.8, "min": 2, "max": 7},
-    "max_statements": 60,
+    "near_alt": SIM_PARAMS["delivery"]["near_alt"],
+    "max_speed": SIM_PARAMS["flight"]["max_speed"],
+    "spray_env": dict(SIM_PARAMS["spray"]["env"]),
+    "swath_width": dict(SIM_PARAMS["spray"]["swath_width"]),
+    "max_statements": SIM_PARAMS["dsl"]["max_statements"],
 }
 
 

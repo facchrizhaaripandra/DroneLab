@@ -1,13 +1,14 @@
 // Script runtime: runs a compiled DSL program on the drone through sim.applyAction() only,
 // like the keyboard, the gamepad and the autopilot. Pure JS (no Three.js). step() does not allocate.
 import { parse, compile } from './dsl.js';
+import { PHYS } from './config.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap180 = (a) => ((a + 180) % 360 + 360) % 360 - 180;
 const CMD_TIMEOUT = 120;   // s per command, so a stuck goto cannot hang the script
 const MAX_FREE_OPS = 500;  // jumps and counters resolved in one step (guards against runaway programs)
-const INSTANT = new Set(['look', 'photo', 'record', 'spray', 'pickup', 'drop', 'mark']);
+const INSTANT = new Set(['look', 'photo', 'record', 'spray', 'pickup', 'drop', 'mark', 'speed']);
 
 // ctx: { autopilot, detect(label)->bool, battery()->percent, act(name, arg)->message|null, setGimbal(deg) }
 export class Commander {
@@ -23,6 +24,7 @@ export class Commander {
     this.logs = [];           // [{ text, kind }] filled when events happen
     this.onLog = () => {};
     this.a = { yaw: 0, climb: 0, strafe: 0, forward: 0 };
+    this.speedCap = null;     // m/s set by speed(v); null = full speed
   }
 
   get running() { return this.state === 'running' || this.state === 'paused'; }
@@ -42,6 +44,7 @@ export class Commander {
   start(stepMode = false) {
     this.stepMode = stepMode;
     this.pc = 0; this.cur = null; this.active = null;
+    this.speedCap = null; // every script starts at full speed
     this.state = stepMode ? 'paused' : 'running';
     this._log(stepMode ? 'Mode langkah: tekan Langkah untuk tiap perintah' : 'Skrip berjalan');
   }
@@ -114,6 +117,7 @@ export class Commander {
 
     if (INSTANT.has(c.name)) {
       if (c.name === 'look') this.ctx.setGimbal(ar[0]);
+      else if (c.name === 'speed') this.speedCap = ar[0];
       else {
         const msg = this.ctx.act(c.name, ar[0]);
         if (msg) this._log(msg);
@@ -186,6 +190,10 @@ export class Commander {
       a.forward = clamp((ex * Math.sin(y) - ez * Math.cos(y)) / 4, -1, 1);
       a.strafe = clamp((ex * Math.cos(y) + ez * Math.sin(y)) / 4, -1, 1);
       a.yaw = c.name === 'move' ? clamp(wrap180(c.holdYaw - sim.yaw) / 30, -1, 1) : 0;
+    }
+    if (this.speedCap !== null) { // full stick = PHYS.maxSpeed, so scale the horizontal stick down
+      const limit = this.speedCap / PHYS.maxSpeed, h = Math.hypot(a.forward, a.strafe);
+      if (h > limit) { a.forward *= limit / h; a.strafe *= limit / h; }
     }
     const speed = Math.hypot(sim.vel[0], sim.vel[2]);
     return dist < (c.name === 'goto' ? 1.0 : 0.6) && Math.abs(ey) < 0.6 && speed < 1.2;

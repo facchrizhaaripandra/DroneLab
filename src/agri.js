@@ -4,8 +4,13 @@
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-export const swathWidth = (alt) => clamp(alt * 0.8, 2, 7); // m, wider when flying higher
+// These numbers are also in backend/contracts/sim-params.json (tests/sim-params.test.js keeps them equal).
+export const SWATH = { factor: 0.8, min: 2, max: 7 };
+export const swathWidth = (alt) => clamp(alt * SWATH.factor, SWATH.min, SWATH.max); // m, wider when flying higher
 export const SPRAY_ENV = { altMin: 3, altMax: 8, speedMax: 4 }; // "good spraying" envelope for the score
+export const FALL_SPEED = 4;          // m/s, how fast the spray falls (sets the wind drift)
+export const SPRAY_RADIUS_CELLS = 0.35; // spray circle radius = swath / 2 + this x cell size
+export const MAX_SPRAY_STEP = 0.3;    // s, longest gap between two samples that still counts as spraying
 
 export function makeAgri(m) {
   const f = m.field, c = f.cell;
@@ -28,7 +33,7 @@ export function refill(a) { if (a.tank < a.m.dose.capacity) { a.tank = a.m.dose.
 
 // One sample: { t_ms, pos, vel, spraying }. wind: { speed, dir } or null.
 export function sprayStep(a, s, wind) {
-  const dt = a.lastMs < 0 ? 0 : Math.min(0.3, (s.t_ms - a.lastMs) / 1000);
+  const dt = a.lastMs < 0 ? 0 : Math.min(MAX_SPRAY_STEP, (s.t_ms - a.lastMs) / 1000);
   a.lastMs = s.t_ms;
   if (!s.spraying || dt <= 0) return;
   const m = a.m, f = m.field, c = f.cell;
@@ -42,8 +47,8 @@ export function sprayStep(a, s, wind) {
   if (alt >= SPRAY_ENV.altMin && alt <= SPRAY_ENV.altMax && speed <= SPRAY_ENV.speedMax) a.goodMs += dt * 1000;
   // Landing point: pushed downwind for the time it takes to fall (about alt / 4 m/s).
   let cx = s.pos[0], cz = s.pos[2];
-  if (wind) { const fall = (alt / 4) * wind.speed; cx += Math.sin(wind.dir * DEG) * fall; cz -= Math.cos(wind.dir * DEG) * fall; }
-  const rr = swathWidth(alt) / 2 + c * 0.35;
+  if (wind) { const fall = (alt / FALL_SPEED) * wind.speed; cx += Math.sin(wind.dir * DEG) * fall; cz -= Math.cos(wind.dir * DEG) * fall; }
+  const rr = swathWidth(alt) / 2 + c * SPRAY_RADIUS_CELLS;
   const i0 = Math.floor((cx - rr - f.min[0]) / c), i1 = Math.floor((cx + rr - f.min[0]) / c);
   const j0 = Math.floor((cz - rr - f.min[1]) / c), j1 = Math.floor((cz + rr - f.min[1]) / c);
   let n = 0;

@@ -9,8 +9,11 @@ npm install
 npm run dev      # buka alamat yang tampil (biasanya http://localhost:5173), Chrome terbaru
 npm test         # uji Node, tanpa browser (termasuk uji HTTP ke mock server)
 npm run bench    # biaya dan alokasi kode per langkah (fisika, skrip, misi)
-npm run mock     # mock gateway di http://localhost:8000 (MOCK_AI=down untuk mensimulasikan AI mati)
+npm run mock     # mock gateway di http://localhost:8000 (MOCK_AI=down / MOCK_PLANNER=down untuk AI / planner mati)
+node scripts/replay.mjs m4_delivery__kota examples/scripts/m4_kota.dsl   # terbangkan skrip tanpa browser, cetak skor
 ```
+
+`scripts/replay.mjs <dunia> <skrip>` menerbangkan skrip DSL di dunia dari `backend/worlds/` (`m3_agri__sawah`, `m3_agri/sawah`, atau jalur berkas) dengan loop yang sama dengan `main.js`: fisika 1/60 s, baterai, mesin misi, sampel 10 Hz. Opsi: `--wind kecepatan,arah[,hembusan]` (tanpa opsi: tanpa angin), `--max detik`, `--log keluar.json`. Bedanya dengan browser: tabrakan memakai AABB (browser memakai Rapier bila sudah dimuat, kotaknya sama), gimbal langsung di sudut tujuan, tanpa kerusakan api di peta realistis. Bila skrip selesai sebelum misi, run diakhiri seperti tombol Selesai. Log dari `--log` bisa dinilai backend: `python tools/score_log.py keluar.json` (dari folder `backend`) membandingkan skor kedua sisi.
 
 ## Backend
 
@@ -116,14 +119,15 @@ Keputusan Fase 3:
 
 Cara pakai: menu Editor perintah (membuka Freeroam dengan editor), atau tekan Enter saat terbang (di misi mana pun). Panel di kiri, di antara telemetri dan peta mini.
 
-- Tab Skrip: Jalankan (Ctrl+Enter), Langkah (satu perintah per tekan), Hentikan, Contoh. Saat berjalan, pernyataan aktif disorot kuning dan log menulis `>>` mulai, `OK` selesai, galat berwarna merah dengan nomor baris.
+- Tab Skrip: Jalankan (Ctrl+Enter), Langkah (satu perintah per tekan), Hentikan, Contoh, Rencanakan jalur. Rencanakan jalur (hanya di misi) meminta rute ke planner lewat gateway (`POST /api/v1/plan`, dengan `run_id` run resmi atau varian) dan memuat skripnya ke editor, tidak langsung jalan. Rute panjang datang per bagian (maksimal 60 pernyataan); pilih bagian dengan ◀ ▶. Gateway atau planner mati: log menulis "Planner offline".
+- `speed(v)` membatasi kecepatan mendatar `goto` dan `move` berikutnya (0,5 sampai 8 m/s); setiap skrip mulai lagi dengan kecepatan penuh. Untuk M3: `speed(4)` sebelum `spray("on")`. Saat berjalan, pernyataan aktif disorot kuning dan log menulis `>>` mulai, `OK` selesai, galat berwarna merah dengan nomor baris.
 - Tab Bahasa natural: parser lokal untuk frasa umum ("naik 5 meter", "mendarat", "putar 360", "maju 12, lalu foto, kemudian pulang"). Yang tidak dikenal dikirim ke `/api/v1/command` (timeout 10 s). Hasil masuk ke tab Skrip untuk diperiksa, tidak langsung jalan.
 - DSL mengikuti SHARED bagian 3: semua perintah dalam tabel, batas nilai diperiksa sebelum jalan, perintah di luar tabel ditolak dengan nomor baris. Batas 60 dihitung per pernyataan (bukan per baris, supaya skrip contoh satu baris tetap sah).
 - Skrip hanya memakai `sim.applyAction()` seperti sumber input lain. Menggerakkan kontrol manual membatalkan skrip. `detect("label")` memakai data lokal (kerucut pandang 80 derajat, 60 m): building, obstacle, target (cincin), dropzone (M4). Sejak Tahap 8, person, fire, smoke, landmark, defect juga bekerja di dunia misi (memakai kamera drone, termasuk sudut gimbal dan mode panas).
 - Perintah foto, rekam, semprot, tandai, pickup/drop terhubung ke sistem misi sejak Tahap 8 (hasilnya ditulis di log editor), look() menggerakkan kamera drone (PIP).
 - Setiap perintah punya batas waktu 120 detik. Perintah terbang saat drone di darat memberi galat "pakai takeoff() dulu".
 - Klien AI (`gateway.js`): `command`, `detect`, `decide` lewat gateway, tidak pernah melempar galat (`{ok:false, reason}`). Cek `/health` tiap 10 detik. HUD: "Server AI terhubung" / "AI offline" dan "Tersambung" / "Mode lokal (stub)". Satu panggilan AI gagal langsung mengubah indikator.
-- Mock server (`npm run mock`): health, missions, runs, events, finish (skor dari kode yang sama dengan stub), leaderboard, detect, decide, command. WebSocket telemetri ditambahkan di Tahap 8. `command` memakai parser lokal, lainnya dijawab skrip contoh dengan `source: "llm"`.
+- Mock server (`npm run mock`): health, missions, runs, events, finish (skor dari kode yang sama dengan stub), leaderboard, detect, decide, command, plan (rute contoh untuk M3 dan M4, misi lain 422 `unsupported_scenario`). WebSocket telemetri ditambahkan di Tahap 8. `command` memakai parser lokal, lainnya dijawab skrip contoh dengan `source: "llm"`.
 - Simulator hanya bicara dengan gateway. `detect` dan `decide` sudah ada di klien tetapi belum dipakai oleh fitur apa pun (menunggu A* dan asisten AI).
 
 ## Fase 5: pengaturan

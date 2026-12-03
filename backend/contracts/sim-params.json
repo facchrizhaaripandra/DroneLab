@@ -1,0 +1,30 @@
+{
+ "_doc": {
+  "purpose": "Angka simulator yang memengaruhi M3 dan M4, untuk planner dan lingkungan latih RL (Peran B). Satu sumber: gateway dan penilai Python membacanya, tes memastikan kode simulator (src/) sama dengan berkas ini.",
+  "units": "meter, detik, m/s, persen baterai per detik",
+  "per_world": "Nilai per dunia (lahan, dosis lo/hi/flow/capacity, angin, titik ambil/antar, zona larangan, batas peta) ada di backend/worlds/<misi>__<varian>.json",
+  "spray_model": "Tiap sampel telemetri yang menyemprot: jumlah = dose.flow x dt (dt maksimal max_step_s), titik jatuh bergeser searah angin sejauh (tinggi / fall_speed) x kecepatan angin, lalu dibagi rata ke sel lahan yang pusatnya berada dalam lingkaran berjari-jari swath/2 + radius_extra_cells x ukuran sel. Lebar swath = clamp(tinggi x factor, min, max).",
+  "battery_model": "Laju kuras per detik saat terbang = (drain_idle + drain_speed x kecepatan terhadap udara + drain_kg x muatan kg) x pengali kerusakan. Dunia boleh menimpa nilai ini lewat config.battery."
+ },
+ "version": "0.2.1",
+ "flight": {
+  "max_speed": 8,
+  "max_climb": 3,
+  "max_alt": 50,
+  "speed_command": {"min": 0.5, "max": 8}
+ },
+ "delivery": {
+  "near_alt": 3,
+  "zone_margin": 1.5
+ },
+ "spray": {
+  "env": {"alt_min": 3, "alt_max": 8, "speed_max": 4},
+  "swath_width": {"factor": 0.8, "min": 2, "max": 7},
+  "fall_speed": 4,
+  "radius_extra_cells": 0.35,
+  "max_step_s": 0.3,
+  "refill_radius": 5
+ },
+ "battery_default": {"drain_idle": 0.05, "drain_speed": 0.02, "drain_kg": 0.05},
+ "dsl": {"max_statements": 60}
+}

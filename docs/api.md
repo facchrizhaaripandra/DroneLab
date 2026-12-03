@@ -175,6 +175,8 @@ Gateway selalu menambahkan `params.limits` dan menimpa nilai dari klien:
 
 `bounds` berasal dari peta dunia (contoh di atas: `m4_delivery` varian `kota`) dan `null` bila run atau varian tidak disebut. Lebar semprot = `clamp(tinggi × factor, min, max)` meter.
 
+Angka `params.limits` (selain `bounds`) dibaca dari [`backend/contracts/sim-params.json`](../backend/contracts/sim-params.json), berkas yang juga memuat model semprot dan baterai bawaan. Skrip DSL dari planner boleh memakai `speed(v)` (0,5 sampai 8 m/s) untuk membatasi kecepatan `goto` dan `move` berikutnya, misalnya `speed(4)` sebelum `spray("on")` di M3. Simulator memuat `script` (atau `scripts` per bagian) ke editor lewat tombol "Rencanakan jalur"; batas tunggu klien 15 s, di atas `PLANNER_TIMEOUT_S` gateway (10 s).
+
 Dari planner: `{"waypoints": [{"id","x","y","z","speed","action","params"}], "stats": {"length_m","est_time_s","est_energy","coverage_pct","compute_ms"}}`, ditambah field opsional `script`, `scripts` (bagian berisi maksimal 60 pernyataan), `warnings`, dan `meta` (`planner`, `model_version`, `seed`). Field opsional yang tidak dikirim planner juga tidak muncul di jawaban gateway. `action` ∈ `fly`, `spray`, `drop`, `capture`, `hover`.
 
 Galat: penolakan planner (4xx dengan `{"error": {"code","message"}}`, misalnya 422 `unsupported_scenario`) diteruskan apa adanya. Planner gagal (5xx) → 502 `planner_error`; jawaban tidak sesuai kontrak → 502 `planner_bad_response`; tidak terjangkau → 503 `planner_down`.

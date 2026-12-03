@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY tools ./tools
 COPY worlds ./worlds
+COPY contracts/sim-params.json ./contracts/sim-params.json
 
 # Run as an unprivileged user; only the data folder is writable.
 RUN useradd --create-home gateway && mkdir data && chown gateway data

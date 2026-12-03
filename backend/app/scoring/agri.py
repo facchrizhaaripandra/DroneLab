@@ -8,15 +8,22 @@ the simulator.
 import math
 
 from app.scoring.jsmath import f32, js_round
+from app.sim_params import SIM_PARAMS
 
 DEG = math.pi / 180
-ENV_ALT = (3, 8)  # m, the "good spraying" height band
-ENV_SPEED = 4  # m/s
-HOME_R = 3
+_SPRAY = SIM_PARAMS["spray"]  # one source for these numbers: contracts/sim-params.json
+ENV_ALT = (_SPRAY["env"]["alt_min"], _SPRAY["env"]["alt_max"])  # m, the "good spraying" band
+ENV_SPEED = _SPRAY["env"]["speed_max"]  # m/s
+FALL_SPEED = _SPRAY["fall_speed"]  # m/s, sets how far the wind pushes the spray
+RADIUS_EXTRA_CELLS = _SPRAY["radius_extra_cells"]
+MAX_STEP_S = _SPRAY["max_step_s"]
+REFILL_RADIUS = _SPRAY["refill_radius"]
+_SWATH = _SPRAY["swath_width"]
 
 
 def swath_width(alt: float) -> float:
-    return min(max(alt * 0.8, 2), 7)  # m, wider when flying higher
+    """m, wider when flying higher."""
+    return min(max(alt * _SWATH["factor"], _SWATH["min"]), _SWATH["max"])
 
 
 class Agri:
@@ -54,7 +61,7 @@ class Agri:
     def spray_step(self, sample: dict, wind: dict | None) -> None:
         """One telemetry sample {t_ms, pos, vel, spraying}."""
         t_ms = sample["t_ms"]
-        dt = 0 if self.last_ms < 0 else min(0.3, (t_ms - self.last_ms) / 1000)
+        dt = 0 if self.last_ms < 0 else min(MAX_STEP_S, (t_ms - self.last_ms) / 1000)
         self.last_ms = t_ms
         if not sample.get("spraying") or dt <= 0:
             return
@@ -75,10 +82,10 @@ class Agri:
         # Landing point: pushed downwind for the time it takes to fall (about alt / 4 m/s).
         cx, cz = sample["pos"][0], sample["pos"][2]
         if wind:
-            fall = (alt / 4) * wind["speed"]
+            fall = (alt / FALL_SPEED) * wind["speed"]
             cx += math.sin(wind["dir"] * DEG) * fall
             cz -= math.cos(wind["dir"] * DEG) * fall
-        rr = swath_width(alt) / 2 + c * 0.35
+        rr = swath_width(alt) / 2 + c * RADIUS_EXTRA_CELLS
         i0 = math.floor((cx - rr - f["min"][0]) / c)
         i1 = math.floor((cx + rr - f["min"][0]) / c)
         j0 = math.floor((cz - rr - f["min"][1]) / c)
@@ -127,7 +134,7 @@ def apply_entry(a: Agri, entry: dict, wind: dict | None) -> None:
     """Feeds one log entry to the spray model: samples spray, a refill near home fills the tank."""
     if entry["type"] == "refill":
         pos = entry["pose"]["pos"]
-        if math.hypot(pos[0], pos[2]) <= HOME_R + 2:
+        if math.hypot(pos[0], pos[2]) <= REFILL_RADIUS:
             a.refill()
     elif entry["type"] == "sample":
         a.spray_step(entry, wind)
