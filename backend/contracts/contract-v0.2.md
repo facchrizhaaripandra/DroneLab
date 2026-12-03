@@ -1,6 +1,6 @@
-# Contract v0.2
+# Contract v0.2.1
 
-**Status: menunggu persetujuan B dan C.** Disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada. Sampai disetujui, `ATURAN_A_INFRASTRUKTUR_BACKEND.md` masih memuat v0.1.
+**Status: menunggu persetujuan B dan C.** v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) hanya menambah field opsional, tidak ada yang dihapus atau diubah. Sampai disetujui, `ATURAN_A_INFRASTRUKTUR_BACKEND.md` masih memuat v0.1.
 
 Sesuai aturan perubahan kontrak: buat Issue berlabel `contract`, minta persetujuan ketiganya, beri tag git, lalu kabari grup. Langkah itu belum dilakukan.
 
@@ -20,7 +20,23 @@ Detail jalur: [`../../docs/api.md`](../../docs/api.md). Skema JSON: [`schemas/`]
 | 8 | Ground truth cacat | `{id, type, pos, normal, size}` | `{id, kind: "retak"\|"karat", face, x, y, z, nx, nz, size}` di `config.mission.defects` | C |
 | 9 | Format galat | `{"error": {"code","message"}}` | tidak berubah | |
 
-## Tambahan baru
+## Penambahan v0.2.1 (planner dan `/command`)
+
+Semua field baru opsional: planner dan klien v0.2 tetap berfungsi tanpa perubahan.
+
+| Arah | Field | Isi |
+|---|---|---|
+| Planner → gateway | `script` | skrip DSL untuk editor simulator |
+| | `scripts` | rute yang sama dibagi per bagian, masing-masing maksimal 60 pernyataan |
+| | `warnings` | daftar pesan teks |
+| | `meta` | `{planner: "classical"\|"rl", model_version, seed}` |
+| Klien → gateway | `params.run_id` atau `params.variant` | gateway mengisi `world` (bila kosong) dari dunia run atau varian itu |
+| Gateway → planner | `params.limits` | selalu diisi gateway, nilai dari klien ditimpa: `near_alt` 3 m, `max_speed` 8 m/s, `spray_env` {`alt_min` 3, `alt_max` 8, `speed_max` 4}, `swath_width` {`factor` 0,8, `min` 2, `max` 7} m, `max_statements` 60, `bounds` {`minX`,`maxX`,`minZ`,`maxZ`} dari peta (`null` bila run atau varian tidak disebut) |
+| Simulator → gateway | `context.variant` pada `/command` | varian dunia yang sedang dimainkan |
+
+Galat planner: penolakan 4xx dengan bentuk `{"error": {"code","message"}}` (misalnya `unsupported_scenario`) diteruskan apa adanya beserta kode HTTP-nya. Planner yang gagal (5xx) menjadi 502 `planner_error`; planner yang tidak terjangkau tetap 503 `planner_down`.
+
+## Tambahan baru (v0.2)
 
 - Peristiwa misi lewat `POST /api/v1/runs/{run_id}/events`, termasuk `wind` (angin run itu).
 - Layanan C juga boleh menyediakan `POST /command` dan `POST /decide` (opsional) serta wajib `GET /health` agar gateway menampilkan `ai: "ok"`.

@@ -118,7 +118,12 @@ def test_plan_is_forwarded_in_contract_form(settings):
 
     with gateway(settings, planner=planner) as client:
         result = client.post("/api/v1/plan", json=PLAN).json()
-    assert seen == [("/plan", PLAN)]
+    [(path, sent)] = seen
+    assert path == "/plan"
+    assert {k: sent[k] for k in ("scenario", "world", "goal")} == {
+        k: PLAN[k] for k in ("scenario", "world", "goal")
+    }
+    assert sent["params"]["limits"]["max_statements"] == 60  # added by the gateway (v0.2.1)
     assert result["waypoints"][0]["action"] == "fly" and result["stats"]["length_m"] == 10
 
 

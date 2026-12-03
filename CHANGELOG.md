@@ -1,5 +1,15 @@
 # Changelog
 
+## Belum dirilis: kontrak v0.2.1 (2026-12-04)
+
+### Ditambahkan
+- Jawaban planner boleh memuat `script`, `scripts`, `warnings`, dan `meta`; gateway meneruskannya ke simulator (A1).
+- Gateway selalu mengirim `params.limits` ke planner (tinggi ambil/antar, kecepatan maksimum, rentang semprot, lebar semprot, batas pernyataan DSL, batas peta). Dengan `params.run_id` atau `params.variant`, gateway juga mengisi `world` dan batas peta dari dunia tersimpan (A5).
+- Simulator mengirim `variant` dalam `context` permintaan `/command` (A3).
+
+### Diperbaiki
+- Penolakan planner (4xx, misalnya `unsupported_scenario`) tidak lagi diubah menjadi 503 `planner_down`; kode dan pesannya diteruskan apa adanya. Planner yang gagal (5xx) dilaporkan sebagai 502 `planner_error`.
+
 ## 0.2.1 (2026-11-28)
 
 ### Diperbaiki

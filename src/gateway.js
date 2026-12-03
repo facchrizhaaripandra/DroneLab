@@ -8,6 +8,18 @@ const TIMEOUT_MS = 1500;      // gateway calls
 const AI_TIMEOUT_MS = 2000;   // detect, decide (SHARED section 5)
 const LLM_TIMEOUT_MS = 10000; // command may call the LLM
 
+// Context of a natural-language command (/command). The variant tells the AI service which world
+// is on screen (e.g. M5 "jembatan" instead of the first variant). Freeroam has no mission and no variant.
+export function commandContext(sim, session) {
+  const ctx = {
+    pose: { pos: sim.pos.slice(), yaw: sim.yaw },
+    battery: Math.round(session ? session.battery.level : 100),
+    mission_id: session && session.def ? session.def.id : 'freeroam',
+  };
+  if (session && session.def && session.variant) ctx.variant = session.variant;
+  return ctx;
+}
+
 // Offline stand-in. Same shape as the real API: it scores from the event log, never from client numbers.
 export function createStubGateway() {
   const runs = new Map();

@@ -10,6 +10,7 @@ from app.models.contract import (
     PlanRequest,
     PlanResponse,
 )
+from app.plan_limits import complete_plan_request
 
 router = APIRouter(prefix="/api/v1", tags=["ai"])
 
@@ -31,6 +32,8 @@ async def decide(body: DecideRequest, request: Request) -> dict:
     return {**reply, "api_version": "1"}
 
 
-@router.post("/plan", response_model=PlanResponse)
+@router.post("/plan", response_model=PlanResponse, response_model_exclude_unset=True)
 async def plan(body: PlanRequest, request: Request):
-    return await request.app.state.planner.plan(body)
+    """Adds the stored world and the simulator's limits (params.limits), then asks the planner."""
+    payload = complete_plan_request(request.app.state.repo, body.model_dump())
+    return await request.app.state.planner.plan(payload)

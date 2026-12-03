@@ -20,7 +20,7 @@ NAMES = [
 
 
 def test_version():
-    assert (CONTRACTS / "VERSION").read_text("utf-8").strip() == "0.2"
+    assert (CONTRACTS / "VERSION").read_text("utf-8").strip() == "0.2.1"
 
 
 def test_schema_files_match_the_models():

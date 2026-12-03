@@ -57,7 +57,7 @@ import { Battery } from "./battery.js";
 import { AabbPhysics, createPhysics } from "./physics.js";
 import { makeWater, missionWaterZones, WATER_WARN } from "./water.js";
 import { DroneDamage } from "./damage.js";
-import { createGateway } from "./gateway.js";
+import { commandContext, createGateway } from "./gateway.js";
 import { events } from "./events.js";
 
 const W = 1280,
@@ -268,12 +268,7 @@ async function translate(text) {
     return local;
   }
   editor.logText("Menghubungi server AI...");
-  const ctx = {
-    pose: { pos: sim.pos.slice(), yaw: sim.yaw },
-    battery: Math.round(session ? session.battery.level : 100),
-    mission_id: session && session.def ? session.def.id : "freeroam",
-  };
-  const r = await gateway.command(text, ctx);
+  const r = await gateway.command(text, commandContext(sim, session));
   refreshGatewayLabel();
   if (!r.ok) {
     editor.logText(
