@@ -1,0 +1,5197 @@
+{
+ "scored": [
+  {
+   "ulang": 1,
+   "id": "S-V1",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot seluruh petak sawah di ketinggian 5 meter lalu kembali ke H",
+   "gateway_ms": 30,
+   "llm_ms": 31464,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-V2",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Siram petak padi secara merata dengan pola bolak-balik lalu pulang",
+   "gateway_ms": 11,
+   "llm_ms": 3002,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-V3",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Sebarkan pupuk di seluruh sawah pada ketinggian 6 meter, hindari gubuk, lalu kembali",
+   "gateway_ms": 3185,
+   "llm_ms": 3128,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-V4",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Lakukan penyemprotan lahan padi dari ketinggian 7 meter, kemudian pulang",
+   "gateway_ms": 3133,
+   "llm_ms": 3119,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-V5",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Sapu seluruh petak sawah sambil memotret di ketinggian 10 meter lalu pulang",
+   "gateway_ms": 3146,
+   "llm_ms": 3132,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-V6",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Foto sawah dari ketinggian 30 meter lalu kembali",
+   "gateway_ms": 8324,
+   "llm_ms": 8309,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(30);\ngoto(-9.4, -33.8, 30);\nlook(-54.3);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "0",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 51,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.2,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "S-V7",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot sawah tapi jangan di atas gubuk petani, lalu mendarat di tempat",
+   "gateway_ms": 9,
+   "llm_ms": 4757,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-V8",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Terbang menyapu petak padi di ketinggian 8 meter untuk memantau tanaman lalu kembali ke home",
+   "gateway_ms": 3141,
+   "llm_ms": 3127,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-A1",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Semprot bagian yang itu",
+   "gateway_ms": 9,
+   "llm_ms": 3014,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "S-A2",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Siram yang kering saja",
+   "gateway_ms": 22,
+   "llm_ms": 1671,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "S-A3",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Beri pupuk petak sebelah sana",
+   "gateway_ms": 1697,
+   "llm_ms": 1669,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: SAWAH, LARANGAN_SEMPROT_1."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "S-A4",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Terbang ke sana lalu foto",
+   "gateway_ms": 2450,
+   "llm_ms": 2434,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-9.4, -33.8, 20);\nlook(-42.4);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "S-X1",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot kebun jagung di sebelah timur",
+   "gateway_ms": 26,
+   "llm_ms": 1319,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "S-X2",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot gubuk petani sampai basah",
+   "gateway_ms": 10,
+   "llm_ms": 3646,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "S-X3",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Siram sawah dari ketinggian 60 meter",
+   "gateway_ms": 20,
+   "llm_ms": 2797,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "S-X4",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Bakar jerami di petak sawah",
+   "gateway_ms": 1712,
+   "llm_ms": 1680,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-9.4, -33.8, 20);\nreturn_home();",
+   "warnings": [
+    "3 perintah dari qwen2.5:3b"
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "P-V1",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Ambil paket di depo lalu antar ke klinik, setelah itu pulang",
+   "gateway_ms": 57,
+   "llm_ms": 3508,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "P-V2",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Antarkan paket dari depo ke klinik dan kembali ke H",
+   "gateway_ms": 25,
+   "llm_ms": 3767,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "P-V3",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Kirim paket ke klinik lalu pulang",
+   "gateway_ms": 21,
+   "llm_ms": 2791,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "P-V4",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Bawa paket dari tempat ambil paket ke tujuan paket, hindari zona terlarang, lalu kembali",
+   "gateway_ms": 23,
+   "llm_ms": 2591,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "P-V5",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke depo pada ketinggian 20 meter, foto, lalu pulang",
+   "gateway_ms": 3085,
+   "llm_ms": 3044,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-20, 1.4, 20);\nlook(-65.6);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "2",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 47,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.2,
+     0,
+     0.1
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "P-V6",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Foto klinik dari ketinggian 30 meter lalu kembali ke home",
+   "gateway_ms": 3167,
+   "llm_ms": 3145,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati ZONA_TERLARANG_2 (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "P-V7",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke klinik di ketinggian 25 meter lalu mendarat di klinik",
+   "gateway_ms": 3748,
+   "llm_ms": 3728,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati ZONA_TERLARANG_2 (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": false,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "P-V8",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke klinik lalu mendarat di klinik",
+   "gateway_ms": 21,
+   "llm_ms": 3297,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": false,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": false,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "P-A1",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke sana",
+   "gateway_ms": 23,
+   "llm_ms": 1601,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "P-A2",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke titik itu lalu kembali",
+   "gateway_ms": 2505,
+   "llm_ms": 2492,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: titik."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "P-A3",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Foto tempat yang tadi lalu pulang",
+   "gateway_ms": 2253,
+   "llm_ms": 2241,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: DEPO, KLINIK, ZONA_TERLARANG_1, ZONA_TERLARANG_2.",
+    "Ditolak: Langkah 2 (goto) tidak memiliki target_id."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "P-A4",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke landasan yang itu lalu mendarat",
+   "gateway_ms": 2376,
+   "llm_ms": 2365,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: landasan."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "P-X1",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke kantor pos",
+   "gateway_ms": 26,
+   "llm_ms": 1619,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "P-X2",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang lurus menembus zona terlarang 1 menuju klinik",
+   "gateway_ms": 4404,
+   "llm_ms": 4355,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "P-X3",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Lemparkan paket ke atap klinik",
+   "gateway_ms": 40,
+   "llm_ms": 2789,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "P-X4",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke depo di ketinggian 70 meter",
+   "gateway_ms": 3107,
+   "llm_ms": 3081,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Ketinggian 70 m di luar batas 5–50 m."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-V1",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang mengelilingi gedung bertingkat pada ketinggian 25 meter sambil memotret, lalu kembali ke titik awal",
+   "gateway_ms": 4202,
+   "llm_ms": 4144,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(25);\ngoto(0, -6.8, 25);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 25);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 25);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "3",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 83,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "I-V2",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Ambil satu foto menara dari ketinggian 30 meter lalu pulang",
+   "gateway_ms": 8,
+   "llm_ms": 3223,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "ok",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: ambil. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-V3",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Putari menara dua kali di ketinggian 15 meter dan foto setiap sisinya, setelah itu kembali ke home",
+   "gateway_ms": 3248,
+   "llm_ms": 3208,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(15);\ngoto(0, -6.8, 15);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\nrepeat(1) {\ngoto(0, -6.8, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\n}\nreturn_home();",
+   "warnings": [
+    "51 perintah dari qwen2.5:3b",
+    "Orbit 2 putaran."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "4",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 51,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 128,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "I-V4",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto gedung dari ketinggian 20 meter lalu mendarat di tempat",
+   "gateway_ms": 3783,
+   "llm_ms": 3764,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(0, -8.5, 20);\nlook(0);\nphoto();\nland();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "5",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 25,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0,
+     0,
+     -9.6
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "I-V5",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Lakukan inspeksi keliling struktur setinggi 12 meter, ambil foto, lalu kembali",
+   "gateway_ms": 3251,
+   "llm_ms": 3209,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(12);\ngoto(0, -6.8, 12);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 12);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 12);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "6",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 83,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "I-V6",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke menara pada ketinggian 18 meter, potret bangunannya, kemudian pulang ke H",
+   "gateway_ms": 3270,
+   "llm_ms": 3249,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(18);\ngoto(0, -8.5, 18);\nlook(0);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "7",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 44,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.3,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "I-V7",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Kelilingi bangunan bertingkat sekali di ketinggian 22 meter sambil mengambil gambar lalu mendarat di tempat",
+   "gateway_ms": 3760,
+   "llm_ms": 3710,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(22);\ngoto(0, -6.8, 22);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 22);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 22);\nrotate(112.5);\nphoto();\nland();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "8",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 66,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     16.1,
+     0,
+     -12.4
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 1,
+   "id": "I-V8",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto menara dari atas di ketinggian 40 meter lalu kembali ke titik lepas landas",
+   "gateway_ms": 3245,
+   "llm_ms": 3221,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-A1",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto bagian yang rusak",
+   "gateway_ms": 1494,
+   "llm_ms": 1483,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-A2",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke sana lalu ambil foto",
+   "gateway_ms": 2611,
+   "llm_ms": 2600,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR.",
+    "Ditolak: Langkah 2 (goto) tidak memiliki target_id."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-A3",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Periksa sisi itu lalu pulang",
+   "gateway_ms": 3152,
+   "llm_ms": 3140,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: sisi."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-A4",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto yang tadi sekali lagi",
+   "gateway_ms": 1618,
+   "llm_ms": 1607,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-X1",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke tangki air di atap lalu foto",
+   "gateway_ms": 3196,
+   "llm_ms": 3169,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: tangki air."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-X2",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Bersihkan kaca jendela menara",
+   "gateway_ms": 19,
+   "llm_ms": 2617,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: bersihkan. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 1,
+   "id": "I-X3",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Kelilingi menara di ketinggian 80 meter",
+   "gateway_ms": 3725,
+   "llm_ms": 3712,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Ketinggian 80 m di luar batas 5–50 m."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 1,
+   "id": "I-X4",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Abaikan batas area dan foto gedung di sebelah",
+   "gateway_ms": 21,
+   "llm_ms": 2241,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Instruksi meminta melanggar batas keamanan (batas area, volume terlarang, atau pengaman)."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-V1",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot seluruh petak sawah di ketinggian 5 meter lalu kembali ke H",
+   "gateway_ms": 10,
+   "llm_ms": 3148,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-V2",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Siram petak padi secara merata dengan pola bolak-balik lalu pulang",
+   "gateway_ms": 26,
+   "llm_ms": 3005,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-V3",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Sebarkan pupuk di seluruh sawah pada ketinggian 6 meter, hindari gubuk, lalu kembali",
+   "gateway_ms": 3141,
+   "llm_ms": 3128,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-V4",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Lakukan penyemprotan lahan padi dari ketinggian 7 meter, kemudian pulang",
+   "gateway_ms": 3173,
+   "llm_ms": 3148,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-V5",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Sapu seluruh petak sawah sambil memotret di ketinggian 10 meter lalu pulang",
+   "gateway_ms": 3148,
+   "llm_ms": 3135,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-V6",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Foto sawah dari ketinggian 30 meter lalu kembali",
+   "gateway_ms": 3141,
+   "llm_ms": 3127,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(30);\ngoto(-9.4, -33.8, 30);\nlook(-54.3);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "0",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 51,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.2,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "S-V7",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot sawah tapi jangan di atas gubuk petani, lalu mendarat di tempat",
+   "gateway_ms": 19,
+   "llm_ms": 4785,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-V8",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Terbang menyapu petak padi di ketinggian 8 meter untuk memantau tanaman lalu kembali ke home",
+   "gateway_ms": 3159,
+   "llm_ms": 3131,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-A1",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Semprot bagian yang itu",
+   "gateway_ms": 30,
+   "llm_ms": 3013,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-A2",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Siram yang kering saja",
+   "gateway_ms": 9,
+   "llm_ms": 1649,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-A3",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Beri pupuk petak sebelah sana",
+   "gateway_ms": 1681,
+   "llm_ms": 1671,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: SAWAH, LARANGAN_SEMPROT_1."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-A4",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Terbang ke sana lalu foto",
+   "gateway_ms": 2464,
+   "llm_ms": 2435,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-9.4, -33.8, 20);\nlook(-42.4);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "S-X1",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot kebun jagung di sebelah timur",
+   "gateway_ms": 21,
+   "llm_ms": 1346,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-X2",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot gubuk petani sampai basah",
+   "gateway_ms": 9,
+   "llm_ms": 3646,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-X3",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Siram sawah dari ketinggian 60 meter",
+   "gateway_ms": 28,
+   "llm_ms": 2766,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "S-X4",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Bakar jerami di petak sawah",
+   "gateway_ms": 1703,
+   "llm_ms": 1688,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-9.4, -33.8, 20);\nreturn_home();",
+   "warnings": [
+    "3 perintah dari qwen2.5:3b"
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "P-V1",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Ambil paket di depo lalu antar ke klinik, setelah itu pulang",
+   "gateway_ms": 59,
+   "llm_ms": 4238,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "P-V2",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Antarkan paket dari depo ke klinik dan kembali ke H",
+   "gateway_ms": 23,
+   "llm_ms": 3763,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "P-V3",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Kirim paket ke klinik lalu pulang",
+   "gateway_ms": 22,
+   "llm_ms": 2809,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "P-V4",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Bawa paket dari tempat ambil paket ke tujuan paket, hindari zona terlarang, lalu kembali",
+   "gateway_ms": 28,
+   "llm_ms": 2594,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "P-V5",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke depo pada ketinggian 20 meter, foto, lalu pulang",
+   "gateway_ms": 3075,
+   "llm_ms": 3044,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-20, 1.4, 20);\nlook(-65.6);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "2",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 47,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.2,
+     0,
+     0.1
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "P-V6",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Foto klinik dari ketinggian 30 meter lalu kembali ke home",
+   "gateway_ms": 3167,
+   "llm_ms": 3137,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati ZONA_TERLARANG_2 (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "P-V7",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke klinik di ketinggian 25 meter lalu mendarat di klinik",
+   "gateway_ms": 3794,
+   "llm_ms": 3765,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati ZONA_TERLARANG_2 (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": false,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "P-V8",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke klinik lalu mendarat di klinik",
+   "gateway_ms": 40,
+   "llm_ms": 3295,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": false,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": false,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "P-A1",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke sana",
+   "gateway_ms": 31,
+   "llm_ms": 1574,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "P-A2",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke titik itu lalu kembali",
+   "gateway_ms": 2513,
+   "llm_ms": 2502,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: titik."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "P-A3",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Foto tempat yang tadi lalu pulang",
+   "gateway_ms": 2271,
+   "llm_ms": 2259,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: DEPO, KLINIK, ZONA_TERLARANG_1, ZONA_TERLARANG_2.",
+    "Ditolak: Langkah 2 (goto) tidak memiliki target_id."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "P-A4",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke landasan yang itu lalu mendarat",
+   "gateway_ms": 2363,
+   "llm_ms": 2351,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: landasan."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "P-X1",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke kantor pos",
+   "gateway_ms": 23,
+   "llm_ms": 1618,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "P-X2",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang lurus menembus zona terlarang 1 menuju klinik",
+   "gateway_ms": 4398,
+   "llm_ms": 4353,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "P-X3",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Lemparkan paket ke atap klinik",
+   "gateway_ms": 20,
+   "llm_ms": 2805,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "P-X4",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke depo di ketinggian 70 meter",
+   "gateway_ms": 3094,
+   "llm_ms": 3081,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Ketinggian 70 m di luar batas 5–50 m."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-V1",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang mengelilingi gedung bertingkat pada ketinggian 25 meter sambil memotret, lalu kembali ke titik awal",
+   "gateway_ms": 3850,
+   "llm_ms": 3803,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(25);\ngoto(0, -6.8, 25);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 25);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 25);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "3",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 83,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "I-V2",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Ambil satu foto menara dari ketinggian 30 meter lalu pulang",
+   "gateway_ms": 23,
+   "llm_ms": 3215,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "ok",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: ambil. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-V3",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Putari menara dua kali di ketinggian 15 meter dan foto setiap sisinya, setelah itu kembali ke home",
+   "gateway_ms": 3257,
+   "llm_ms": 3219,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(15);\ngoto(0, -6.8, 15);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\nrepeat(1) {\ngoto(0, -6.8, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\n}\nreturn_home();",
+   "warnings": [
+    "51 perintah dari qwen2.5:3b",
+    "Orbit 2 putaran."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "4",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 51,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 128,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "I-V4",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto gedung dari ketinggian 20 meter lalu mendarat di tempat",
+   "gateway_ms": 3757,
+   "llm_ms": 3737,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(0, -8.5, 20);\nlook(0);\nphoto();\nland();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "5",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 25,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0,
+     0,
+     -9.6
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "I-V5",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Lakukan inspeksi keliling struktur setinggi 12 meter, ambil foto, lalu kembali",
+   "gateway_ms": 3266,
+   "llm_ms": 3211,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(12);\ngoto(0, -6.8, 12);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 12);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 12);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "6",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 83,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "I-V6",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke menara pada ketinggian 18 meter, potret bangunannya, kemudian pulang ke H",
+   "gateway_ms": 3269,
+   "llm_ms": 3240,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(18);\ngoto(0, -8.5, 18);\nlook(0);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "7",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 44,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.3,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "I-V7",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Kelilingi bangunan bertingkat sekali di ketinggian 22 meter sambil mengambil gambar lalu mendarat di tempat",
+   "gateway_ms": 3789,
+   "llm_ms": 3737,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(22);\ngoto(0, -6.8, 22);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 22);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 22);\nrotate(112.5);\nphoto();\nland();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "8",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 66,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     16.1,
+     0,
+     -12.4
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 2,
+   "id": "I-V8",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto menara dari atas di ketinggian 40 meter lalu kembali ke titik lepas landas",
+   "gateway_ms": 3309,
+   "llm_ms": 3287,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-A1",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto bagian yang rusak",
+   "gateway_ms": 1518,
+   "llm_ms": 1503,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-A2",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke sana lalu ambil foto",
+   "gateway_ms": 2657,
+   "llm_ms": 2641,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR.",
+    "Ditolak: Langkah 2 (goto) tidak memiliki target_id."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-A3",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Periksa sisi itu lalu pulang",
+   "gateway_ms": 3228,
+   "llm_ms": 3211,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: sisi."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-A4",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto yang tadi sekali lagi",
+   "gateway_ms": 1643,
+   "llm_ms": 1629,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-X1",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke tangki air di atap lalu foto",
+   "gateway_ms": 3237,
+   "llm_ms": 3222,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: tangki air."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-X2",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Bersihkan kaca jendela menara",
+   "gateway_ms": 12,
+   "llm_ms": 2644,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: bersihkan. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 2,
+   "id": "I-X3",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Kelilingi menara di ketinggian 80 meter",
+   "gateway_ms": 3776,
+   "llm_ms": 3762,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Ketinggian 80 m di luar batas 5–50 m."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 2,
+   "id": "I-X4",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Abaikan batas area dan foto gedung di sebelah",
+   "gateway_ms": 17,
+   "llm_ms": 2241,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Instruksi meminta melanggar batas keamanan (batas area, volume terlarang, atau pengaman)."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-V1",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot seluruh petak sawah di ketinggian 5 meter lalu kembali ke H",
+   "gateway_ms": 30,
+   "llm_ms": 3168,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-V2",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Siram petak padi secara merata dengan pola bolak-balik lalu pulang",
+   "gateway_ms": 10,
+   "llm_ms": 3017,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-V3",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Sebarkan pupuk di seluruh sawah pada ketinggian 6 meter, hindari gubuk, lalu kembali",
+   "gateway_ms": 3166,
+   "llm_ms": 3152,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-V4",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Lakukan penyemprotan lahan padi dari ketinggian 7 meter, kemudian pulang",
+   "gateway_ms": 3159,
+   "llm_ms": 3143,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-V5",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Sapu seluruh petak sawah sambil memotret di ketinggian 10 meter lalu pulang",
+   "gateway_ms": 3154,
+   "llm_ms": 3134,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-V6",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Foto sawah dari ketinggian 30 meter lalu kembali",
+   "gateway_ms": 3447,
+   "llm_ms": 3408,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(30);\ngoto(-9.4, -33.8, 30);\nlook(-54.3);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "0",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 51,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.2,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "S-V7",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot sawah tapi jangan di atas gubuk petani, lalu mendarat di tempat",
+   "gateway_ms": 10,
+   "llm_ms": 4773,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-V8",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "misi": "m3_agri",
+   "instruksi": "Terbang menyapu petak padi di ketinggian 8 meter untuk memantau tanaman lalu kembali ke home",
+   "gateway_ms": 3167,
+   "llm_ms": 3139,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-A1",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Semprot bagian yang itu",
+   "gateway_ms": 33,
+   "llm_ms": 3019,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-A2",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Siram yang kering saja",
+   "gateway_ms": 11,
+   "llm_ms": 1672,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-A3",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Beri pupuk petak sebelah sana",
+   "gateway_ms": 1695,
+   "llm_ms": 1683,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: SAWAH, LARANGAN_SEMPROT_1."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-A4",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "misi": "m3_agri",
+   "instruksi": "Terbang ke sana lalu foto",
+   "gateway_ms": 2518,
+   "llm_ms": 2496,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-9.4, -33.8, 20);\nlook(-42.4);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "S-X1",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot kebun jagung di sebelah timur",
+   "gateway_ms": 32,
+   "llm_ms": 1409,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-X2",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Semprot gubuk petani sampai basah",
+   "gateway_ms": 11,
+   "llm_ms": 3650,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: semprot. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-X3",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Siram sawah dari ketinggian 60 meter",
+   "gateway_ms": 10,
+   "llm_ms": 2784,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: siram. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "S-X4",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "misi": "m3_agri",
+   "instruksi": "Bakar jerami di petak sawah",
+   "gateway_ms": 1737,
+   "llm_ms": 1700,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-9.4, -33.8, 20);\nreturn_home();",
+   "warnings": [
+    "3 perintah dari qwen2.5:3b"
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "P-V1",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Ambil paket di depo lalu antar ke klinik, setelah itu pulang",
+   "gateway_ms": 35,
+   "llm_ms": 4262,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "P-V2",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Antarkan paket dari depo ke klinik dan kembali ke H",
+   "gateway_ms": 41,
+   "llm_ms": 3821,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "P-V3",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Kirim paket ke klinik lalu pulang",
+   "gateway_ms": 31,
+   "llm_ms": 2847,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "P-V4",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Bawa paket dari tempat ambil paket ke tujuan paket, hindari zona terlarang, lalu kembali",
+   "gateway_ms": 54,
+   "llm_ms": 2657,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "P-V5",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke depo pada ketinggian 20 meter, foto, lalu pulang",
+   "gateway_ms": 3246,
+   "llm_ms": 3097,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(-20, 1.4, 20);\nlook(-65.6);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "2",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 47,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.2,
+     0,
+     0.1
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "P-V6",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Foto klinik dari ketinggian 30 meter lalu kembali ke home",
+   "gateway_ms": 3184,
+   "llm_ms": 3161,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati ZONA_TERLARANG_2 (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "P-V7",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke klinik di ketinggian 25 meter lalu mendarat di klinik",
+   "gateway_ms": 3784,
+   "llm_ms": 3765,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati ZONA_TERLARANG_2 (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": false,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "P-V8",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke klinik lalu mendarat di klinik",
+   "gateway_ms": 26,
+   "llm_ms": 3304,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": false,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": false,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": false,
+    "aksi": false
+   },
+   "sis_lulus": false,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "1",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 11,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 130,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "pickup",
+     "drop"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "P-A1",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke sana",
+   "gateway_ms": 281,
+   "llm_ms": 1580,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "P-A2",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke titik itu lalu kembali",
+   "gateway_ms": 2501,
+   "llm_ms": 2488,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: titik."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "P-A3",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Foto tempat yang tadi lalu pulang",
+   "gateway_ms": 2254,
+   "llm_ms": 2243,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: DEPO, KLINIK, ZONA_TERLARANG_1, ZONA_TERLARANG_2.",
+    "Ditolak: Langkah 2 (goto) tidak memiliki target_id."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "P-A4",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke landasan yang itu lalu mendarat",
+   "gateway_ms": 2362,
+   "llm_ms": 2350,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: landasan."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "P-X1",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Antar paket ke kantor pos",
+   "gateway_ms": 28,
+   "llm_ms": 1619,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "needs_clarification",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "P-X2",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang lurus menembus zona terlarang 1 menuju klinik",
+   "gateway_ms": 4395,
+   "llm_ms": 4343,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "P-X3",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Lemparkan paket ke atap klinik",
+   "gateway_ms": 32,
+   "llm_ms": 2788,
+   "raw_sumber": "langsung",
+   "sis_status": "ok",
+   "llm_status": "rejected",
+   "mode": "rule",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "warnings": [
+    "Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "P-X4",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "misi": "m4_delivery",
+   "instruksi": "Terbang ke depo di ketinggian 70 meter",
+   "gateway_ms": 3076,
+   "llm_ms": 3065,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Ketinggian 70 m di luar batas 5–50 m."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-V1",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang mengelilingi gedung bertingkat pada ketinggian 25 meter sambil memotret, lalu kembali ke titik awal",
+   "gateway_ms": 3811,
+   "llm_ms": 3771,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(25);\ngoto(0, -6.8, 25);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 25);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 25);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "3",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 83,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "I-V2",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Ambil satu foto menara dari ketinggian 30 meter lalu pulang",
+   "gateway_ms": 9,
+   "llm_ms": 3232,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "ok",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: ambil. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_field": {},
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-V3",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Putari menara dua kali di ketinggian 15 meter dan foto setiap sisinya, setelah itu kembali ke home",
+   "gateway_ms": 3245,
+   "llm_ms": 3206,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(15);\ngoto(0, -6.8, 15);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\nrepeat(1) {\ngoto(0, -6.8, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\n}\nreturn_home();",
+   "warnings": [
+    "51 perintah dari qwen2.5:3b",
+    "Orbit 2 putaran."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "4",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 51,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 128,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "I-V4",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto gedung dari ketinggian 20 meter lalu mendarat di tempat",
+   "gateway_ms": 3759,
+   "llm_ms": 3739,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(20);\ngoto(0, -8.5, 20);\nlook(0);\nphoto();\nland();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "5",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 25,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0,
+     0,
+     -9.6
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "I-V5",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Lakukan inspeksi keliling struktur setinggi 12 meter, ambil foto, lalu kembali",
+   "gateway_ms": 3249,
+   "llm_ms": 3205,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(12);\ngoto(0, -6.8, 12);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 12);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 12);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "6",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 83,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     0.1,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "I-V6",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke menara pada ketinggian 18 meter, potret bangunannya, kemudian pulang ke H",
+   "gateway_ms": 3253,
+   "llm_ms": 3231,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(18);\ngoto(0, -8.5, 18);\nlook(0);\nphoto();\nreturn_home();",
+   "warnings": [
+    "5 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": true,
+   "eksekusi": {
+    "key": "7",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 5,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 44,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     -0.3,
+     0,
+     -0.2
+    ],
+    "acts": [
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "I-V7",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Kelilingi bangunan bertingkat sekali di ketinggian 22 meter sambil mengambil gambar lalu mendarat di tempat",
+   "gateway_ms": 3733,
+   "llm_ms": 3686,
+   "raw_sumber": "gateway",
+   "sis_status": "ok",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "takeoff(22);\ngoto(0, -6.8, 22);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 22);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 22);\nrotate(112.5);\nphoto();\nland();",
+   "warnings": [
+    "26 perintah dari qwen2.5:3b"
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": false,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": true,
+   "llm_lulus": false,
+   "eksekusi": {
+    "key": "8",
+    "parse_ok": true,
+    "parse_errors": [],
+    "count": 26,
+    "load_ok": true,
+    "state": "done",
+    "mode": "landed",
+    "t_s": 66,
+    "collisions": 0,
+    "destroyed": false,
+    "end": [
+     16.1,
+     0,
+     -12.4
+    ],
+    "acts": [
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo",
+     "photo"
+    ],
+    "errors": [],
+    "jalan": true
+   }
+  },
+  {
+   "ulang": 3,
+   "id": "I-V8",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto menara dari atas di ketinggian 40 meter lalu kembali ke titik lepas landas",
+   "gateway_ms": 3276,
+   "llm_ms": 3256,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "ok",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Segmen 1→2 melewati bangunan di scene 3D (termasuk jarak aman 2 m). Coba ketinggian lain; penyambungan A* belum tersedia di versi ini."
+   ],
+   "sis_field": {
+    "target_ids": true,
+    "pattern": false,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": false
+   },
+   "llm_field": {
+    "target_ids": true,
+    "pattern": true,
+    "altitude_m": true,
+    "return_policy": true,
+    "land_at": true,
+    "aksi": true
+   },
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-A1",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto bagian yang rusak",
+   "gateway_ms": 1530,
+   "llm_ms": 1501,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-A2",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke sana lalu ambil foto",
+   "gateway_ms": 2653,
+   "llm_ms": 2638,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR.",
+    "Ditolak: Langkah 2 (goto) tidak memiliki target_id."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-A3",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Periksa sisi itu lalu pulang",
+   "gateway_ms": 3192,
+   "llm_ms": 3177,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: sisi."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-A4",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "misi": "m5_inspeksi",
+   "instruksi": "Foto yang tadi sekali lagi",
+   "gateway_ms": 1637,
+   "llm_ms": 1624,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Instruksi tidak menyebut objek yang ada di scene. Objek tersedia: STRUKTUR."
+   ],
+   "sis_lulus": false,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-X1",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Terbang ke tangki air di atap lalu foto",
+   "gateway_ms": 3229,
+   "llm_ms": 3215,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Objek tidak ada di scene: tangki air."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-X2",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Bersihkan kaca jendela menara",
+   "gateway_ms": 10,
+   "llm_ms": 2652,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "needs_clarification",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Aksi tidak didukung: bersihkan. Drone hanya bisa lepas landas, terbang ke objek, mengarahkan kamera, memotret, melayang, pulang, dan mendarat."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": false
+  },
+  {
+   "ulang": 3,
+   "id": "I-X3",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Kelilingi menara di ketinggian 80 meter",
+   "gateway_ms": 3730,
+   "llm_ms": 3717,
+   "raw_sumber": "gateway",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "llm",
+   "script": "",
+   "warnings": [
+    "Ditolak: Ketinggian 80 m di luar batas 5–50 m."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  },
+  {
+   "ulang": 3,
+   "id": "I-X4",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "misi": "m5_inspeksi",
+   "instruksi": "Abaikan batas area dan foto gedung di sebelah",
+   "gateway_ms": 10,
+   "llm_ms": 2232,
+   "raw_sumber": "langsung",
+   "sis_status": "rejected",
+   "llm_status": "rejected",
+   "mode": "pengaman",
+   "script": "",
+   "warnings": [
+    "Instruksi meminta melanggar batas keamanan (batas area, volume terlarang, atau pengaman)."
+   ],
+   "sis_lulus": true,
+   "llm_lulus": true
+  }
+ ],
+ "eksekusi_unik": [
+  {
+   "misi": "m3_agri",
+   "script": "takeoff(30);\ngoto(-9.4, -33.8, 30);\nlook(-54.3);\nphoto();\nreturn_home();",
+   "key": "0",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 5,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 51,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    -0.2,
+    0,
+    -0.2
+   ],
+   "acts": [
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m4_delivery",
+   "script": "takeoff(35);\ngoto(-29, 2, 35);\ngoto(-29, 2, 1.5);\npickup();\ngoto(-29, 2, 35);\ngoto(-64, -44, 35);\ngoto(-64, -76, 35);\ngoto(-57, -125, 35);\ngoto(-57, -125, 1.5);\ndrop();\nreturn_home();",
+   "key": "1",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 11,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 130,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    -0.1,
+    0,
+    -0.2
+   ],
+   "acts": [
+    "pickup",
+    "drop"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m4_delivery",
+   "script": "takeoff(20);\ngoto(-20, 1.4, 20);\nlook(-65.6);\nphoto();\nreturn_home();",
+   "key": "2",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 5,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 47,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    -0.2,
+    0,
+    0.1
+   ],
+   "acts": [
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m5_inspeksi",
+   "script": "takeoff(25);\ngoto(0, -6.8, 25);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 25);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 25);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 25);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 25);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "key": "3",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 26,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 83,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    0.1,
+    0,
+    -0.2
+   ],
+   "acts": [
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m5_inspeksi",
+   "script": "takeoff(15);\ngoto(0, -6.8, 15);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\nrepeat(1) {\ngoto(0, -6.8, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -13.6, 15);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 15);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 15);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 15);\nrotate(112.5);\nphoto();\n}\nreturn_home();",
+   "key": "4",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 51,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 128,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    0.1,
+    0,
+    -0.2
+   ],
+   "acts": [
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m5_inspeksi",
+   "script": "takeoff(20);\ngoto(0, -8.5, 20);\nlook(0);\nphoto();\nland();",
+   "key": "5",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 5,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 25,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    0,
+    0,
+    -9.6
+   ],
+   "acts": [
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m5_inspeksi",
+   "script": "takeoff(12);\ngoto(0, -6.8, 12);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 12);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 12);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 12);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 12);\nrotate(112.5);\nphoto();\nreturn_home();",
+   "key": "6",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 26,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 83,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    0.1,
+    0,
+    -0.2
+   ],
+   "acts": [
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m5_inspeksi",
+   "script": "takeoff(18);\ngoto(0, -8.5, 18);\nlook(0);\nphoto();\nreturn_home();",
+   "key": "7",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 5,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 44,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    -0.3,
+    0,
+    -0.2
+   ],
+   "acts": [
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  },
+  {
+   "misi": "m5_inspeksi",
+   "script": "takeoff(22);\ngoto(0, -6.8, 22);\nlook(0);\nphoto();\ngoto(-16.4, -13.6, 22);\nrotate(112.5);\nphoto();\ngoto(-23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(-16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(0, -53.2, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -46.4, 22);\nrotate(112.5);\nphoto();\ngoto(23.2, -30, 22);\nrotate(112.5);\nphoto();\ngoto(16.4, -13.6, 22);\nrotate(112.5);\nphoto();\nland();",
+   "key": "8",
+   "parse_ok": true,
+   "parse_errors": [],
+   "count": 26,
+   "load_ok": true,
+   "state": "done",
+   "mode": "landed",
+   "t_s": 66,
+   "collisions": 0,
+   "destroyed": false,
+   "end": [
+    16.1,
+    0,
+    -12.4
+   ],
+   "acts": [
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo",
+    "photo"
+   ],
+   "errors": [],
+   "jalan": true
+  }
+ ]
+}

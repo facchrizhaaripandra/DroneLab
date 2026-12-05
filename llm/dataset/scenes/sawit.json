@@ -1,0 +1,112 @@
+{
+  "scene_id": "sawit",
+  "revision": 1,
+  "home": {
+    "x": 0,
+    "y": 0,
+    "z": 25
+  },
+  "limits": {
+    "xz_limit": 100,
+    "alt_min": 5,
+    "alt_max": 50
+  },
+  "objects": [
+    {
+      "id": "P01",
+      "type": "tree",
+      "label": "pohon P01",
+      "position": {
+        "x": -10,
+        "y": 4,
+        "z": 0
+      },
+      "size": {
+        "x": 5,
+        "y": 8,
+        "z": 5
+      },
+      "group": "baris A"
+    },
+    {
+      "id": "P02",
+      "type": "tree",
+      "label": "pohon P02",
+      "position": {
+        "x": 0,
+        "y": 4,
+        "z": 0
+      },
+      "size": {
+        "x": 5,
+        "y": 8,
+        "z": 5
+      },
+      "group": "baris A"
+    },
+    {
+      "id": "P03",
+      "type": "tree",
+      "label": "pohon P03",
+      "position": {
+        "x": 10,
+        "y": 4,
+        "z": 0
+      },
+      "size": {
+        "x": 5,
+        "y": 8,
+        "z": 5
+      },
+      "group": "baris A"
+    },
+    {
+      "id": "P04",
+      "type": "tree",
+      "label": "pohon P04",
+      "position": {
+        "x": -10,
+        "y": 4,
+        "z": -10
+      },
+      "size": {
+        "x": 5,
+        "y": 8,
+        "z": 5
+      },
+      "group": "baris B"
+    },
+    {
+      "id": "P05",
+      "type": "tree",
+      "label": "pohon P05",
+      "position": {
+        "x": 0,
+        "y": 4,
+        "z": -10
+      },
+      "size": {
+        "x": 5,
+        "y": 8,
+        "z": 5
+      },
+      "group": "baris B"
+    },
+    {
+      "id": "P06",
+      "type": "tree",
+      "label": "pohon P06",
+      "position": {
+        "x": 10,
+        "y": 4,
+        "z": -10
+      },
+      "size": {
+        "x": 5,
+        "y": 8,
+        "z": 5
+      },
+      "group": "baris B"
+    }
+  ]
+}
