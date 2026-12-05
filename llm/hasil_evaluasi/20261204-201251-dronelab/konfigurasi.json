@@ -1,0 +1,30 @@
+{
+  "waktu": "2026-12-04T20:12:51",
+  "model": "qwen2.5:3b",
+  "model_info": {
+    "family": "qwen2",
+    "parameter_size": "3.1B",
+    "quantization": "Q4_K_M"
+  },
+  "temperature": 0,
+  "ulang": 3,
+  "jumlah_instruksi": 48,
+  "dataset": "instruksi_uji_pendahuluan.json",
+  "dataset_versi": "pendahuluan-2026-12-04",
+  "gateway": "http://127.0.0.1:8000",
+  "health": {
+    "gateway": {
+      "status": "ok",
+      "api_version": "1",
+      "ai": "ok"
+    },
+    "ai": {
+      "status": "ok",
+      "llm": true,
+      "model": "qwen2.5:3b",
+      "worlds": true
+    }
+  },
+  "mesin": "Windows-10-10.0.26200-SP0",
+  "prosesor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD"
+}
