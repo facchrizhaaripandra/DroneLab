@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import math
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -42,6 +42,8 @@ DRONE_RADIUS = 0.5         # bola tabrakan drone (src/config.js)
 H_MARGIN = 1.0             # jarak datar aman tambahan (simpangan saat goto) di luar radius drone
 COLUMN_MARGIN = 0.3        # jarak datar tambahan saat naik/turun tegak (drone diam di tempat)
 EDGE_GAP = 0.1             # titik naik/turun lajur semprot sedikit di luar batas aman
+SETTLE_S = 1.0             # hover (s) sesudah turun dari lompatan, sebelum menyemprot
+TRANSIT_GAP = 1.0          # perjalanan tanpa semprot (belokan di ujung lajur): drone masih meluncur
 V_MARGIN = 1.0             # jarak tegak aman tambahan (simpangan ketinggian saat goto)
 CLEARANCE = 2.0            # tambahan di atas puncak (sudah + radius + V_MARGIN) saat melompat
 Y_MAX = 50.0               # batas y perintah goto
@@ -125,7 +127,8 @@ class Obstacles:
         self.top = a[:, 5] + DRONE_RADIUS + V_MARGIN
         self.n = len(a)
 
-    def hits(self, a: Sequence[float], b: Sequence[float]) -> tuple[float, float, float] | None:
+    def hits(self, a: Sequence[float], b: Sequence[float], transit: bool = False
+             ) -> tuple[float, float, float] | None:
         """Segmen 3D a -> b (x, y, z) menabrak? Kembalikan (t_masuk, t_keluar, puncak) atau None.
 
         Uji datar: irisan segmen dengan persegi yang diperbesar (slab). Uji tegak: kotak
@@ -137,7 +140,10 @@ class Obstacles:
         ax, ay, az = a
         bx, by, bz = b
         dx, dz = bx - ax, bz - az
-        m = self.column_margin if abs(dx) < 1e-9 and abs(dz) < 1e-9 else self.margin
+        if abs(dx) < 1e-9 and abs(dz) < 1e-9:
+            m = self.column_margin
+        else:
+            m = self.margin + (TRANSIT_GAP if transit else 0.0)
         box = self._box
         t0 = np.zeros(self.n)
         t1 = np.ones(self.n)
@@ -157,9 +163,27 @@ class Obstacles:
             return None
         return float(t0[ok].min()), float(t1[ok].max()), float(self.top[ok].max())
 
+    def zones_near(self, min_x: float, min_z: float, max_x: float, max_z: float
+                   ) -> list[dict[str, Any]]:
+        """Kotak (sudah diperbesar jarak aman + EDGE_GAP) yang menyentuh persegi itu, sebagai zona
+        {min, max, bottom, top} untuk memotong lajur semprot."""
+        out = []
+        m = self.margin + EDGE_GAP
+        for b, lo, hi in zip(self._box, self.bottom, self.top, strict=True):
+            x0, z0, x1, z1 = b[0] - m, b[1] - m, b[2] + m, b[3] + m
+            if x1 < min_x or x0 > max_x or z1 < min_z or z0 > max_z:
+                continue
+            out.append({"min": [float(x0), float(z0)], "max": [float(x1), float(z1)],
+                        "bottom": float(lo), "top": float(hi)})
+        return out
+
     def blocked_point(self, x: float, z: float, y_lo: float, y_hi: float) -> bool:
         """Kolom tegak di (x, z) antara y_lo..y_hi menabrak kotak?"""
         return self.hits((x, y_lo, z), (x, y_hi, z)) is not None
+
+
+def _is_spray_on(w: Waypoint) -> bool:
+    return w.get("action") == "spray" and str(w.get("arg", "on")).lower() == "on"
 
 
 def _lerp(a: Waypoint, b: Waypoint, t: float) -> tuple[float, float, float]:
@@ -181,7 +205,8 @@ def hop_height(obs: Obstacles, a: Sequence[float], b: Sequence[float], top: floa
             return None
         legs = (((a[0], a[1], a[2]), (a[0], h, a[2])), ((a[0], h, a[2]), (b[0], h, b[2])),
                 ((b[0], h, b[2]), (b[0], b[1], b[2])))
-        tops = [hit[2] for hit in (obs.hits(p, q) for p, q in legs) if hit is not None]
+        tops = [hit[2] for hit in (obs.hits(p, q, transit=True) for p, q in legs)
+                if hit is not None]
         if not tops:
             return h
         h = max(h, max(tops) + CLEARANCE)
@@ -208,7 +233,8 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
             prev = w if act != "refill" else prev
             spraying = spraying and act not in ("land", "takeoff")
             continue
-        hit = obs.hits((prev["x"], prev["y"], prev["z"]), (w["x"], w["y"], w["z"]))
+        hit = obs.hits((prev["x"], prev["y"], prev["z"]), (w["x"], w["y"], w["z"]),
+                       transit=not spraying)
         if hit is None:
             out.append(w)
         else:
@@ -248,6 +274,12 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
                 else:
                     out.append(make_wp(prev["x"], prev["z"], h, "goto"))
                     out.append(make_wp(w["x"], w["z"], h, "goto"))
+                    if _is_spray_on(w):
+                        # lompatan berakhir di awal lajur: turun dan tenang dulu, baru menyemprot
+                        # (goto selesai saat |ey| < 0,6 m; menyemprot sambil turun = semprotan
+                        # lebih lebar dan bisa jatuh di zona terlarang)
+                        out.append(make_wp(w["x"], w["z"], w["y"], "goto"))
+                        out.append(make_wp(w["x"], w["z"], w["y"], "hover", SETTLE_S))
                     out.append(w)
         if act == "spray":
             spraying = str(w.get("arg", "on")).lower() == "on"
@@ -258,6 +290,40 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
         warnings.append(f"{unsolved} segmen menabrak rintangan yang tidak bisa dilompati "
                         "(terlalu tinggi atau di jalur turun-naik); jalur mungkin menabrak.")
     return out, warnings
+
+
+def shorten_leads(wps: list[Waypoint], obs: Obstacles,
+                  inside: Callable[[float, float], bool] | None = None,
+                  steps: Sequence[float] = (8.0, 4.0)) -> tuple[list[Waypoint], int]:
+    """Titik ancang-ancang (waypoint berkunci "lead") yang jalurnya ke awal lajur terhalang
+    rintangan, atau yang di luar batas peta, dipendekkan (8 m, 4 m) atau dibuang.
+    Kembalikan (waypoint, jumlah diubah)."""
+    out: list[Waypoint] = []
+    changed = 0
+    for i, w in enumerate(wps):
+        if "lead" not in w or i == 0 or i + 1 >= len(wps):
+            out.append(w)
+            continue
+        start = wps[i + 1]
+        dx, dz = w["x"] - start["x"], w["z"] - start["z"]
+        full = math.hypot(dx, dz)
+        chosen: Waypoint | None = None
+        for d in (full, *[s for s in steps if s < full]):
+            k = d / full if full > 0 else 0.0
+            cand = dict(w, x=start["x"] + dx * k, z=start["z"] + dz * k, lead=d)
+            # jalan menuju titik ancang-ancang boleh dilompati (avoid); potongan ancang-ancang
+            # ke awal lajur harus lurus dan bebas, agar drone menghadap arah lajur
+            ok = inside is None or inside(cand["x"], cand["z"])
+            ok = ok and obs.hits((cand["x"], cand["y"], cand["z"]),
+                                 (start["x"], start["y"], start["z"]), transit=True) is None
+            if ok:
+                chosen = cand                       # type: ignore[assignment]
+                break
+        if chosen is None or chosen["lead"] != full:
+            changed += 1
+        if chosen is not None:
+            out.append(chosen)
+    return out, changed
 
 
 def check_points(points: Sequence[tuple[str, float, float, float]], obs: Obstacles,
@@ -282,4 +348,4 @@ def path_clear(wps: Sequence[Waypoint], obs: Obstacles) -> int:
 
 
 __all__ = ["Box", "Obstacles", "world_boxes", "avoid", "check_points", "path_clear",
-           "scenes_dir", "CLEARANCE"]
+           "shorten_leads", "scenes_dir", "CLEARANCE"]

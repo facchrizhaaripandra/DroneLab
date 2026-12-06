@@ -33,6 +33,7 @@ from .geometry import (
     turn_angle,
 )
 from .planner import Plan, Problem, Waypoint
+from .simdose import simulate_dose
 
 EPS = 1e-9
 
@@ -298,9 +299,18 @@ def compute_metrics(problem: Problem, plan: Plan) -> dict[str, Any]:
     }
     if problem.scenario == "spray":
         g = spray_grid_metrics(problem, params, sim)
+        m["spray_liters"] = sim["spray_liters"]
+        if params.get("spray_model") == "sim":
+            # nilai seperti skor resmi simulator (core/simdose.py): cakupan = sel dosis tepat
+            d = simulate_dose(problem.area, problem.rects("no_spray"), params, wps,
+                              params.get("wind"))
+            g.update({"coverage": d["coverage"], "dose_ok": d["coverage"],
+                      "sprayed_nospray_cells": d["sprayed_nospray_cells"]})
+            m.update({"waste": d["waste"], "spray_liters": d["total"],
+                      "cells_under": d["under"], "cells_over": d["over"]})
+            viol["tank"] = max(viol["tank"], d["empties"])
         viol["sprayed_nospray_cells"] = g.pop("sprayed_nospray_cells")
         m.update(g)
-        m["spray_liters"] = sim["spray_liters"]
     else:
         m["pickups"] = sum(1 for w in wps if w.get("action") == "pickup")
         m["drops"] = sum(1 for w in wps if w.get("action") == "drop")

@@ -67,6 +67,9 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   turun ke `min(1,5, near_alt/2)` m lalu naik lagi (B3), transit dengan `max_speed`.
   Rintangan (gedung, pohon, kotak `public/scenes/<scene>/scene.json`; folder bisa diganti dengan `DRONELAB_SCENES`)
   dihindari dengan lompatan naik-seberang-turun (`integration/obstacles.py`, lihat `docs/asumsi.md` butir 35–37).
+  Cakupan semprot dinilai dengan tiruan model dosis simulator (`core/simdose.py`, `docs/asumsi.md` butir 38–41);
+  opsional `params.wind = {speed, dir}` menggeser lajur melawan hanyutan angin.
+  Hasil replay di simulator (B8/B9): `docs/hasil_integrasi.md`, ulangi dengan `python experiments/replay_worlds.py`.
   Opsional: `params.planner` (`classical` | `rl`; `rl` sementara jatuh ke klasik dengan peringatan), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
 - Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di

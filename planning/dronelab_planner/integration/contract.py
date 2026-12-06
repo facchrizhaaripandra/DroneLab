@@ -30,7 +30,13 @@ from dronelab_planner.integration.adapter import (
     plan_to_script,
     solve_mission,
 )
-from dronelab_planner.integration.obstacles import Obstacles, avoid, check_points, world_boxes
+from dronelab_planner.integration.obstacles import (
+    Obstacles,
+    avoid,
+    check_points,
+    shorten_leads,
+    world_boxes,
+)
 from dronelab_planner.routing.model import DEFAULT_SERVICE_ALT
 
 CONTRACT_VERSION = "0.2.1"
@@ -240,6 +246,7 @@ def apply_limits(mission: dict[str, Any], kind: str, limits: dict[str, Any],
         want = float(cons.get("speed", DEFAULT_SPRAY_SPEED))
         speed = round(max(0.5, min(want, smax - SPRAY_SPEED_MARGIN, max_speed)), 2)
         cons["speed"] = speed
+        cons["spray_model"] = "sim"           # nilai dosis seperti skor resmi (core/simdose.py)
         lo, hi = amin + SPRAY_ALT_MARGIN, amax - SPRAY_ALT_MARGIN
         if lo <= hi:
             cons["altitude"] = min(max(float(cons.get("altitude", DEFAULT_SPRAY_ALT)), lo), hi)
@@ -251,6 +258,16 @@ def apply_limits(mission: dict[str, Any], kind: str, limits: dict[str, Any],
     cons.setdefault("speed", max_speed)
     cons["service_altitude"] = min(DEFAULT_SERVICE_ALT, near / 2)
     return None, max_speed
+
+
+def parse_wind(value: Any) -> dict[str, float]:
+    """params.wind = {speed m/s, dir derajat arah tiup} seperti `wind` simulator. Opsional: bila
+    dikirim, lajur semprot digeser melawan hanyutan (tinggi/4 * speed) dan model dosis
+    memakainya."""
+    w = _object(value, "params.wind")
+    speed = _number(w.get("speed"), "params.wind.speed", 0.0, 30.0, 0.0)
+    direction = _number(w.get("dir"), "params.wind.dir", -360.0, 720.0, 0.0)
+    return {"speed": speed, "dir": direction % 360.0}
 
 
 # ---------------------------------------------------------------------------
@@ -323,12 +340,27 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         options["ls_time_limit"] = min(ls, time_limit * LS_SHARE)
 
     spray_speed, transit_speed = apply_limits(mission, kind, limits, options)
+    if kind == "spray" and params.get("wind") is not None:
+        mission["constraints"]["wind"] = parse_wind(params["wind"])
     boxes, box_warnings = world_boxes(config)
     warnings += box_warnings
     obs = Obstacles(boxes)
+    if kind == "spray":
+        # rintangan di sekitar lahan menjadi zona potong lajur (bukan sel larangan semprot)
+        f = config["mission"]["field"]
+        mission["zones"]["obstacle"] = obs.zones_near(f["min"][0], f["min"][1], f["max"][0],
+                                                      f["max"][1])
+
+    bounds = map_bounds(limits, stored_bounds)
+
+    def inside(x: float, z: float) -> bool:
+        if bounds is None:
+            return True
+        return bounds["minX"] <= x <= bounds["maxX"] and bounds["minZ"] <= z <= bounds["maxZ"]
 
     def postprocess(plan: Plan) -> Plan:
         wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
+        wps, _ = shorten_leads(wps, obs, inside)
         new, notes = avoid(wps, obs)
         out = Plan.from_routes([new], plan.metadata)
         out.metadata["obstacle_warnings"] = notes
@@ -342,7 +374,6 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         pts = [(name, float(p["x"]), float(p["z"]), low) for name, p in
                (("pickup", config["mission"]["pickup"]), ("drop", config["mission"]["drop"]))]
         warnings += check_points(pts, obs, cruise)
-    bounds = map_bounds(limits, stored_bounds)
     script = plan_to_script(plan, bounds, spray_speed, transit_speed)
     compute_ms = (time.perf_counter() - t0) * 1000.0
     return {
