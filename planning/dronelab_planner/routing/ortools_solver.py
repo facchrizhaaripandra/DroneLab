@@ -48,7 +48,7 @@ def build_arc_data(inst: RoutingInstance) -> dict[str, Any]:
             if j >= 1:                       # menuju node j: terbang ke ambil lalu antar
                 pj, qj = 1 + 2 * (j - 1), 2 + 2 * (j - 1)
                 src = 0 if i == 0 else 2 + 2 * (i - 1)
-                d += D[src][pj] + D[pj][qj]
+                d += D[src][pj] + D[pj][qj] + inst._SD   # + turun-naik ambil/antar
                 e += E0[src][pj] + EL[j - 1]
                 if i == 0:                   # lepas landas sortie baru
                     d += alt

@@ -70,6 +70,22 @@ def test_planner_numbers_match_simulation():
     assert m["sorties"] == s["sorties"]
 
 
+def test_pickup_and_drop_happen_low_with_climb_back():
+    """B3: simulator menerima pickup/drop hanya bila y <= 3 m; drone turun lalu naik lagi."""
+    problem = make_problem(3, seed=4)
+    inst = RoutingInstance(problem)
+    wps = inst.build_plan(nearest_neighbor(inst)).waypoints
+    for i, w in enumerate(wps):
+        if w["action"] in ("pickup", "drop"):
+            assert w["y"] == pytest.approx(1.5)
+            before, after = wps[i - 1], wps[i + 1]
+            for o in (before, after):
+                assert (o["x"], o["z"], o["y"]) == (w["x"], w["z"], inst.alt)
+    low = RoutingInstance(make_problem(3, seed=4, service_altitude=1.0))
+    assert low.service_alt == 1.0
+    assert low.summary([0])["distance"] > inst.summary([0])["distance"]
+
+
 def test_battery_never_negative_and_refills_happen():
     problem = make_problem(30, seed=3)
     plan = RoutingPlanner({"method": "nearest_neighbor"}).solve(problem)

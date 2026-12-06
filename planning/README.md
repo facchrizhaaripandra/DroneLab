@@ -63,6 +63,10 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
   dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).
   Batas peta dari `params.limits.bounds` (lalu `limits` berkas dunia), bukan `config.bounds`.
+  Dari `params.limits` juga: semprot di `spray_env` dengan `speed(3.5)` sebelum menyemprot (B4), pickup/drop
+  turun ke `min(1,5, near_alt/2)` m lalu naik lagi (B3), transit dengan `max_speed`.
+  Rintangan (gedung, pohon, kotak `public/scenes/<scene>/scene.json`; folder bisa diganti dengan `DRONELAB_SCENES`)
+  dihindari dengan lompatan naik-seberang-turun (`integration/obstacles.py`, lihat `docs/asumsi.md` butir 35–37).
   Opsional: `params.planner` (`classical` | `rl`; `rl` sementara jatuh ke klasik dengan peringatan), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
 - Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di

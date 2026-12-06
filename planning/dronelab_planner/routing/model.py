@@ -25,6 +25,7 @@ from dronelab_planner.core.planner import Plan, Problem, ProblemError, Waypoint,
 
 DEFAULT_RESERVE = 5.0      # cadangan baterai (%) sisa setelah satu paket + pulang (ASUMSI)
 DEFAULT_MARGIN = 1.0       # jarak aman (m) sudut zona noFly saat memutar
+DEFAULT_SERVICE_ALT = 1.5  # tinggi (m) saat pickup/drop; simulator menerima bila y <= near_alt (3)
 
 
 class RoutingInstance:
@@ -39,6 +40,8 @@ class RoutingInstance:
         self.params = p
         self.speed = float(p["speed"])
         self.alt = float(p["altitude"])
+        # pickup/drop: turun dari cruise ke tinggi layanan, lalu naik lagi (B3)
+        self.service_alt = min(float(p.get("service_altitude", DEFAULT_SERVICE_ALT)), self.alt)
         self.battery = float(p["battery"])
         self.reserve = float(p.get("battery_reserve", DEFAULT_RESERVE)
                              if reserve is None else reserve)
@@ -64,8 +67,13 @@ class RoutingInstance:
         k = len(self.key_pts)
         self._D = self._dkey.tolist()
         self._E0 = (self._dkey * (r0 / self.speed)).tolist()
-        self._EL = [self._dkey[1 + 2 * i, 2 + 2 * i]
+        # turun-naik di titik ambil dan antar: 4 x h meter per paket. Turun ke ambil dan naik
+        # dari antar tanpa muatan; naik dari ambil dan turun ke antar dengan muatan.
+        h = self.alt - self.service_alt
+        self._SD = 4.0 * h
+        self._EL = [(self._dkey[1 + 2 * i, 2 + 2 * i] + 2.0 * h)
                     * ((r0 + p["drain_kg"] * self.kg[i] * mul) / self.speed)
+                    + 2.0 * h * r0 / self.speed
                     for i in range(self.n)]
         self._climb = self.alt / self.speed * r0     # energi naik = turun (muatan 0)
         assert len(self._D) == k
@@ -136,7 +144,7 @@ class RoutingInstance:
         daftar sortie bila `collect`). Paket "tidak layak" = tidak muat dalam satu baterai penuh
         (dikerjakan juga, tetapi dihitung sebagai pelanggaran).
         """
-        D, E0, EL = self._D, self._E0, self._EL
+        D, E0, EL, SD = self._D, self._E0, self._EL, self._SD
         B, res, alt, climb = self.battery, self.reserve, self.alt, self._climb
         dist = energy = 0.0
         bad = n_s = 0
@@ -175,7 +183,7 @@ class RoutingInstance:
                 if need > batt - res:
                     bad += 1
             e = E0[pos][p] + EL[it]
-            dist += D[pos][p] + D[p][q]
+            dist += D[pos][p] + D[p][q] + SD
             energy += e
             batt -= e
             pos = q
@@ -198,11 +206,23 @@ class RoutingInstance:
                 "sortie_ids": [[self.ids[i] for i in s] for s in (sorties or [])]}
 
     # ---- keluaran -----------------------------------------------------------
+    def _serve(self, wps: list[Waypoint], x: float, z: float, action: str,
+               arg: float | None) -> None:
+        """Pickup/drop: di atas titik pada cruise, turun ke tinggi layanan, aksi, naik lagi."""
+        y, low = self.alt, self.service_alt
+        if y - low <= 1e-9:
+            wps.append(make_wp(x, z, y, action, arg))
+            return
+        wps.append(make_wp(x, z, y, "goto"))
+        wps.append(make_wp(x, z, low, action, arg))
+        wps.append(make_wp(x, z, y, "goto"))
+
     def build_plan(self, order: list[int], metadata: dict[str, Any] | None = None) -> Plan:
         """Ubah urutan node menjadi `Plan` (waypoint takeoff/goto/pickup/drop/land/refill)."""
         _, _, _, bad, sorties = self._walk(order, collect=True)
         hx, hz = self.depot
         y = self.alt
+        low = self.service_alt
         wps: list[Waypoint] = []
         for si, sortie in enumerate(sorties or []):
             wps.append(make_wp(hx, hz, y, "takeoff"))
@@ -212,11 +232,11 @@ class RoutingInstance:
                 for (x, z) in self.detour(pos, p):
                     wps.append(make_wp(x, z, y, "goto"))
                 px, pz = self.key_pts[p]
-                wps.append(make_wp(px, pz, y, "pickup", self.kg[it]))
+                self._serve(wps, px, pz, "pickup", self.kg[it])
                 for (x, z) in self.detour(p, q):
                     wps.append(make_wp(x, z, y, "goto"))
                 qx, qz = self.key_pts[q]
-                wps.append(make_wp(qx, qz, y, "drop"))
+                self._serve(wps, qx, qz, "drop", None)
                 pos = q
             for (x, z) in self.detour(pos, 0):
                 wps.append(make_wp(x, z, y, "goto"))
@@ -228,5 +248,6 @@ class RoutingInstance:
         meta.update({"order": [self.ids[i] for i in order],
                      "sorties": [[self.ids[i] for i in s] for s in (sorties or [])],
                      "battery_reserve": self.reserve, "cruise_altitude": self.alt,
+                     "service_altitude": low,
                      "infeasible_nodes": bad})
         return Plan.from_routes([wps], meta)

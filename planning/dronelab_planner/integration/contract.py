@@ -30,11 +30,20 @@ from dronelab_planner.integration.adapter import (
     plan_to_script,
     solve_mission,
 )
+from dronelab_planner.integration.obstacles import Obstacles, avoid, check_points, world_boxes
+from dronelab_planner.routing.model import DEFAULT_SERVICE_ALT
 
 CONTRACT_VERSION = "0.2.1"
 
 # id misi gateway -> jenis masalah planner. Misi lain bukan tugas planner B.
 SCENARIO_KIND = {"m3_agri": "spray", "m4_delivery": "delivery"}
+
+# Kecepatan/ketinggian semprot (B4). Simulator menilai kecepatan 3D <= spray_env.speed_max;
+# speed(v) hanya membatasi kecepatan datar dan goto sedikit melampaui, jadi diberi selisih.
+DEFAULT_SPRAY_SPEED = 4.0
+DEFAULT_SPRAY_ALT = 4.0
+SPRAY_SPEED_MARGIN = 0.5
+SPRAY_ALT_MARGIN = 0.5
 
 # Batas waktu hitung. Gateway menunggu planner 10 s (PLANNER_TIMEOUT_S), jadi planner
 # harus menjawab lebih cepat dari itu.
@@ -210,16 +219,51 @@ def to_stats(plan: Plan, kind: str, compute_ms: float) -> dict[str, float]:
 
 
 # ---------------------------------------------------------------------------
+# batas dari gateway
+# ---------------------------------------------------------------------------
+def apply_limits(mission: dict[str, Any], kind: str, limits: dict[str, Any],
+                 options: dict[str, Any] | None = None) -> tuple[float | None, float]:
+    """Masukkan params.limits ke kendala misi. Kembalikan (kecepatan semprot, kecepatan transit).
+
+    - transit: limits.max_speed (bawaan simulator 8 m/s, yaitu kecepatan tanpa speed()).
+    - spray (B4): kecepatan = min(kendala, spray_env.speed_max - SPRAY_SPEED_MARGIN); dipakai
+      juga oleh model dosis/metrik. Ketinggian semprot dijaga di dalam spray_env.
+    - delivery (B3): tinggi layanan pickup/drop = min(1,5, near_alt/2); transit = max_speed.
+    """
+    cons = mission.setdefault("constraints", {})
+    max_speed = _number(limits.get("max_speed"), "params.limits.max_speed", 0.5, 8.0, 8.0)
+    if kind == "spray":
+        env = _object(limits.get("spray_env"), "params.limits.spray_env")
+        smax = _number(env.get("speed_max"), "params.limits.spray_env.speed_max", 0.5, 8.0, 4.0)
+        amin = _number(env.get("alt_min"), "params.limits.spray_env.alt_min", 0.0, 50.0, 3.0)
+        amax = _number(env.get("alt_max"), "params.limits.spray_env.alt_max", 0.0, 50.0, 8.0)
+        want = float(cons.get("speed", DEFAULT_SPRAY_SPEED))
+        speed = round(max(0.5, min(want, smax - SPRAY_SPEED_MARGIN, max_speed)), 2)
+        cons["speed"] = speed
+        lo, hi = amin + SPRAY_ALT_MARGIN, amax - SPRAY_ALT_MARGIN
+        if lo <= hi:
+            cons["altitude"] = min(max(float(cons.get("altitude", DEFAULT_SPRAY_ALT)), lo), hi)
+            if options is not None:            # pencarian ketinggian boustrophedon
+                options.setdefault("altitude_min", lo)
+                options.setdefault("altitude_max", hi)
+        return speed, max_speed
+    near = _number(limits.get("near_alt"), "params.limits.near_alt", 0.5, 50.0, 3.0)
+    cons.setdefault("speed", max_speed)
+    cons["service_altitude"] = min(DEFAULT_SERVICE_ALT, near / 2)
+    return None, max_speed
+
+
+# ---------------------------------------------------------------------------
 # jalur utama
 # ---------------------------------------------------------------------------
 def _solve_with_limit(mission: dict[str, Any], method: str | None, options: dict[str, Any],
-                      time_limit: float) -> Plan:
+                      time_limit: float, postprocess: Any = None) -> Plan:
     """Jalankan planner dengan batas waktu; lewat batas -> 504 planner_timeout."""
     result: dict[str, Any] = {}
 
     def run() -> None:
         try:
-            result["plan"] = solve_mission(mission, method, options)
+            result["plan"] = solve_mission(mission, method, options, postprocess)
         except BaseException as exc:  # noqa: BLE001 - diteruskan ke pemanggil
             result["error"] = exc
 
@@ -278,9 +322,28 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         ls = float(options.get("ls_time_limit", time_limit * LS_SHARE))
         options["ls_time_limit"] = min(ls, time_limit * LS_SHARE)
 
-    plan = _solve_with_limit(mission, method, options, time_limit)
+    spray_speed, transit_speed = apply_limits(mission, kind, limits, options)
+    boxes, box_warnings = world_boxes(config)
+    warnings += box_warnings
+    obs = Obstacles(boxes)
+
+    def postprocess(plan: Plan) -> Plan:
+        wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
+        new, notes = avoid(wps, obs)
+        out = Plan.from_routes([new], plan.metadata)
+        out.metadata["obstacle_warnings"] = notes
+        return out
+
+    plan = _solve_with_limit(mission, method, options, time_limit, postprocess)
+    warnings += plan.metadata.get("obstacle_warnings", [])
+    if kind == "delivery":
+        cruise = float(plan.metadata.get("cruise_altitude", 0.0))
+        low = float(plan.metadata.get("service_altitude", cruise))
+        pts = [(name, float(p["x"]), float(p["z"]), low) for name, p in
+               (("pickup", config["mission"]["pickup"]), ("drop", config["mission"]["drop"]))]
+        warnings += check_points(pts, obs, cruise)
     bounds = map_bounds(limits, stored_bounds)
-    script = plan_to_script(plan, bounds)
+    script = plan_to_script(plan, bounds, spray_speed, transit_speed)
     compute_ms = (time.perf_counter() - t0) * 1000.0
     return {
         "waypoints": to_waypoints(plan, _speed_of(plan, mission)),
