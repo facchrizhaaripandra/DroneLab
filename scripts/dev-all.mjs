@@ -40,7 +40,8 @@ export function services(root = ROOT, exists = fs.existsSync) {
     },
     {
       name: 'planner', port: PORTS.planner, cwd: dir('planning'), health: `${url(PORTS.planner)}/health`,
-      python: true, args: ['-m', 'integration.server', '--port', String(PORTS.planner)], // B's server takes no --host
+      // B's package lives in planning/dronelab_planner/; run from planning/ so the package is importable
+      python: true, args: ['-m', 'dronelab_planner.integration.server', '--host', HOST, '--port', String(PORTS.planner)],
       env: {}, requirements: 'requirements.txt',
     },
     {
