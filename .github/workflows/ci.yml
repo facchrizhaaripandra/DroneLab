@@ -35,3 +35,36 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  # Role B's route planner. Runs once planning/ is merged in; until then the job only says it is missing.
+  planning:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: |
+          if [ -d planning ]; then echo "dir=yes" >> "$GITHUB_OUTPUT"; else echo "dir=no" >> "$GITHUB_OUTPUT"; echo "::notice::planning/ belum ada, job dilewati"; fi
+      - if: steps.has.outputs.dir == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - if: steps.has.outputs.dir == 'yes'
+        run: pip install numpy matplotlib pytest ruff
+      - if: steps.has.outputs.dir == 'yes'
+        name: ruff (aturan backend, belum memblokir)
+        run: ruff check --config backend/pyproject.toml planning
+        continue-on-error: true
+      - if: steps.has.outputs.dir == 'yes'
+        working-directory: planning
+        run: pytest -q
+
+  # Role C's AI service, with Ollama, YOLO and OpenCV replaced (tests in integration/llm, outside C's folder).
+  llm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install fastapi uvicorn pydantic requests numpy python-multipart httpx pytest
+      - run: pytest integration/llm -q

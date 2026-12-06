@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CLASSES, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip, crc32, SEED_BASE, WORLD_VARIANTS } from '../src/dataset.js';
+import { CLASSES, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip, crc32, SEED_BASE, WORLD_VARIANTS,
+  FROZEN, DEFECT_KINDS, worldGroup, splitOfGroups, planHash, datasetReadme } from '../src/dataset.js';
 import { makeMissionConfig } from '../src/worldconfig.js';
 
 test('labelFrame: an object ahead gets a centered box, behind or too small gets none', () => {
@@ -87,8 +88,55 @@ test('zip: valid archive (own reader, CRC check, and python zipfile when availab
   }
   const tmp = path.join(os.tmpdir(), `dl-${process.pid}.zip`);
   fs.writeFileSync(tmp, zip);
-  try { execFileSync('python3', ['-c', 'import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert len(z.namelist())==3', tmp]); }
-  catch (e) { if (e.code !== 'ENOENT') throw e; /* no python here: the reader above is enough */ }
+  // A real Python, if there is one: on Windows "python3" may be the Microsoft Store stub, which fails without ENOENT.
+  const works = (cmd) => { try { execFileSync(cmd, ['-c', 'import zipfile'], { stdio: 'ignore' }); return true; } catch { return false; } };
+  const py = ['python3', 'python'].find(works);
+  if (py) execFileSync(py, ['-c', 'import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert len(z.namelist())==3', tmp]);
+  // no python here: the reader above is enough
   fs.unlinkSync(tmp);
   assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926); // the standard CRC-32 check value
+});
+
+// ---- A11: the frozen dataset for role C ----
+
+test('frozen dataset: the same plan every time, and every building in one split only', () => {
+  const plan = planDataset({ count: FROZEN.count, perWorld: FROZEN.perWorld, seed: FROZEN.seed });
+  assert.equal(planHash(plan), planHash(planDataset({ count: FROZEN.count, perWorld: FROZEN.perWorld, seed: FROZEN.seed })));
+  assert.equal(plan.reduce((s, w) => s + w.shots.length, 0), FROZEN.count);
+  const groups = splitOfGroups(plan);
+  for (const w of plan) assert.equal(groups[worldGroup(w)], w.split);
+  const bySplit = (s) => new Set(plan.filter((w) => w.split === s).map(worldGroup));
+  for (const g of bySplit('test')) assert.ok(!bySplit('train').has(g) && !bySplit('val').has(g), g);
+  for (const s of ['train', 'val', 'test']) assert.ok(bySplit(s).size > 0, s);
+  // M5 buildings and bridges are in the test split too, so C can measure defects on unseen structures
+  assert.ok(plan.some((w) => w.split === 'test' && w.mission === 'm5_inspeksi'));
+  assert.throws(() => splitOfGroups([{ mission: 'm', seed: 1, split: 'train' }, { mission: 'm', seed: 1, split: 'test' }]), /gedung/);
+});
+
+test('defect labels keep the YOLO class and name their kind (retak, karat)', () => {
+  const c = makeMissionConfig('m5_inspeksi', 1001, 'gedung');
+  const d = c.mission.defects[0];
+  const objs = datasetObjects(c);
+  const o = objs.find((x) => x.label === 'defect' && x.id === d.id);
+  assert.equal(o.sub, d.kind);
+  assert.ok(DEFECT_KINDS.includes(o.sub));
+  assert.equal(objs.filter((x) => x.label !== 'defect' && 'sub' in x).length, 0);
+  const n = { x: d.nx || 0, z: d.nz || 0 };
+  const pose = { pos: [d.x + n.x * 6, d.y, d.z + n.z * 6], yaw: 0, pitch: 0 };
+  pose.yaw = ((Math.atan2(-n.x, n.z) * 180) / Math.PI + 360) % 360; // look back at the wall
+  const lab = labelFrame(pose, objs).find((l) => l.id === d.id);
+  assert.ok(lab, 'defect in view');
+  assert.equal(lab.cls, 'defect');
+  assert.equal(lab.sub, d.kind);
+  assert.equal(yoloLines([lab]).split(' ')[0], String(CLASSES.indexOf('defect')));
+});
+
+test('the README names the classes, the seed, the plan hash and the per-building split', () => {
+  const plan = planDataset({ count: 64, perWorld: 8, seed: 7 });
+  const text = datasetReadme({ version: 'v1', seed: 7, count: 64, hash: planHash(plan), groups: splitOfGroups(plan) });
+  assert.match(text, /dataset v1 \(beku\)/);
+  for (const [i, c] of CLASSES.entries()) assert.match(text, new RegExp(`  ${i} ${c}`));
+  assert.match(text, /retak, karat/);
+  assert.match(text, new RegExp(planHash(plan)));
+  assert.match(text, /Satu gedung hanya ada di satu split/);
 });

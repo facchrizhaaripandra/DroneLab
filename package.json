@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node --test",
     "mock": "node mock-server/server.js",
+    "dev:all": "node scripts/dev-all.mjs",
     "bench": "node --expose-gc scripts/bench.mjs"
   },
   "dependencies": {

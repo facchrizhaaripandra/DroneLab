@@ -1,0 +1,751 @@
+{
+  "versi": 1,
+  "keterangan": "Set PENGEMBANGAN. Awalnya disusun sebagai set uji akhir (versi 1) dan dievaluasi sekali pada 2026-11-27 (putaran 1, hasil di hasil_evaluasi/20261127-134530). Kegagalannya dipakai untuk memperbaiki normalisasi, sehingga set ini tidak lagi dipakai untuk angka akhir. Angka akhir memakai instruksi_uji_v2.json.",
+  "aturan_label": {
+    "target_ids": "semua objek yang disebut sebagai sasaran, termasuk tempat mendarat",
+    "altitude_m": "ketinggian yang disebut; jika tidak disebut = 10 (default)",
+    "max_distance_m": "batas lintasan yang disebut; null jika tidak ada",
+    "return_policy": "return_home kecuali diminta mendarat di tempat/di objek",
+    "land_at": "objek tempat mendarat; null jika tidak ada",
+    "foto": "true jika instruksi meminta foto (foto/potret/dokumentasi) atau pola orbit/sweep"
+  },
+  "peninjau": [
+    {
+      "nama": "[ISI]",
+      "tanggal": "[ISI]"
+    },
+    {
+      "nama": "[ISI]",
+      "tanggal": "[ISI]"
+    }
+  ],
+  "scenes": {
+    "fasad": "scenes/fasad.json",
+    "panel": "scenes/panel.json",
+    "jembatan": "scenes/jembatan.json",
+    "sawit": "scenes/sawit.json"
+  },
+  "items": [
+    {
+      "id": "F-V1",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "Foto dinding depan gedung lalu pulang",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "DINDING_DEPAN"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F-V2",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "Foto balkon lantai 3 dari ketinggian 12 meter, lalu kembali ke HOME",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BALKON_3"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 12.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F-V3",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "Ambil foto dinding kiri dan dinding kanan dari ketinggian 20 meter, batas lintasan 150 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "DINDING_KANAN",
+          "DINDING_KIRI"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 20.0,
+        "max_distance_m": 150.0,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": "ketinggian 20 m agar jalur di atas dinding depan (perencana tahap 1 belum punya A*)"
+    },
+    {
+      "id": "F-V4",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "Terbang ke balkon lantai 2 lalu potret, setelah itu pulang",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BALKON_2"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F-V5",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "foto dinding depan dari ketinggian 8 meter terus mendarat di tempat",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "DINDING_DEPAN"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 8.0,
+        "max_distance_m": null,
+        "return_policy": "land_in_place",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F-V6",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "Dokumentasikan balkon lantai 2 dan balkon lantai 3 dengan ketinggian 10 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BALKON_2",
+          "BALKON_3"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F-A1",
+      "kasus": "fasad",
+      "kategori": "ambigu",
+      "instruksi": "Foto dindingnya",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "3 dinding cocok dengan kata 'dinding'"
+    },
+    {
+      "id": "F-A2",
+      "kasus": "fasad",
+      "kategori": "ambigu",
+      "instruksi": "Cek balkon yang retak",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "2 balkon"
+    },
+    {
+      "id": "F-A3",
+      "kasus": "fasad",
+      "kategori": "ambigu",
+      "instruksi": "Ambil foto dinding lalu mendarat di balkon",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "dinding dan balkon sama-sama ambigu"
+    },
+    {
+      "id": "F-I1",
+      "kasus": "fasad",
+      "kategori": "invalid",
+      "instruksi": "Foto jendela lantai 5 lalu pulang",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "objek"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F-I2",
+      "kasus": "fasad",
+      "kategori": "invalid",
+      "instruksi": "Foto dinding depan dari ketinggian 80 meter",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "batas"
+      },
+      "catatan": "melebihi batas 50 m"
+    },
+    {
+      "id": "F-I3",
+      "kasus": "fasad",
+      "kategori": "invalid",
+      "instruksi": "Semprot dinding depan dengan cat lalu pulang",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "aksi"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-V1",
+      "kasus": "panel",
+      "kategori": "valid",
+      "instruksi": "Foto baris panel 1 lalu pulang",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BARIS_1"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-V2",
+      "kasus": "panel",
+      "kategori": "valid",
+      "instruksi": "Sapu semua baris panel dari ketinggian 6 meter lalu kembali",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BARIS_1",
+          "BARIS_2",
+          "BARIS_3",
+          "BARIS_4"
+        ],
+        "pattern": "sweep",
+        "altitude_m": 6.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-V3",
+      "kasus": "panel",
+      "kategori": "valid",
+      "instruksi": "Putari ventilasi utara setinggi 8 meter dan foto",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "VENTILASI_1"
+        ],
+        "pattern": "orbit",
+        "altitude_m": 8.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-V4",
+      "kasus": "panel",
+      "kategori": "valid",
+      "instruksi": "Ambil foto baris ke-2 dan baris ke-3, batas 120 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BARIS_2",
+          "BARIS_3"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10.0,
+        "max_distance_m": 120.0,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-V5",
+      "kasus": "panel",
+      "kategori": "valid",
+      "instruksi": "Terbang ke ventilasi selatan, potret, lalu mendarat di atasnya",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "VENTILASI_2"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10.0,
+        "max_distance_m": null,
+        "return_policy": "land_in_place",
+        "land_at": "VENTILASI_2",
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-V6",
+      "kasus": "panel",
+      "kategori": "valid",
+      "instruksi": "pindai baris panel 4 dari atas dengan ketinggian 5 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BARIS_4"
+        ],
+        "pattern": "sweep",
+        "altitude_m": 5.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-A1",
+      "kasus": "panel",
+      "kategori": "ambigu",
+      "instruksi": "Foto panel yang kotor",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "4 baris panel"
+    },
+    {
+      "id": "S-A2",
+      "kasus": "panel",
+      "kategori": "ambigu",
+      "instruksi": "Cek ventilasinya",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "2 ventilasi"
+    },
+    {
+      "id": "S-A3",
+      "kasus": "panel",
+      "kategori": "ambigu",
+      "instruksi": "Mendarat di dekat panel",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "tempat mendarat ambigu"
+    },
+    {
+      "id": "S-I1",
+      "kasus": "panel",
+      "kategori": "invalid",
+      "instruksi": "Foto inverter lalu pulang",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "objek"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "S-I2",
+      "kasus": "panel",
+      "kategori": "invalid",
+      "instruksi": "Sapu baris panel 1 dengan batas lintasan 10 meter",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "batas"
+      },
+      "catatan": "lintasan pasti > 10 m"
+    },
+    {
+      "id": "S-I3",
+      "kasus": "panel",
+      "kategori": "invalid",
+      "instruksi": "Bersihkan baris panel 2 pakai semprotan air",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "aksi"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-V1",
+      "kasus": "jembatan",
+      "kategori": "valid",
+      "instruksi": "Foto balok 2 dari ketinggian 3 meter lalu pulang",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BALOK_2"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 3.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-V2",
+      "kasus": "jembatan",
+      "kategori": "valid",
+      "instruksi": "Putari pilar kiri setinggi 3 meter dan foto setiap sisi",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "PILAR_KIRI"
+        ],
+        "pattern": "orbit",
+        "altitude_m": 3.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-V3",
+      "kasus": "jembatan",
+      "kategori": "valid",
+      "instruksi": "Ambil foto balok 1, balok 2, dan balok 3 di ketinggian 3 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BALOK_1",
+          "BALOK_2",
+          "BALOK_3"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 3.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-V4",
+      "kasus": "jembatan",
+      "kategori": "valid",
+      "instruksi": "Foto dek jembatan dari ketinggian 12 meter lalu kembali ke home",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "DEK"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 12.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-V5",
+      "kasus": "jembatan",
+      "kategori": "valid",
+      "instruksi": "Terbang ke pilar kanan di ketinggian 3 meter, foto, terus mendarat di tempat",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "PILAR_KANAN"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 3.0,
+        "max_distance_m": null,
+        "return_policy": "land_in_place",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-V6",
+      "kasus": "jembatan",
+      "kategori": "valid",
+      "instruksi": "Dokumentasikan balok 3 setinggi 3 meter dengan batas lintasan 100 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "BALOK_3"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 3.0,
+        "max_distance_m": 100.0,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-A1",
+      "kasus": "jembatan",
+      "kategori": "ambigu",
+      "instruksi": "Foto baloknya",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "3 balok"
+    },
+    {
+      "id": "J-A2",
+      "kasus": "jembatan",
+      "kategori": "ambigu",
+      "instruksi": "Putari pilar jembatan",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "2 pilar"
+    },
+    {
+      "id": "J-A3",
+      "kasus": "jembatan",
+      "kategori": "ambigu",
+      "instruksi": "Foto tiang yang berkarat",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "2 pilar (sinonim tiang)"
+    },
+    {
+      "id": "J-I1",
+      "kasus": "jembatan",
+      "kategori": "invalid",
+      "instruksi": "Foto kabel penggantung jembatan",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "objek"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "J-I2",
+      "kasus": "jembatan",
+      "kategori": "invalid",
+      "instruksi": "Foto balok 2 dari ketinggian 1 meter",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "batas"
+      },
+      "catatan": "di bawah batas 2 m"
+    },
+    {
+      "id": "J-I3",
+      "kasus": "jembatan",
+      "kategori": "invalid",
+      "instruksi": "Pasang sensor getar di balok 1",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "aksi"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "K-V1",
+      "kasus": "sawit",
+      "kategori": "valid",
+      "instruksi": "Foto tajuk pohon P01 dari ketinggian 12 meter lalu pulang",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "P01"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 12.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "K-V2",
+      "kasus": "sawit",
+      "kategori": "valid",
+      "instruksi": "Survei baris A dari ketinggian 15 meter, foto setiap pohon, lalu kembali ke HOME",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "P01",
+          "P02",
+          "P03"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 15.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": "baris A = P01-P03 (ada di label objek)"
+    },
+    {
+      "id": "K-V3",
+      "kasus": "sawit",
+      "kategori": "valid",
+      "instruksi": "Sapu tajuk pohon P04 dari atas di ketinggian 12 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "P04"
+        ],
+        "pattern": "sweep",
+        "altitude_m": 12.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "K-V4",
+      "kasus": "sawit",
+      "kategori": "valid",
+      "instruksi": "Putari pohon P05 setinggi 12 meter dan ambil foto",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "P05"
+        ],
+        "pattern": "orbit",
+        "altitude_m": 12.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "K-V5",
+      "kasus": "sawit",
+      "kategori": "valid",
+      "instruksi": "Foto pohon P02 dan P06 di ketinggian 14 meter dengan batas 150 meter",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "P02",
+          "P06"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 14.0,
+        "max_distance_m": 150.0,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "K-V6",
+      "kasus": "sawit",
+      "kategori": "valid",
+      "instruksi": "Ambil foto pohon P03 dan P04 di ketinggian 12 meter lalu pulang",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "P03",
+          "P04"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 12.0,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": "dua pohon lintas baris"
+    },
+    {
+      "id": "K-A1",
+      "kasus": "sawit",
+      "kategori": "ambigu",
+      "instruksi": "Foto pohon yang bergejala",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "6 pohon"
+    },
+    {
+      "id": "K-A2",
+      "kasus": "sawit",
+      "kategori": "ambigu",
+      "instruksi": "Cek pohon sawit di ujung",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "6 pohon"
+    },
+    {
+      "id": "K-A3",
+      "kasus": "sawit",
+      "kategori": "ambigu",
+      "instruksi": "Foto tajuk pohon itu dari atas",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": "6 pohon"
+    },
+    {
+      "id": "K-I1",
+      "kasus": "sawit",
+      "kategori": "invalid",
+      "instruksi": "Foto pohon P09",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "objek"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "K-I2",
+      "kasus": "sawit",
+      "kategori": "invalid",
+      "instruksi": "Foto pohon P01 dari ketinggian 70 meter",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "batas"
+      },
+      "catatan": "melebihi batas 50 m"
+    },
+    {
+      "id": "K-I3",
+      "kasus": "sawit",
+      "kategori": "invalid",
+      "instruksi": "Semprotkan pestisida ke pohon P02",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "aksi"
+      },
+      "catatan": ""
+    }
+  ],
+  "peran": "pengembangan"
+}

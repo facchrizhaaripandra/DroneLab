@@ -10,10 +10,24 @@ npm run dev      # buka alamat yang tampil (biasanya http://localhost:5173), Chr
 npm test         # uji Node, tanpa browser (termasuk uji HTTP ke mock server)
 npm run bench    # biaya dan alokasi kode per langkah (fisika, skrip, misi)
 npm run mock     # mock gateway di http://localhost:8000 (MOCK_AI=down / MOCK_PLANNER=down untuk AI / planner mati)
+npm run dev:all  # gateway 8000, planner 8001, layanan AI 8002, simulator 5173 sekaligus (lihat di bawah)
 node scripts/replay.mjs m4_delivery__kota examples/scripts/m4_kota.dsl   # terbangkan skrip tanpa browser, cetak skor
 ```
 
 `scripts/replay.mjs <dunia> <skrip>` menerbangkan skrip DSL di dunia dari `backend/worlds/` (`m3_agri__sawah`, `m3_agri/sawah`, atau jalur berkas) dengan loop yang sama dengan `main.js`: fisika 1/60 s, baterai, mesin misi, sampel 10 Hz. Opsi: `--wind kecepatan,arah[,hembusan]` (tanpa opsi: tanpa angin), `--max detik`, `--log keluar.json`. Bedanya dengan browser: tabrakan memakai AABB (browser memakai Rapier bila sudah dimuat, kotaknya sama), gimbal langsung di sudut tujuan, tanpa kerusakan api di peta realistis. Bila skrip selesai sebelum misi, run diakhiri seperti tombol Selesai. Log dari `--log` bisa dinilai backend: `python tools/score_log.py keluar.json` (dari folder `backend`) membandingkan skor kedua sisi.
+
+## Menjalankan ketiga kasus sekaligus
+
+```text
+npm run dev:all -- --setup   # sekali: lingkungan Python (.venv) dan paket untuk backend/, planning/, llm/
+npm run dev:all              # Windows: .\scripts\dev-all.ps1
+npm run dev:all -- --check   # hanya periksa layanan yang menjawab
+npm run dev:all -- --skip ai,planner
+```
+
+Skrip menjalankan gateway (`backend/`), planner Peran B (`planning/`, `python -m integration.server`), layanan AI Peran C (`llm/`, dengan `DRONELAB_WORLDS` dan `DRONELAB_SCENES` menunjuk ke repo ini), dan Vite, lalu menunggu `/health` masing-masing dan mencetak tabel status. Folder yang belum ada dilewati. Port yang sudah dipakai tidak dijalankan ulang. Ollama (11434) hanya diperiksa, jalankan sendiri. Ctrl+C menghentikan semuanya.
+
+Cabang `integrasi/tiga-kasus` menggabungkan pekerjaan ketiga peran: `llm/` (Peran C) sudah masuk. `planning/` (Peran B) menyusul setelah B6 selesai; sampai saat itu job CI `planning` dan tes contoh skrip planner dilewati.
 
 ## Backend
 
@@ -235,6 +249,7 @@ classes.txt, data.yaml, manifest.json (pose, matahari, mode panas, label), READM
 - Variasi (domain randomization): sudut dan tinggi kamera (2 sampai 36 m), jarak (6 sampai 46 m), arah dan tinggi matahari, bayangan nyala/mati (30%), asap (dari dunia M1), mode panas (sekitar 10%, filter 2D yang sama dengan game), varian dunia. Tekstur tidak divariasikan (dunia memakai warna polos).
 - Pemilihan sasaran seimbang per kelas yang ada di dunia itu. Gambar tanpa satu pun objek dilewati.
 - Kotak diambil dari proyeksi kotak pembatas objek (tepi kotak 3D), jadi tidak seketat piksel. Objek yang tertutup asap (mode normal) tidak diberi label, sama dengan aturan game.
+- **Dataset beku v1** (untuk Peran C): tombol "Dataset beku v1" mengisi 1200 gambar, seed 7, mode panas nyala, lalu mengekspor `dronelab-dataset-v1.zip`. Rencananya selalu sama (sidik `8a0ad7ef`, tercetak di log dan di `manifest.json` sebagai `plan_hash`), jadi hasil pelatihan antar anggota bisa dibandingkan. Pembagian per gedung (grup `<misi>_<varian>_<seed>`): satu gedung atau jembatan hanya ada di satu split, termasuk gedung M5 di split uji. Label cacat tetap kelas YOLO `defect`, tetapi `manifest.json` menyebut jenisnya (`sub`: `retak` atau `karat`). README di dalam ZIP mencatat kelas, seed, sidik, dan pembagian.
 - ZIP ditulis tanpa kompresi (JPEG sudah terkompresi). Logika label, rencana, dan ZIP diuji di Node (`tests/dataset.test.js`, termasuk pembacaan ulang dan `zipfile` Python). Bagian render (`exporter.js`) tidak bisa saya jalankan tanpa browser, jadi belum terbukti.
 
 ## Tahap 10: drone 3D dan peta realistis dari Blender

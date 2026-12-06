@@ -24,3 +24,10 @@ test('the pose is a copy, not the live simulation array', () => {
   ctx.pose.pos[0] = 99;
   assert.equal(sim.pos[0], 1);
 });
+
+test('an official run also sends its run_id, so the gateway can add the world of that run', () => {
+  const session = { def: { id: 'm4_delivery' }, variant: 'acak', runId: 'r_7', battery: { level: 50 } };
+  assert.equal(commandContext(sim, session, true).run_id, 'r_7');
+  assert.equal('run_id' in commandContext(sim, session, false), false); // local stub runs mean nothing to the gateway
+  assert.equal('run_id' in commandContext(sim, { ...session, runId: null }, true), false);
+});

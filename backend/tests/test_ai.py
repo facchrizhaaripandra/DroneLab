@@ -93,13 +93,15 @@ def test_command_and_decide_are_passed_through(settings):
 
 
 @pytest.mark.parametrize("path", ["detect", "command", "decide"])
-def test_a_dead_ai_service_is_reported_as_ai_down(settings, path):
+def test_a_dead_or_broken_ai_service(settings, path):
     body = {"image": "a", "text": "b", "obs": [0]}
     with gateway(settings) as client:
         assert client.get("/health").json()["ai"] == "down"
         assert error(client.post(f"/api/v1/{path}", json=body)) == (503, "ai_down")
-    with gateway(settings, ai=lambda r: httpx.Response(500)) as client:
+    with gateway(settings, ai=lambda r: httpx.Response(503)) as client:
         assert error(client.post(f"/api/v1/{path}", json=body)) == (503, "ai_down")
+    with gateway(settings, ai=lambda r: httpx.Response(500)) as client:  # alive but broken
+        assert error(client.post(f"/api/v1/{path}", json=body)) == (502, "ai_error")
 
 
 def test_a_detector_answer_in_the_wrong_shape(settings):

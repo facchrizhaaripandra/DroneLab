@@ -1,0 +1,122 @@
+{
+  "scene_id": "panel",
+  "revision": 1,
+  "home": {
+    "x": 0,
+    "y": 0,
+    "z": 20
+  },
+  "limits": {
+    "xz_limit": 100,
+    "alt_min": 5,
+    "alt_max": 50
+  },
+  "objects": [
+    {
+      "id": "BARIS_1",
+      "type": "panel_row",
+      "label": "baris panel 1",
+      "position": {
+        "x": 0,
+        "y": 0.6,
+        "z": -12
+      },
+      "size": {
+        "x": 16,
+        "y": 1.2,
+        "z": 2
+      },
+      "aliases": [
+        "baris 1",
+        "baris ke-1"
+      ]
+    },
+    {
+      "id": "BARIS_2",
+      "type": "panel_row",
+      "label": "baris panel 2",
+      "position": {
+        "x": 0,
+        "y": 0.6,
+        "z": -7
+      },
+      "size": {
+        "x": 16,
+        "y": 1.2,
+        "z": 2
+      },
+      "aliases": [
+        "baris 2",
+        "baris ke-2"
+      ]
+    },
+    {
+      "id": "BARIS_3",
+      "type": "panel_row",
+      "label": "baris panel 3",
+      "position": {
+        "x": 0,
+        "y": 0.6,
+        "z": -2
+      },
+      "size": {
+        "x": 16,
+        "y": 1.2,
+        "z": 2
+      },
+      "aliases": [
+        "baris 3",
+        "baris ke-3"
+      ]
+    },
+    {
+      "id": "BARIS_4",
+      "type": "panel_row",
+      "label": "baris panel 4",
+      "position": {
+        "x": 0,
+        "y": 0.6,
+        "z": 3
+      },
+      "size": {
+        "x": 16,
+        "y": 1.2,
+        "z": 2
+      },
+      "aliases": [
+        "baris 4",
+        "baris ke-4"
+      ]
+    },
+    {
+      "id": "VENTILASI_1",
+      "type": "vent",
+      "label": "ventilasi utara",
+      "position": {
+        "x": -10,
+        "y": 1,
+        "z": -12
+      },
+      "size": {
+        "x": 1.5,
+        "y": 2,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "VENTILASI_2",
+      "type": "vent",
+      "label": "ventilasi selatan",
+      "position": {
+        "x": 13,
+        "y": 1,
+        "z": 3
+      },
+      "size": {
+        "x": 1.5,
+        "y": 2,
+        "z": 1.5
+      }
+    }
+  ]
+}

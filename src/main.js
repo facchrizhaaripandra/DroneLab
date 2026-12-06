@@ -293,7 +293,10 @@ async function translate(text) {
     return local;
   }
   editor.logText("Menghubungi server AI...");
-  const r = await gateway.command(text, commandContext(sim, session));
+  const r = await gateway.command(
+    text,
+    commandContext(sim, session, gateway.official),
+  );
   refreshGatewayLabel();
   if (!r.ok) {
     editor.logText(

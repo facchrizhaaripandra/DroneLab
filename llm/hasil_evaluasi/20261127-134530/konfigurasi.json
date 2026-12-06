@@ -1,0 +1,17 @@
+{
+  "waktu": "2026-11-27T13:45:30",
+  "model": "qwen2.5:3b",
+  "ollama_url": "http://127.0.0.1:11434",
+  "model_info": {
+    "family": "qwen2",
+    "parameter_size": "3.1B",
+    "quantization": "Q4_K_M",
+    "modified_at": "2026-11-24T01:10:55.4601719+07:00"
+  },
+  "temperature": 0,
+  "ulang": 1,
+  "jumlah_instruksi": 48,
+  "dataset": "instruksi_uji.json",
+  "dataset_versi": 1,
+  "kasus": "semua"
+}

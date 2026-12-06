@@ -1,4 +1,4 @@
-"""What the gateway adds to a planning request: the simulator's rules and the map of the run.
+"""What the gateway adds to planner and AI requests: the simulator's rules and the run's world.
 
 The planner (role B) must not guess these. They come from contracts/sim-params.json, which
 tests on both sides keep equal to the simulator:
@@ -10,6 +10,7 @@ tests on both sides keep equal to the simulator:
 """
 
 from app.db.repo import Repo
+from app.dsl import editor_bounds, parse
 from app.errors import ApiError
 from app.sim_params import SIM_PARAMS
 
@@ -49,3 +50,55 @@ def complete_plan_request(repo: Repo, body: dict) -> dict:
         world = world or config  # a world sent by the caller is kept as it is
     params["limits"] = {**SIM_LIMITS, "bounds": bounds}
     return {**body, "world": world, "params": params}
+
+
+def script_warnings(reply, bounds: dict | None) -> list[str]:
+    """Checks the planner's DSL the way the simulator editor will (same grammar, limits and map).
+    A bad script is not refused: the route stays usable, the simulator shows why it will not run."""
+    limit = editor_bounds(bounds)
+    parts = [("", reply.script)] if reply.script else []
+    if reply.scripts:
+        many = len(reply.scripts) > 1
+        parts += [(f"bagian {i} " if many else "", s) for i, s in enumerate(reply.scripts, 1)]
+    out = []
+    for where, src in parts:
+        result = parse(src, bounds=limit)
+        if not result["ok"]:
+            e = result["errors"][0]
+            more = (
+                f" (dan {len(result['errors']) - 1} galat lain)"
+                if len(result["errors"]) > 1
+                else ""
+            )
+            out.append(
+                f"Gateway: skrip {where}tidak lolos pemeriksaan DSL, baris {e['line']}: "
+                f"{e['message']}{more}"
+            )
+    return out
+
+
+def complete_command_context(repo: Repo, body: dict) -> dict:
+    """/command as the AI service gets it. With context.run_id (or mission_id and variant) the
+    gateway adds context.world, the world the simulator is flying in, in the shape of the files in
+    backend/worlds/. The AI service then does not depend on files that may differ from the stored
+    world (a world changed with PUT /api/v1/worlds)."""
+    ctx = dict(body.get("context") or {})
+    if ctx.get("world"):
+        return body  # the caller's world is kept as it is
+    world = None
+    if ctx.get("run_id") is not None:
+        run = repo.get_run(str(ctx["run_id"]))
+        if run is None:
+            raise ApiError(404, "unknown_run", "Run tidak ditemukan")
+        world = {k: run[k] for k in ("mission_id", "variant", "seed", "limits", "config")}
+    elif ctx.get("mission_id") and ctx.get("variant"):
+        stored = repo.get_world(str(ctx["mission_id"]), str(ctx["variant"]))
+        if stored is not None:  # practice missions and freeroam have no stored world
+            world = {
+                k: stored.get(k) for k in ("mission_id", "variant", "seed", "limits", "config")
+            }
+    if world is None:
+        return body
+    ctx.setdefault("mission_id", world["mission_id"])
+    ctx.setdefault("variant", world["variant"])
+    return {**body, "context": {**ctx, "world": world}}

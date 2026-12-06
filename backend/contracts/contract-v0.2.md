@@ -33,10 +33,15 @@ Semua field baru opsional: planner dan klien v0.2 tetap berfungsi tanpa perubaha
 | Klien → gateway | `params.run_id` atau `params.variant` | gateway mengisi `world` (bila kosong) dari dunia run atau varian itu |
 | Gateway → planner | `params.limits` | selalu diisi gateway, nilai dari klien ditimpa: `near_alt` 3 m, `max_speed` 8 m/s, `spray_env` {`alt_min` 3, `alt_max` 8, `speed_max` 4}, `swath_width` {`factor` 0,8, `min` 2, `max` 7} m, `max_statements` 60, `bounds` {`minX`,`maxX`,`minZ`,`maxZ`} dari peta (`null` bila run atau varian tidak disebut) |
 | Simulator → gateway | `context.variant` pada `/command` | varian dunia yang sedang dimainkan |
+| | `context.run_id` pada `/command` | run resmi yang sedang berjalan |
+| Gateway → layanan AI | `context.world` pada `/command` | `{mission_id, variant, seed, limits, config}` dari run atau dunia tersimpan (juga dunia custom tanpa berkas); tidak dikirim di freeroam. Layanan AI memakainya lebih dulu sebelum membaca berkas dunia |
+| Gateway → simulator | `warnings` pada `/plan` | gateway menambahkan peringatan bila `script`/`scripts` dari planner tidak lolos pemeriksaan DSL (aturan `src/dsl.js`) |
 | Simulator (DSL) | `speed(v)` | perintah baru: batas kecepatan mendatar `goto`/`move` berikutnya, 0,5 sampai 8 m/s, kembali ke penuh di awal skrip. Planner M3 cukup menulis `speed(4)` sebelum menyemprot agar tetap di rentang semprot |
 | Semua | `backend/contracts/sim-params.json` | angka simulator dalam satu berkas: kecepatan, tinggi ambil/antar, rentang dan lebar semprot, model semprot, baterai bawaan, batas DSL. `params.limits` diambil dari sini; tes JS dan Python memastikan angkanya sama dengan simulator |
 
 Galat planner: penolakan 4xx dengan bentuk `{"error": {"code","message"}}` (misalnya `unsupported_scenario`) diteruskan apa adanya beserta kode HTTP-nya. Planner yang gagal (5xx) menjadi 502 `planner_error`; planner yang tidak terjangkau tetap 503 `planner_down`.
+
+Galat layanan AI diperlakukan sama: 4xx diteruskan, 5xx menjadi 502 `ai_error`, tidak terjangkau atau 503 menjadi 503 `ai_down`, dan jalur yang belum ada di layanan AI (404/405/501, misalnya `/decide`) menjadi 501 `ai_not_supported`. Galat tak terduga di gateway menjadi 500 `internal_error` dengan format galat yang sama.
 
 ## Tambahan baru (v0.2)
 

@@ -1,0 +1,18 @@
+# Lingkungan Python
+venv/
+venv#/
+.venv/
+__pycache__/
+*.pyc
+
+# Bobot model (unduh ulang atau simpan terpisah)
+*.pt
+
+# Log dan backup lokal
+logs/
+eval_result.json
+sim/
+_backup_*/
+
+# Editor
+.vscode/

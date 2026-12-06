@@ -11,13 +11,15 @@ const PLAN_TIMEOUT_MS = 15000; // above the gateway's own PLANNER_TIMEOUT_S (10 
 
 // Context of a natural-language command (/command). The variant tells the AI service which world
 // is on screen (e.g. M5 "jembatan" instead of the first variant). Freeroam has no mission and no variant.
-export function commandContext(sim, session) {
+// An official run also sends its run_id: the gateway then adds that run's world (context.world).
+export function commandContext(sim, session, official = false) {
   const ctx = {
     pose: { pos: sim.pos.slice(), yaw: sim.yaw },
     battery: Math.round(session ? session.battery.level : 100),
     mission_id: session && session.def ? session.def.id : 'freeroam',
   };
   if (session && session.def && session.variant) ctx.variant = session.variant;
+  if (official && session && session.runId) ctx.run_id = session.runId;
   return ctx;
 }
 
@@ -71,7 +73,11 @@ const fetchJson = async (f, url, opts, timeout = TIMEOUT_MS) => {
   const timer = setTimeout(() => ctl.abort(), timeout);
   try {
     const res = await f(url, { ...opts, signal: ctl.signal, headers: { 'Content-Type': 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`;
+      try { const b = await res.json(); if (b && b.error && typeof b.error.message === 'string') message = b.error.message; } catch { /* no JSON body */ }
+      throw Object.assign(new Error(message), { status: res.status });
+    }
     return await res.json();
   } finally { clearTimeout(timer); }
 };
@@ -97,7 +103,7 @@ export function createGateway(baseUrl, { fetchImpl = globalThis.fetch, WebSocket
       return api.mode;
     },
     get ai() { return aiUp; },
-    // AI calls never throw: { ok: true, ...data } or { ok: false, reason: 'offline' | 'ai_down' | 'error', message }.
+    // AI calls never throw: { ok: true, ...data } or { ok: false, reason: 'offline' | 'ai_down' | 'not_supported' | 'error', message }.
     async command(text, context = {}) {
       return aiCall('/api/v1/command', { text, context }, LLM_TIMEOUT_MS);
     },
@@ -179,8 +185,10 @@ export function createGateway(baseUrl, { fetchImpl = globalThis.fetch, WebSocket
     try {
       return { ok: true, ...(await fetchJson(fetchImpl, baseUrl + path, { method: 'POST', body: JSON.stringify(body) }, timeout)) };
     } catch (e) {
-      aiUp = false; // show "AI offline" until the next health check proves otherwise
-      return { ok: false, reason: 'error', message: String(e.message || e) };
+      // 501 (no such route, e.g. /decide) and refusals (4xx) come from a living service: AI stays "on".
+      const alive = e && e.status && e.status !== 503 && (e.status < 500 || e.status === 501);
+      if (!alive) aiUp = false; // show "AI offline" until the next health check proves otherwise
+      return { ok: false, reason: e && e.status === 501 ? 'not_supported' : 'error', message: String(e.message || e) };
     }
   }
 
