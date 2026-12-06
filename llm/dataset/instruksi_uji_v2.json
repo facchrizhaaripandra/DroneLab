@@ -1,0 +1,78 @@
+{
+  "versi": 2,
+  "peran": "uji_akhir",
+  "keterangan": "Set UJI AKHIR (Bab 3.4). Diisi tim dengan 48 kalimat BARU: 24 valid, 12 ambigu, 12 invalid (6/3/3 per kasus). Jangan menyalin atau sekadar mengubah sedikit kalimat di instruksi_pengembangan.json. Lihat PANDUAN_DATASET_V2.md. Cek isinya dengan: python evaluasi.py --cek",
+  "aturan_label": {
+    "target_ids": "semua objek yang disebut sebagai sasaran, termasuk tempat mendarat",
+    "altitude_m": "ketinggian yang disebut; jika tidak disebut = 10 (default)",
+    "max_distance_m": "batas lintasan yang disebut; null jika tidak ada",
+    "return_policy": "return_home kecuali diminta mendarat di tempat/di objek",
+    "land_at": "objek tempat mendarat; null jika tidak ada",
+    "foto": "true jika instruksi meminta foto (foto/potret/dokumentasi) atau pola orbit/sweep"
+  },
+  "peninjau": [
+    {
+      "nama": "[ISI]",
+      "tanggal": "[ISI]"
+    },
+    {
+      "nama": "[ISI]",
+      "tanggal": "[ISI]"
+    }
+  ],
+  "penulis": [
+    {
+      "nama": "[ISI]",
+      "kasus": "[ISI]"
+    }
+  ],
+  "scenes": {
+    "fasad": "scenes/fasad.json",
+    "panel": "scenes/panel.json",
+    "jembatan": "scenes/jembatan.json",
+    "sawit": "scenes/sawit.json"
+  },
+  "contoh_format": [
+    {
+      "id": "F2-V1",
+      "kasus": "fasad",
+      "kategori": "valid",
+      "instruksi": "<kalimat baru>",
+      "harapan": {
+        "status": "ok",
+        "target_ids": [
+          "DINDING_KIRI"
+        ],
+        "pattern": "single_view",
+        "altitude_m": 10,
+        "max_distance_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "foto": true
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F2-A1",
+      "kasus": "fasad",
+      "kategori": "ambigu",
+      "instruksi": "<kalimat baru>",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "F2-I1",
+      "kasus": "fasad",
+      "kategori": "invalid",
+      "instruksi": "<kalimat baru>",
+      "harapan": {
+        "status": "rejected",
+        "jenis": "objek | batas | aksi"
+      },
+      "catatan": ""
+    }
+  ],
+  "items": []
+}

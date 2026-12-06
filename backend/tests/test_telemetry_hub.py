@@ -2,6 +2,8 @@
 
 import time
 
+from api_helpers import fastest
+
 from app.db.repo import Repo
 from app.telemetry import TelemetryHub
 
@@ -25,11 +27,18 @@ def test_writing_a_batch_of_samples_is_fast(tmp_path, settings):
     repo = Repo(str(tmp_path / "fast.db"))
     repo.seed_builtins(settings.worlds_dir)
     mission, world = repo.get_mission("m4_delivery"), repo.get_world("m4_delivery", "kota")
-    run = repo.create_run("m4_delivery", "kota", "p", 42, world["config"], world["limits"], mission)
-    before = time.perf_counter()
-    repo.add_entries(run, [sample(i) for i in range(4000)])
-    elapsed = time.perf_counter() - before
-    assert len(repo.get_log(run)) == 4000
+    runs = []
+
+    def prepare():
+        run = repo.create_run(
+            "m4_delivery", "kota", "p", 42, world["config"], world["limits"], mission
+        )
+        runs.append(run)
+        batch = [sample(i) for i in range(4000)]
+        return lambda: repo.add_entries(run, batch)
+
+    elapsed = fastest(prepare, limit=0.15)
+    assert all(len(repo.get_log(run)) == 4000 for run in runs)
     repo.close()
     assert elapsed < 0.15, f"{elapsed:.3f} s blocks every other drone for that long"
 

@@ -2,6 +2,8 @@
 // Statements end with ';' and blocks use '{ }'. The 60-statement limit counts statements, not lines,
 // so the one-line example from the spec still works.
 
+import { PHYS } from './config.js';
+
 export const MAX_STATEMENTS = 60;
 export const LABELS = ['person', 'fire', 'smoke', 'landmark', 'dropzone', 'defect', 'building', 'obstacle', 'target'];
 const DIRS = ['maju', 'mundur', 'kiri', 'kanan', 'naik', 'turun'];
@@ -14,6 +16,7 @@ const COMMANDS = {
   goto: [{ axis: 'x' }, { axis: 'z' }, { opt: [0, 50] }],
   move: [DIRS, [0.5, 100]],
   rotate: [[-720, 720]],
+  speed: [[0.5, PHYS.maxSpeed]], // m/s, cap for the following goto and move (e.g. 4 for spraying)
   look: [[-90, 30]],
   photo: [],
   record: [['start', 'stop']],

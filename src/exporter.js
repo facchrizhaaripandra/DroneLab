@@ -3,7 +3,7 @@
 // The planning and the ground-truth boxes are in dataset.js (tested in Node); this file only draws and saves.
 import * as THREE from 'three';
 import { CAM } from './camera-model.js';
-import { SIZE, CLASSES, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip } from './dataset.js';
+import { SIZE, CLASSES, FROZEN, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip, worldGroup, splitOfGroups, planHash, datasetReadme } from './dataset.js';
 import { makeMissionConfig } from './worldconfig.js';
 import { smokeBlocks } from './vision.js';
 
@@ -21,24 +21,32 @@ export function openExporter(ctx) {
     <label style="display:block;margin:8px 0">Jumlah gambar <input id="ex-n" type="number" value="200" min="8" max="5000" style="width:90px;font-size:16px"></label>
     <label style="display:block;margin:8px 0">Seed rencana <input id="ex-seed" type="number" value="7" style="width:90px;font-size:16px"></label>
     <label style="display:block;margin:8px 0"><input id="ex-th" type="checkbox" checked> Sertakan sekitar 10% gambar mode panas</label>
-    <div style="margin:14px 0"><button id="ex-go" style="font-size:18px;padding:8px 18px">Mulai</button> <button id="ex-stop" style="font-size:18px;padding:8px 18px" disabled>Berhenti</button></div>
+    <div style="margin:14px 0"><button id="ex-frozen" style="font-size:18px;padding:8px 18px" title="${FROZEN.count} gambar, seed ${FROZEN.seed}, dengan mode panas">Dataset beku ${FROZEN.version}</button> <button id="ex-go" style="font-size:18px;padding:8px 18px">Mulai</button> <button id="ex-stop" style="font-size:18px;padding:8px 18px" disabled>Berhenti</button></div>
     <div id="ex-log" style="font:14px ui-monospace,Consolas,monospace;white-space:pre-wrap;min-height:90px;border:1px solid #bdbbb5;padding:8px"></div></div>`;
   ctx.stage.appendChild(panel);
   const $ = (id) => panel.querySelector('#' + id);
   const log = (t) => { $('ex-log').textContent = t; };
   let stop = false, busy = false;
   $('ex-stop').onclick = () => { stop = true; };
+  let frozen = null; // set by the "Dataset beku" button, cleared when a value is changed by hand
+  $('ex-frozen').onclick = () => {
+    $('ex-n').value = FROZEN.count; $('ex-seed').value = FROZEN.seed; $('ex-th').checked = FROZEN.thermal;
+    frozen = FROZEN.version;
+    $('ex-go').click();
+  };
+  for (const id of ['ex-n', 'ex-seed', 'ex-th']) $(id).addEventListener('input', () => { frozen = null; });
   $('ex-go').onclick = async () => {
     if (busy) return;
     busy = true; stop = false; $('ex-go').disabled = true; $('ex-stop').disabled = false;
-    try { await run(Number($('ex-n').value), Number($('ex-seed').value), $('ex-th').checked); }
+    try { await run(Number($('ex-n').value), Number($('ex-seed').value), $('ex-th').checked, frozen); }
     catch (e) { log(`Galat: ${e.message || e}`); console.error(e); }
     ctx.restore();
     busy = false; $('ex-go').disabled = false; $('ex-stop').disabled = true;
   };
 
-  async function run(count, seed, withThermal) {
-    const plan = planDataset({ count, seed });
+  async function run(count, seed, withThermal, version) {
+    const plan = planDataset({ count, perWorld: FROZEN.perWorld, seed });
+    const groups = splitOfGroups(plan), hash = planHash(plan);
     const cam = new THREE.PerspectiveCamera(CAM.vfov, CAM.aspect, 0.1, 500);
     cam.rotation.order = 'YXZ';
     const flat = document.createElement('canvas');
@@ -77,7 +85,7 @@ export function openExporter(ctx) {
         const name = `${world.split}/${world.mission}_${world.variant || 'kota'}_${world.seed}_${i++}`;
         files.push({ name: `images/${name}.jpg`, data: new Uint8Array(await blob.arrayBuffer()) });
         files.push({ name: `labels/${name}.txt`, data: yoloLines(labels) });
-        manifest.push({ file: `images/${name}.jpg`, split: world.split, mission: world.mission, variant: world.variant || null, seed: world.seed, thermal,
+        manifest.push({ file: `images/${name}.jpg`, split: world.split, group: worldGroup(world), mission: world.mission, variant: world.variant || null, seed: world.seed, thermal,
           pose: { pos: pose.pos.map((v) => Math.round(v * 100) / 100), yaw: Math.round(pose.yaw * 10) / 10, pitch: Math.round(pose.pitch * 10) / 10 }, sun: { az: shot.sunAz, el: shot.sunEl }, labels });
         for (const l of labels) perClass[l.cls]++;
         saved++;
@@ -88,13 +96,14 @@ export function openExporter(ctx) {
     }
     files.push({ name: 'classes.txt', data: CLASSES.join('\n') + '\n' });
     files.push({ name: 'data.yaml', data: `path: .\ntrain: images/train\nval: images/val\ntest: images/test\nnc: ${CLASSES.length}\nnames: [${CLASSES.join(', ')}]\n` });
-    files.push({ name: 'manifest.json', data: JSON.stringify({ api_version: '1', classes: CLASSES, size: SIZE, count: saved, per_class: perClass, plan_seed: seed, items: manifest }, null, 1) });
-    files.push({ name: 'README.txt', data: 'DroneLab3D dataset.\nimages/<split>/*.jpg 640x360, labels/<split>/*.txt in YOLO format (class cx cy w h, normalized).\nSplit by world seed: test seeds (3000-3499) never appear in train (1000-1499) or val (2000-2499).\nBoxes come from projected bounding boxes of the world objects (not pixel-tight), objects hidden by smoke are not labeled in normal mode.\n' });
+    files.push({ name: 'manifest.json', data: JSON.stringify({ api_version: '1', dataset_version: version, plan_hash: hash, classes: CLASSES, size: SIZE, count: saved, per_class: perClass, plan_seed: seed, groups, items: manifest }, null, 1) });
+    files.push({ name: 'README.txt', data: datasetReadme({ version, seed, count, hash, groups }) });
     const zip = makeZip(files);
     const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
     const a = document.createElement('a');
-    a.href = url; a.download = 'dronelab-dataset.zip'; a.click();
+    const fileName = version ? `dronelab-dataset-${version}.zip` : 'dronelab-dataset.zip';
+    a.href = url; a.download = fileName; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    log(`${stop ? 'Dihentikan. ' : ''}Selesai: ${saved} gambar, ${(zip.length / 1e6).toFixed(1)} MB (dronelab-dataset.zip).\n${CLASSES.map((c) => `${c}: ${perClass[c]}`).join('  ')}`);
+    log(`${stop ? 'Dihentikan. ' : ''}Selesai: ${saved} gambar, ${(zip.length / 1e6).toFixed(1)} MB (${fileName}), sidik rencana ${hash}.\n${CLASSES.map((c) => `${c}: ${perClass[c]}`).join('  ')}`);
   }
 }

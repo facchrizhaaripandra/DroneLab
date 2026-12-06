@@ -151,7 +151,7 @@ class Replay(BaseModel):
     result: dict
 
 
-# ---- planner (role B), contract v0.1 ----
+# ---- planner (role B), contract v0.1; script, scripts, warnings and meta added in v0.2.1 ----
 Action = Literal["fly", "spray", "drop", "capture", "hover"]
 
 
@@ -166,6 +166,8 @@ class Waypoint(BaseModel):
 
 
 class PlanRequest(BaseModel):
+    """params may carry run_id or variant: the gateway then adds the world and params.limits."""
+
     scenario: str = Field(min_length=1, max_length=40)  # a mission id
     world: dict
     goal: dict | list
@@ -180,9 +182,21 @@ class PlanStats(BaseModel):
     compute_ms: Number
 
 
+class PlanMeta(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    planner: str | None = None  # "classical" or "rl"
+    model_version: str | None = None
+    seed: int | None = None
+
+
 class PlanResponse(BaseModel):
     waypoints: list[Waypoint]
     stats: PlanStats
+    script: str | None = None  # DSL for the simulator editor
+    scripts: list[str] | None = None  # the same route in parts of at most 60 statements
+    warnings: list[str] = []
+    meta: PlanMeta | None = None
 
 
 # ---- AI services (role C) ----

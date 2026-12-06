@@ -32,6 +32,10 @@ def install_error_handlers(app: FastAPI) -> None:
         where = ".".join(str(p) for p in first["loc"])
         return error_response(400, "invalid_request", f"{where}: {first['msg']}")
 
+    @app.exception_handler(Exception)
+    async def unexpected(_: Request, exc: Exception):  # a bug must still answer in the error shape
+        return error_response(500, "internal_error", "Galat di gateway")
+
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException):
         return error_response(

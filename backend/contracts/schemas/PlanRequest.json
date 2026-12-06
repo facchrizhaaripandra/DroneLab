@@ -1,4 +1,5 @@
 {
+  "description": "params may carry run_id or variant: the gateway then adds the world and params.limits.",
   "properties": {
     "scenario": {
       "maxLength": 40,

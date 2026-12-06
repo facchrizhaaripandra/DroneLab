@@ -1,5 +1,32 @@
 # Changelog
 
+## Belum dirilis: kontrak v0.2.1 (2026-12-04)
+
+### Ditambahkan
+- Jawaban planner boleh memuat `script`, `scripts`, `warnings`, dan `meta`; gateway meneruskannya ke simulator (A1).
+- Gateway selalu mengirim `params.limits` ke planner (tinggi ambil/antar, kecepatan maksimum, rentang semprot, lebar semprot, batas pernyataan DSL, batas peta). Dengan `params.run_id` atau `params.variant`, gateway juga mengisi `world` dan batas peta dari dunia tersimpan (A5).
+- Simulator mengirim `variant` dalam `context` permintaan `/command` (A3).
+- Perintah DSL `speed(v)`: batas kecepatan `goto` dan `move` berikutnya (0,5 sampai 8 m/s), supaya penyemprotan M3 bisa tetap di bawah 4 m/s (A4).
+- `backend/contracts/sim-params.json`: satu sumber angka simulator untuk gateway, scorer, dan planner. Scorer M3 Python dan `params.limits` membacanya; tes di kedua sisi memastikan sama dengan simulator (A15).
+- Penjalan tanpa browser: `node scripts/replay.mjs <dunia> <skrip>` menerbangkan skrip DSL di dunia misi dan mencetak skornya; `--log` menulis log yang bisa dinilai backend dengan `python tools/score_log.py`. Contoh skrip M3 dan M4 di `examples/scripts/` (A9).
+- Tombol "Rencanakan jalur" di editor perintah: meminta rute ke planner lewat `POST /api/v1/plan` dan memuat `script` (atau `scripts` per bagian, dengan tombol ◀ ▶) ke editor untuk diperiksa sebelum dijalankan. Mock server punya `/api/v1/plan` contoh untuk M3 dan M4 (`MOCK_PLANNER=down` untuk planner mati) (A2).
+- Gateway memeriksa skrip DSL dari planner dengan port Python `src/dsl.js` (`backend/app/dsl.py`, diuji sama hasilnya dengan parser JS) dan menambahkan peringatan bila tidak lolos (A10).
+- `/command` membawa `context.run_id` dari simulator; gateway mengisi `context.world` dari run atau dunia tersimpan, termasuk dunia custom yang tidak punya berkas (A12).
+- Dataset beku v1 untuk Peran C: tombol "Dataset beku v1" di `?export=1` (1200 gambar, seed 7, dengan mode panas, sidik rencana `8a0ad7ef`). Satu gedung hanya ada di satu split, label cacat menyebut jenisnya (`retak`, `karat`) di manifest, dan ZIP memuat README (A11).
+- `npm run dev:all` (atau `scripts\dev-all.ps1`): satu perintah menjalankan gateway 8000, planner 8001, layanan AI 8002, dan simulator 5173, memeriksa Ollama, lalu menampilkan tabel status. `--setup` membuat lingkungan Python dan memasang paket, `--check` hanya memeriksa, `--skip ai,planner` melewati layanan (A7).
+- CI: job `planning` (berjalan setelah `planning/` digabung) dan job `llm` (tes smoke layanan AI tanpa Ollama dan YOLO di `integration/llm/`). Tes lintas-bahasa memeriksa contoh skrip planner dengan `src/dsl.js` (A8).
+
+### Diubah
+- Collider dunia dipindah ke `src/colliders.js` dan pembacaan `scene.json` ke `sceneFromMeta()` di `src/terrain.js`, supaya browser dan penjalan tanpa browser memakai kotak yang sama.
+
+### Diperbaiki
+- Penolakan planner (4xx, misalnya `unsupported_scenario`) tidak lagi diubah menjadi 503 `planner_down`; kode dan pesannya diteruskan apa adanya. Planner yang gagal (5xx) dilaporkan sebagai 502 `planner_error`.
+- `node mock-server/server.js` (dan `npm run mock`) kini benar-benar menyalakan server di Windows; sebelumnya keluar diam-diam karena perbandingan jalur berkas.
+- Image Docker backend menyertakan `contracts/sim-params.json` yang kini dibaca gateway.
+- Layanan AI yang mati atau gagal tidak lagi menjadi 500 polos di gateway: 503 `ai_down`, 5xx menjadi 502 `ai_error`, penolakan 4xx diteruskan, jalur yang belum ada (`/decide`) menjadi 501 `ai_not_supported`. Simulator tidak lagi menganggap AI mati karena penolakan 4xx atau 501. Galat tak terduga menjadi 500 `internal_error` berformat JSON (A6).
+- Tes backend berbatas waktu (tulis telemetri, penilaian penerbangan panjang, layanan yang macet) tidak lagi gagal acak di CI: waktu diukur hingga tiga kali dan diambil yang tercepat, dengan batas yang sama.
+- Tes ZIP dataset kini berjalan di Windows (stub `python3` Microsoft Store tidak lagi membuat tes gagal).
+
 ## 0.2.1 (2026-11-28)
 
 ### Diperbaiki

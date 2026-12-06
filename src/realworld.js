@@ -3,7 +3,7 @@
 // and AABB colliders, already in simulator coordinates with the spawn pad at (0, 0, 0).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { makeHeightSampler, sceneColliders, sceneLimits, sceneMapBoxes } from './terrain.js';
+import { sceneFromMeta } from './terrain.js';
 
 const BASE = '/scenes';
 let indexCache = null;
@@ -86,23 +86,7 @@ export function prepareScene({ meta, gltf }) {
     o.castShadow = !see && !/decal|weathering|marking|water/.test(o.name);
     for (const m of mats) if (m && m.transparent) m.depthWrite = false; // decals and glass over walls
   });
-  const groundAt = makeHeightSampler(meta.height);
-  let groundMin = Infinity;
-  for (const v of meta.height.data) if (v < groundMin) groundMin = v;
-  const b = meta.bounds;
-  return {
-    root,
-    groundAt,
-    colliders: sceneColliders(meta.colliders),
-    limits: sceneLimits(meta),
-    mapBoxes: sceneMapBoxes(meta.mapBoxes),
-    groundMin: Number.isFinite(groundMin) ? groundMin : 0,
-    water: meta.water || null, // permukaan dan dasar air (scripts/water_grid.mjs, water.js)
-    fires: meta.fires || [], // sumber api untuk animasi kebakaran (fire.js), koordinat dunia
-    bounds: Math.ceil(Math.max(Math.abs(b.minX), Math.abs(b.maxX), Math.abs(b.minZ), Math.abs(b.maxZ))),
-    title: meta.title,
-    id: meta.id,
-  };
+  return { root, ...sceneFromMeta(meta) };
 }
 
 // Freeroam config for a realistic scene: no generated buildings, the scene supplies everything.

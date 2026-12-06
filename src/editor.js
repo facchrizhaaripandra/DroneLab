@@ -17,14 +17,22 @@ export function createEditor(root, h) {
       <div class="nlrow"><input id="ed-nl" type="text" placeholder="contoh: naik 5 meter lalu foto" /><button data-act="send">Kirim</button></div>
       <p class="muted">Perintah umum diterjemahkan lokal. Sisanya dikirim ke server AI (jika ada). Hasilnya masuk ke tab Skrip untuk diperiksa sebelum dijalankan.</p>
     </div>
-    <div class="btns"><button data-act="run">Jalankan</button><button data-act="step">Langkah</button><button data-act="stop">Hentikan</button><button data-act="sample">Contoh</button></div>
+    <div class="btns"><button data-act="run">Jalankan</button><button data-act="step">Langkah</button><button data-act="stop">Hentikan</button><button data-act="sample">Contoh</button><button data-act="plan" title="Minta rute dari planner lewat gateway">Rencanakan jalur</button><span id="ed-parts" style="display:none"><button data-act="prev" title="Bagian sebelumnya">◀</button><span id="ed-part"></span><button data-act="next" title="Bagian berikutnya">▶</button></span></div>
     <pre id="ed-log"></pre>`;
   el.style.display = 'none';
   root.appendChild(el);
   const q = (s) => el.querySelector(s);
   const src = q('#ed-src'), view = q('#ed-view'), logEl = q('#ed-log'), nl = q('#ed-nl');
   src.value = SAMPLE_SCRIPT;
+  const partsEl = q('#ed-parts'), partEl = q('#ed-part');
   let shownState = '', shownActive = null, open = false;
+  let parts = [], part = 0; // a planned route in parts of at most 60 statements
+
+  function showPart(i) {
+    part = Math.max(0, Math.min(parts.length - 1, i));
+    src.value = parts[part];
+    partEl.textContent = ` Bagian ${part + 1}/${parts.length} `;
+  }
 
   function tab(name) {
     el.querySelectorAll('.tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
@@ -45,7 +53,13 @@ export function createEditor(root, h) {
       logEl.scrollTop = logEl.scrollHeight;
     },
     logText(text, kind = 'info') { api.log({ text, kind }); },
-    setScript(text) { src.value = text; },
+    setScript(text) { src.value = text; api.setParts([]); },
+    // Loads a planned route: one script, or several parts the player runs one after another.
+    setParts(list) {
+      parts = list.slice();
+      partsEl.style.display = parts.length > 1 ? 'inline' : 'none';
+      if (parts.length) { showPart(0); tab('script'); }
+    },
     // Called ~10 times per second: writes the DOM only when something changed.
     sync(state, active) {
       if (state === shownState && active === shownActive) return;
@@ -68,14 +82,17 @@ export function createEditor(root, h) {
     else if (b.dataset.act === 'run') h.onRun(src.value);
     else if (b.dataset.act === 'step') h.onStep(src.value);
     else if (b.dataset.act === 'stop') h.onStop();
-    else if (b.dataset.act === 'sample') src.value = SAMPLE_SCRIPT;
+    else if (b.dataset.act === 'sample') api.setScript(SAMPLE_SCRIPT);
+    else if (b.dataset.act === 'plan') h.onPlan();
+    else if (b.dataset.act === 'prev') showPart(part - 1);
+    else if (b.dataset.act === 'next') showPart(part + 1);
     else if (b.dataset.act === 'send') sendNatural();
   });
   async function sendNatural() {
     const text = nl.value.trim();
     if (!text) return;
     const r = await h.onNatural(text);
-    if (r && r.script) { src.value = r.script; tab('script'); }
+    if (r && r.script) { api.setScript(r.script); tab('script'); }
   }
   el.addEventListener('keydown', (e) => {
     e.stopPropagation(); // typing here must never reach the flight keys

@@ -43,3 +43,23 @@ export function sceneLimits(meta) {
 export function sceneMapBoxes(list) {
   return (list || []).map((b) => ({ x: b[0], z: b[1], w: b[2], d: b[3] }));
 }
+
+// Everything Flight, the colliders and the vision checks need from scene.json, without the 3D model.
+// realworld.js prepareScene() adds the loaded model on top; the headless runner uses this alone.
+export function sceneFromMeta(meta) {
+  let groundMin = Infinity;
+  for (const v of (meta.height && meta.height.data) || []) if (v < groundMin) groundMin = v;
+  const b = meta.bounds;
+  return {
+    groundAt: makeHeightSampler(meta.height),
+    colliders: sceneColliders(meta.colliders),
+    limits: sceneLimits(meta),
+    mapBoxes: sceneMapBoxes(meta.mapBoxes),
+    groundMin: Number.isFinite(groundMin) ? groundMin : 0,
+    water: meta.water || null, // permukaan dan dasar air (scripts/water_grid.mjs, water.js)
+    fires: meta.fires || [], // sumber api untuk animasi kebakaran (fire.js), koordinat dunia
+    bounds: Math.ceil(Math.max(Math.abs(b.minX), Math.abs(b.maxX), Math.abs(b.minZ), Math.abs(b.maxZ))),
+    title: meta.title,
+    id: meta.id,
+  };
+}

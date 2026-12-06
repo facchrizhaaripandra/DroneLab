@@ -1,6 +1,7 @@
 """Shared steps for tests that talk to the gateway like the simulator does."""
 
 import json
+import time
 from pathlib import Path
 
 WORLDS = Path(__file__).resolve().parents[1] / "worlds"
@@ -59,3 +60,22 @@ def frame(t_ms, pos, vel=(0, 0, 0), **extra) -> dict:
         "collision": False,
     }
     return {**base, **extra}
+
+
+def fastest(prepare, tries: int = 3, limit: float | None = None) -> float:
+    """Seconds taken by the fastest of a few attempts.
+
+    A shared CI machine sometimes stalls for a moment (garbage collection, a busy neighbour), so
+    one measurement against a tight limit fails at random. Code that is really too slow is slow
+    every time. `prepare()` does the untimed setup and returns the action to time. Stops early
+    once the fastest attempt is under `limit`.
+    """
+    best = float("inf")
+    for _ in range(tries):
+        action = prepare()
+        before = time.perf_counter()
+        action()
+        best = min(best, time.perf_counter() - before)
+        if limit is not None and best < limit:
+            break
+    return best

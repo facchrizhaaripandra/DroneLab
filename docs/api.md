@@ -1,4 +1,4 @@
-# API Gateway DroneLab3D (contract v0.2)
+# API Gateway DroneLab3D (contract v0.2.1)
 
 Alamat lokal: `http://localhost:8000`. Dokumentasi interaktif (Swagger) selalu mutakhir di `http://localhost:8000/docs`. Skema JSON ada di `backend/contracts/schemas/`.
 
@@ -38,7 +38,12 @@ Alamat lokal: `http://localhost:8000`. Dokumentasi interaktif (Swagger) selalu m
 | `run_too_large` | 413 | run sudah punya 20.000 peristiwa |
 | `run_finished`, `run_not_finished` | 409 | status run tidak cocok |
 | `ai_bad_response`, `planner_bad_response` | 502 | jawaban layanan tidak sesuai kontrak |
+| `planner_error`, `ai_error` | 502 | planner atau layanan AI gagal (5xx) |
+| `ai_not_supported` | 501 | layanan AI belum menyediakan jalur itu (misalnya `/decide`) |
+| kode dari layanan AI | 4xx dari layanan AI | penolakan layanan AI diteruskan apa adanya |
+| kode dari planner, misalnya `unsupported_scenario` | 4xx dari planner | penolakan planner diteruskan apa adanya |
 | `ai_down`, `planner_down` | 503 | layanan tidak aktif atau terlalu lama |
+| `internal_error` | 500 | galat tak terduga di gateway; jawaban tetap JSON berformat galat |
 
 ## Kesehatan
 
@@ -152,10 +157,46 @@ Status mesin misi: `siap → lepas_landas → menjalankan → kembali → mendar
 
 | Jalur | Diteruskan ke | Isi |
 |---|---|---|
-| `POST /api/v1/plan` | planner `POST /plan` | `{"scenario", "world", "goal", "params"}` → `{"waypoints", "stats"}`; `scenario` = id misi |
+| `POST /api/v1/plan` | planner `POST /plan` | lihat di bawah |
 | `POST /api/v1/detect` | detektor `POST /detect` | lihat di bawah |
-| `POST /api/v1/command` | layanan AI `POST /command` | `{"text", "context"}`, batas 10 s |
-| `POST /api/v1/decide` | layanan AI `POST /decide` | `{"obs": []}` |
+| `POST /api/v1/command` | layanan AI `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant", "run_id", "world"}}`, batas 10 s; lihat di bawah |
+| `POST /api/v1/decide` | layanan AI `POST /decide` | `{"obs": []}`; 501 `ai_not_supported` selama layanan AI belum menyediakannya |
+
+### Perintah bahasa alami (v0.2.1)
+
+Simulator mengirim `context.run_id` saat misi resmi berjalan, dan `context.variant` di luar freeroam. Gateway melengkapi `context.world` (`{"mission_id", "variant", "seed", "limits", "config"}`) sebelum meneruskan ke layanan AI:
+
+- dengan `run_id`: dunia run itu (404 `unknown_run` bila run tidak ada);
+- dengan `mission_id` dan `variant`: dunia tersimpan, termasuk dunia buatan sendiri lewat `POST /api/v1/worlds` yang tidak punya berkas di `backend/worlds/`;
+- `world` kiriman klien tidak ditimpa; freeroam atau varian tak dikenal dikirim tanpa `world`.
+
+Layanan AI sebaiknya memakai `context.world` bila ada, dan baru membaca berkas dunia bila tidak ada. Galat: layanan AI mati atau terlalu lama → 503 `ai_down`; gagal (5xx) → 502 `ai_error`; penolakan 4xx diteruskan apa adanya.
+
+### Perencanaan jalur (v0.2.1)
+
+Ke gateway: `{"scenario": "<id misi>", "world": {...}, "goal": {...}, "params": {...}}`. Sertakan `params.run_id` (run yang sedang berjalan) atau `params.variant`, maka gateway mengisi `world` yang kosong dengan konfigurasi dunia itu. Run atau varian yang tidak dikenal ditolak 404 (`unknown_run`, `unknown_world`) sebelum planner dipanggil.
+
+Gateway selalu menambahkan `params.limits` dan menimpa nilai dari klien:
+
+```json
+{"near_alt": 3, "max_speed": 8,
+ "spray_env": {"alt_min": 3, "alt_max": 8, "speed_max": 4},
+ "swath_width": {"factor": 0.8, "min": 2, "max": 7},
+ "max_statements": 60,
+ "bounds": {"minX": -341, "maxX": 55, "minZ": -322, "maxZ": 74}}
+```
+
+`bounds` berasal dari peta dunia (contoh di atas: `m4_delivery` varian `kota`) dan `null` bila run atau varian tidak disebut. Lebar semprot = `clamp(tinggi × factor, min, max)` meter.
+
+Angka `params.limits` (selain `bounds`) dibaca dari [`backend/contracts/sim-params.json`](../backend/contracts/sim-params.json), berkas yang juga memuat model semprot dan baterai bawaan. Skrip DSL dari planner boleh memakai `speed(v)` (0,5 sampai 8 m/s) untuk membatasi kecepatan `goto` dan `move` berikutnya, misalnya `speed(4)` sebelum `spray("on")` di M3. Simulator memuat `script` (atau `scripts` per bagian) ke editor lewat tombol "Rencanakan jalur"; batas tunggu klien 15 s, di atas `PLANNER_TIMEOUT_S` gateway (10 s).
+
+Dari planner: `{"waypoints": [{"id","x","y","z","speed","action","params"}], "stats": {"length_m","est_time_s","est_energy","coverage_pct","compute_ms"}}`, ditambah field opsional `script`, `scripts` (bagian berisi maksimal 60 pernyataan), `warnings`, dan `meta` (`planner`, `model_version`, `seed`). Field opsional yang tidak dikirim planner juga tidak muncul di jawaban gateway. `action` ∈ `fly`, `spray`, `drop`, `capture`, `hover`.
+
+Gateway memeriksa `script` dan setiap bagian `scripts` dengan aturan yang sama seperti `src/dsl.js` (port Python di `backend/app/dsl.py`, batas `goto` = batas peta). Skrip yang tidak lolos tetap diteruskan, tetapi gateway menambahkan peringatan di `warnings`, misalnya `Gateway: skrip bagian 2 tidak lolos pemeriksaan DSL, baris 3: ...`.
+
+Galat: penolakan planner (4xx dengan `{"error": {"code","message"}}`, misalnya 422 `unsupported_scenario`) diteruskan apa adanya. Planner gagal (5xx) → 502 `planner_error`; jawaban tidak sesuai kontrak → 502 `planner_bad_response`; tidak terjangkau → 503 `planner_down`.
+
+### Deteksi
 
 Deteksi dari simulator: `{"image": "<jpeg base64 640x360>", "mode": "normal" | "thermal", "camera_pose": {"pos", "quat", "fov"} (opsional)}`.
 Ke detektor: `{"frame_id", "image_b64", "camera_pose"}`; `camera_pose` bisa `null`, dan `mode` tidak diteruskan.

@@ -21,7 +21,9 @@ export function datasetObjects(config) {
     else if (o.label === 'smoke') half = [o.hx, o.hy, o.hx];
     else if (o.label === 'landmark') { const l = m.landmarks.find((x) => x.id === o.id); half = [o.hx, o.hy, l.kind === 'peak' || l.kind === 'lake' ? o.hx : l.d ? l.d / 2 : o.hx * 0.3]; }
     else if (o.label === 'defect') half = [o.hx, o.hy, 0.05].map((v, i) => (i < 2 ? v : Math.max(v, 0.05)));
-    out.push({ ...o, half });
+    // K4: the YOLO class stays `defect`; the kind (retak, karat) is kept as a subclass in the manifest
+    const sub = o.label === 'defect' ? ((m.defects || []).find((d) => d.id === o.id) || {}).kind : undefined;
+    out.push(sub ? { ...o, half, sub } : { ...o, half });
   }
   for (const b of config.buildings) out.push({ label: 'building', x: b.x, y: b.h / 2, z: b.z, half: [b.w / 2, b.h / 2, b.d / 2], range: 150 });
   for (const b of [...config.obstacles, ...(config.trees || [])]) out.push({ label: 'obstacle', x: b.x, y: b.h / 2, z: b.z, half: [b.w / 2, b.h / 2, b.d / 2], range: 80 });
@@ -73,7 +75,9 @@ export function labelFrame(pose, objs, { minSize = 0.012, blocked = null } = {})
     const w = cx1 - cx0, h = cy1 - cy0;
     if (w < minSize || h < minSize || Math.hypot(o.x - pose.pos[0], o.y - pose.pos[1], o.z - pose.pos[2]) > (o.range || 60)) continue;
     if (blocked && blocked(o)) continue;
-    out.push({ cls: o.label, id: o.id, box: [round((cx0 + cx1) / 2), round((cy0 + cy1) / 2), round(w), round(h)] });
+    const label = { cls: o.label, id: o.id, box: [round((cx0 + cx1) / 2), round((cy0 + cy1) / 2), round(w), round(h)] };
+    if (o.sub) label.sub = o.sub;
+    out.push(label);
   }
   return out;
 }
@@ -111,6 +115,47 @@ export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WO
     worlds.push({ split, mission, variant, seed: SEED_BASE[split] + Math.floor(r() * 500), shots });
   }
   return worlds;
+}
+
+// The frozen dataset handed to role C (A11): fixed plan, so the same code gives the same images.
+export const FROZEN = { version: 'v1', count: 1200, perWorld: 8, seed: 7, thermal: true };
+export const DEFECT_KINDS = ['retak', 'karat'];
+
+// One building = one world: mission, variant and world seed build the structure, its defects and the
+// city around it. A group never spans two splits (the seed ranges of SEED_BASE do not overlap).
+export const worldGroup = (w) => `${w.mission}_${w.variant || 'kota'}_${w.seed}`;
+export function splitOfGroups(plan) {
+  const out = {};
+  for (const w of plan) {
+    const g = worldGroup(w);
+    if (out[g] && out[g] !== w.split) throw new Error(`gedung ${g} ada di ${out[g]} dan ${w.split}`);
+    out[g] = w.split;
+  }
+  return out;
+}
+// Fingerprint of a plan: two exports with the same hash rendered the same worlds and camera poses.
+export const planHash = (plan) => crc32(new TextEncoder().encode(JSON.stringify(plan))).toString(16).padStart(8, '0');
+
+// README.txt of the ZIP: classes, subclasses, seeds and the split rule, for the people training on it.
+export function datasetReadme({ version = null, seed, count, hash, groups }) {
+  const splits = { train: 0, val: 0, test: 0 };
+  for (const s of Object.values(groups)) splits[s]++;
+  return [
+    `DroneLab3D dataset${version ? ` ${version} (beku)` : ''}`,
+    '',
+    'images/<split>/*.jpg 640x360, labels/<split>/*.txt format YOLO: kelas cx cy w h (0..1).',
+    '',
+    'Kelas (indeks YOLO):',
+    ...CLASSES.map((c, i) => `  ${i} ${c}`),
+    `Subkelas cacat (manifest.json, field "sub" pada label defect): ${DEFECT_KINDS.join(', ')}. Kelas YOLO tetap "defect".`,
+    '',
+    `Seed rencana: ${seed}. Jumlah gambar diminta: ${count}. Sidik rencana: ${hash}.`,
+    'Pembagian per gedung: satu gedung = satu dunia (misi, varian, seed dunia). Satu gedung hanya ada di satu split.',
+    `Gedung per split: latih ${splits.train}, validasi ${splits.val}, uji ${splits.test}.`,
+    `Seed dunia: latih ${SEED_BASE.train}-${SEED_BASE.train + 499}, validasi ${SEED_BASE.val}-${SEED_BASE.val + 499}, uji ${SEED_BASE.test}-${SEED_BASE.test + 499}.`,
+    'Kotak berasal dari proyeksi kotak 3D objek dunia (tidak rapat per piksel). Objek tertutup asap tidak diberi label di mode normal.',
+    '',
+  ].join('\n');
 }
 
 // Pose that looks at object o from a random side. shot comes from planDataset. Pure and deterministic.

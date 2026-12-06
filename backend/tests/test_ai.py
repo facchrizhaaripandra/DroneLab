@@ -93,13 +93,15 @@ def test_command_and_decide_are_passed_through(settings):
 
 
 @pytest.mark.parametrize("path", ["detect", "command", "decide"])
-def test_a_dead_ai_service_is_reported_as_ai_down(settings, path):
+def test_a_dead_or_broken_ai_service(settings, path):
     body = {"image": "a", "text": "b", "obs": [0]}
     with gateway(settings) as client:
         assert client.get("/health").json()["ai"] == "down"
         assert error(client.post(f"/api/v1/{path}", json=body)) == (503, "ai_down")
-    with gateway(settings, ai=lambda r: httpx.Response(500)) as client:
+    with gateway(settings, ai=lambda r: httpx.Response(503)) as client:
         assert error(client.post(f"/api/v1/{path}", json=body)) == (503, "ai_down")
+    with gateway(settings, ai=lambda r: httpx.Response(500)) as client:  # alive but broken
+        assert error(client.post(f"/api/v1/{path}", json=body)) == (502, "ai_error")
 
 
 def test_a_detector_answer_in_the_wrong_shape(settings):
@@ -118,7 +120,12 @@ def test_plan_is_forwarded_in_contract_form(settings):
 
     with gateway(settings, planner=planner) as client:
         result = client.post("/api/v1/plan", json=PLAN).json()
-    assert seen == [("/plan", PLAN)]
+    [(path, sent)] = seen
+    assert path == "/plan"
+    assert {k: sent[k] for k in ("scenario", "world", "goal")} == {
+        k: PLAN[k] for k in ("scenario", "world", "goal")
+    }
+    assert sent["params"]["limits"]["max_statements"] == 60  # added by the gateway (v0.2.1)
     assert result["waypoints"][0]["action"] == "fly" and result["stats"]["length_m"] == 10
 
 
@@ -138,10 +145,12 @@ def test_hanging_services_do_not_slow_the_simulator_down(settings):
         await asyncio.sleep(5)
         return httpx.Response(200, json={})
 
+    # Both services hang for 5 s; the simulator must never wait for that. /health spends up to 0.5 s
+    # asking the AI, so the limit leaves room for a slow CI machine and is still far below 5 s.
     with gateway(settings, ai=hang, planner=hang) as client:
         before = time.perf_counter()
         assert client.get("/health").json()["ai"] == "down"
-        assert time.perf_counter() - before < 1
+        assert time.perf_counter() - before < 2.5
         before = time.perf_counter()
         start(client)
-        assert time.perf_counter() - before < 1
+        assert time.perf_counter() - before < 2.5

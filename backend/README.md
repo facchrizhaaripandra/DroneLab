@@ -67,6 +67,20 @@ node scripts/export_worlds.mjs
 node scripts/make_parity_cases.mjs
 ```
 
+Angka simulator yang dipakai backend (tinggi ambil/antar, rentang dan lebar semprot, model semprot, baterai bawaan, batas DSL) ada di `contracts/sim-params.json`. Bila angka itu berubah di `src/`, ubah juga berkas ini; `npm test` (`tests/sim-params.test.js`) dan `pytest tests/test_sim_params.py` gagal bila keduanya berbeda.
+
+Cek silang penilaian dengan penerbangan sungguhan dari simulator (dari folder `dronelab`, lalu `backend`):
+
+```powershell
+node scripts/replay.mjs m3_agri__sawah examples/scripts/m3_sawah.dsl --wind 2,90 --log $env:TEMP\m3.json
+```
+
+```powershell
+.\.venv\Scripts\python tools\score_log.py $env:TEMP\m3.json
+```
+
+`pytest` menjalankan cek silang ini untuk empat skrip contoh bila Node.js terpasang (`tests/test_replay_crosscheck.py`).
+
 Rumus skor ada di dua tempat: `src/scoring.js` (simulator) dan `app/scoring/` (backend). Ubah keduanya, lalu pastikan `pytest tests/scoring` dan `npm test` hijau. Bila model kontrak berubah, jalankan `tools\export_schemas.py`.
 
 ## Docker

@@ -1,11 +1,14 @@
 // Mock gateway for testing the simulator without Orang 2 and Orang 3. Node 18+, no dependencies.
 //   node mock-server/server.js          (port 8000, or PORT=...)
 //   MOCK_AI=down node mock-server/server.js   -> /health says "ai": "down" (simulates a dead AI service)
+//   MOCK_PLANNER=down node mock-server/server.js -> /api/v1/plan answers 503 planner_down
 // Follows DRONELAB_SHARED.md section 5, including the WebSocket telemetry (a small hand-written RFC 6455
 // server: text frames in, a "hint" back when the battery is low). Telemetry frames become 'sample' entries
 // of the run log, which the scorers use (coverage, spray dose, video smoothness, safe distance).
 import http from 'node:http';
 import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MISSIONS, scoreFromEvents } from '../src/missions.js';
 import { inspectionReport } from '../src/scoring.js';
 import { makeRunConfig } from '../src/scenarios.js';
@@ -42,11 +45,11 @@ export function wsParse(buf) {
   return { frames, rest: buf.subarray(o) };
 }
 
-export function createMockServer({ ai = process.env.MOCK_AI !== 'down' } = {}) {
+export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner = process.env.MOCK_PLANNER !== 'down' } = {}) {
   const runs = new Map();
   const board = [];
   let n = 0;
-  const state = { ai };
+  const state = { ai, planner };
 
   const send = (res, code, body) => {
     res.writeHead(code, {
@@ -108,6 +111,14 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down' } = {}) {
       board.push({ mission_id: run.mission_id, variant: run.variant, player: run.player, score: result.score });
       return send(res, 200, result);
     }
+    if (path === '/api/v1/plan') {
+      if (!state.planner) return err(res, 503, 'planner_down', 'Planner tidak aktif');
+      const p = body.params || {};
+      const run = p.run_id ? runs.get(p.run_id) : null;
+      if (p.run_id && !run) return err(res, 404, 'unknown_run', 'Run tidak ditemukan');
+      const plan = mockPlan(body.scenario, run ? run.config : makeRunConfig(body.scenario, 42, p.variant));
+      return plan ? send(res, 200, plan) : err(res, 422, 'unsupported_scenario', `Planner contoh belum mendukung ${body.scenario}`);
+    }
     if (path.startsWith('/api/v1/') && ['detect', 'decide', 'command'].some((k) => path.endsWith(k)) && !state.ai) {
       return err(res, 503, 'ai_down', 'Layanan AI tidak aktif');
     }
@@ -151,8 +162,54 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down' } = {}) {
   return { server, state };
 }
 
-// Started directly (not imported by a test).
-if (import.meta.url === `file://${process.argv[1]}`) {
+// A stand-in for the planner (role B): a fixed pattern per mission, enough to try the editor button.
+// M4: up to 35 m, pickup, drop (no detour around no-fly zones). M3: spray rows across the field at 6 m.
+export function mockPlan(scenario, config) {
+  const m = config && config.mission;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const wps = [];
+  const wp = (x, y, z, speed, action = 'fly') => wps.push({ id: wps.length, x: r1(x), y: r1(y), z: r1(z), speed, action, params: {} });
+  const lines = [];
+  const warnings = [];
+  if (scenario === 'm4_delivery' && m && m.pickup && m.drop) {
+    lines.push('takeoff(35);');
+    for (const [t, act] of [[m.pickup, 'pickup'], [m.drop, 'drop']]) {
+      lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, 35);`, `goto(${r1(t.x)}, ${r1(t.z)}, 2);`, `${act}();`);
+      wp(t.x, 35, t.z, 8); wp(t.x, 2, t.z, 2, act === 'drop' ? 'drop' : 'hover');
+      if (act === 'pickup') { lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, 35);`); wp(t.x, 35, t.z, 3); }
+    }
+    warnings.push('planner contoh: rute lurus, zona larangan terbang tidak dihindari');
+  } else if (scenario === 'm3_agri' && m && m.field) {
+    const f = m.field, w = 4.8; // swath at 6 m (0.8 x 6)
+    lines.push('takeoff(20);', `goto(${r1(f.min[0])}, ${r1(f.min[1] + w / 2)}, 20);`, 'speed(4);');
+    let left = true;
+    for (let z = f.min[1] + w / 2; z < f.max[1]; z += w) {
+      const [a, b] = left ? [f.min[0], f.max[0]] : [f.max[0], f.min[0]];
+      lines.push(`goto(${r1(a)}, ${r1(z)}, 6);`, 'spray("on");', `goto(${r1(b)}, ${r1(z)}, 6);`, 'spray("off");');
+      wp(a, 6, z, 4); wp(b, 6, z, 4, 'spray');
+      left = !left;
+    }
+    lines.push('speed(8);', 'goto(0, 0, 20);', 'land();');
+    warnings.push('planner contoh: zona tanpa semprot dan isi ulang tangki tidak diperhitungkan');
+  } else return null;
+  let length = 0;
+  for (let i = 1; i < wps.length; i++) length += Math.hypot(wps[i].x - wps[i - 1].x, wps[i].y - wps[i - 1].y, wps[i].z - wps[i - 1].z);
+  const out = {
+    waypoints: wps,
+    stats: { length_m: r1(length), est_time_s: r1(length / 4), est_energy: r1(length * 0.02), coverage_pct: scenario === 'm3_agri' ? 100 : 0, compute_ms: 1 },
+    script: lines.join('\n'),
+    warnings,
+    meta: { planner: 'mock', model_version: null, seed: 42 },
+  };
+  if (lines.length > 60) { // the editor runs at most 60 statements at a time
+    out.scripts = [];
+    for (let i = 0; i < lines.length; i += 60) out.scripts.push(lines.slice(i, i + 60).join('\n'));
+  }
+  return out;
+}
+
+// Started directly (not imported by a test). pathToFileURL-style compare also works on Windows paths.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 8000);
   const { server, state } = createMockServer();
   server.listen(port, () => console.log(`Mock gateway on http://localhost:${port} (AI ${state.ai ? 'ok' : 'down'})`));

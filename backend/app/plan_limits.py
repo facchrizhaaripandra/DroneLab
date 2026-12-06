@@ -1,0 +1,104 @@
+"""What the gateway adds to planner and AI requests: the simulator's rules and the run's world.
+
+The planner (role B) must not guess these. They come from contracts/sim-params.json, which
+tests on both sides keep equal to the simulator:
+  near_alt        src/missions.js NEAR_ALT          pickup()/drop() only this low
+  max_speed       src/config.js PHYS.maxSpeed      horizontal speed at full stick
+  spray_env       src/agri.js SPRAY_ENV            spraying that counts in the M3 score
+  swath_width     src/agri.js SWATH                width = clamp(alt * factor, min, max)
+  max_statements  src/dsl.js MAX_STATEMENTS        statements per script
+"""
+
+from app.db.repo import Repo
+from app.dsl import editor_bounds, parse
+from app.errors import ApiError
+from app.sim_params import SIM_PARAMS
+
+SIM_LIMITS = {
+    "near_alt": SIM_PARAMS["delivery"]["near_alt"],
+    "max_speed": SIM_PARAMS["flight"]["max_speed"],
+    "spray_env": dict(SIM_PARAMS["spray"]["env"]),
+    "swath_width": dict(SIM_PARAMS["spray"]["swath_width"]),
+    "max_statements": SIM_PARAMS["dsl"]["max_statements"],
+}
+
+
+def _stored_world(repo: Repo, scenario: str, params: dict) -> tuple[dict, dict] | None:
+    """(config, limits) of the run or world the request names, or None when it names neither."""
+    run_id, variant = params.get("run_id"), params.get("variant")
+    if run_id is not None:
+        run = repo.get_run(str(run_id))
+        if run is None:
+            raise ApiError(404, "unknown_run", "Run tidak ditemukan")
+        return run["config"], run["limits"]
+    if variant is not None:
+        world = repo.get_world(scenario, str(variant))
+        if world is None:
+            raise ApiError(404, "unknown_world", "Dunia untuk misi dan varian ini belum ada")
+        return world["config"], world["limits"]
+    return None
+
+
+def complete_plan_request(repo: Repo, body: dict) -> dict:
+    """The request as the planner gets it. The simulator's limits win over the caller's."""
+    params = dict(body.get("params") or {})
+    stored = _stored_world(repo, body["scenario"], params)
+    world = body.get("world") or {}
+    bounds = None
+    if stored is not None:
+        config, bounds = stored
+        world = world or config  # a world sent by the caller is kept as it is
+    params["limits"] = {**SIM_LIMITS, "bounds": bounds}
+    return {**body, "world": world, "params": params}
+
+
+def script_warnings(reply, bounds: dict | None) -> list[str]:
+    """Checks the planner's DSL the way the simulator editor will (same grammar, limits and map).
+    A bad script is not refused: the route stays usable, the simulator shows why it will not run."""
+    limit = editor_bounds(bounds)
+    parts = [("", reply.script)] if reply.script else []
+    if reply.scripts:
+        many = len(reply.scripts) > 1
+        parts += [(f"bagian {i} " if many else "", s) for i, s in enumerate(reply.scripts, 1)]
+    out = []
+    for where, src in parts:
+        result = parse(src, bounds=limit)
+        if not result["ok"]:
+            e = result["errors"][0]
+            more = (
+                f" (dan {len(result['errors']) - 1} galat lain)"
+                if len(result["errors"]) > 1
+                else ""
+            )
+            out.append(
+                f"Gateway: skrip {where}tidak lolos pemeriksaan DSL, baris {e['line']}: "
+                f"{e['message']}{more}"
+            )
+    return out
+
+
+def complete_command_context(repo: Repo, body: dict) -> dict:
+    """/command as the AI service gets it. With context.run_id (or mission_id and variant) the
+    gateway adds context.world, the world the simulator is flying in, in the shape of the files in
+    backend/worlds/. The AI service then does not depend on files that may differ from the stored
+    world (a world changed with PUT /api/v1/worlds)."""
+    ctx = dict(body.get("context") or {})
+    if ctx.get("world"):
+        return body  # the caller's world is kept as it is
+    world = None
+    if ctx.get("run_id") is not None:
+        run = repo.get_run(str(ctx["run_id"]))
+        if run is None:
+            raise ApiError(404, "unknown_run", "Run tidak ditemukan")
+        world = {k: run[k] for k in ("mission_id", "variant", "seed", "limits", "config")}
+    elif ctx.get("mission_id") and ctx.get("variant"):
+        stored = repo.get_world(str(ctx["mission_id"]), str(ctx["variant"]))
+        if stored is not None:  # practice missions and freeroam have no stored world
+            world = {
+                k: stored.get(k) for k in ("mission_id", "variant", "seed", "limits", "config")
+            }
+    if world is None:
+        return body
+    ctx.setdefault("mission_id", world["mission_id"])
+    ctx.setdefault("variant", world["variant"])
+    return {**body, "context": {**ctx, "world": world}}

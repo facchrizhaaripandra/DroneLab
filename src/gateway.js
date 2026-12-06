@@ -7,6 +7,40 @@ import { makeRunConfig } from './scenarios.js';
 const TIMEOUT_MS = 1500;      // gateway calls
 const AI_TIMEOUT_MS = 2000;   // detect, decide (SHARED section 5)
 const LLM_TIMEOUT_MS = 10000; // command may call the LLM
+const PLAN_TIMEOUT_MS = 15000; // above the gateway's own PLANNER_TIMEOUT_S (10 s), so its 503 arrives first
+
+// Context of a natural-language command (/command). The variant tells the AI service which world
+// is on screen (e.g. M5 "jembatan" instead of the first variant). Freeroam has no mission and no variant.
+// An official run also sends its run_id: the gateway then adds that run's world (context.world).
+export function commandContext(sim, session, official = false) {
+  const ctx = {
+    pose: { pos: sim.pos.slice(), yaw: sim.yaw },
+    battery: Math.round(session ? session.battery.level : 100),
+    mission_id: session && session.def ? session.def.id : 'freeroam',
+  };
+  if (session && session.def && session.variant) ctx.variant = session.variant;
+  if (official && session && session.runId) ctx.run_id = session.runId;
+  return ctx;
+}
+
+// What the editor shows for a /plan answer: the script parts to load and the log lines.
+// A planner may send one `script`, or `scripts` (the same route in parts of at most 60 statements).
+export function planForEditor(r) {
+  if (!r.ok) {
+    const why = r.reason === 'rejected' ? `Planner menolak: ${r.message}` : `Planner offline: ${r.message}`;
+    return { parts: [], lines: [{ text: why, kind: r.reason === 'rejected' ? 'warn' : 'error' }] };
+  }
+  const parts = r.scripts && r.scripts.length ? r.scripts : r.script ? [r.script] : [];
+  const lines = [];
+  const who = r.meta && r.meta.planner ? ` (${r.meta.planner})` : '';
+  const st = r.stats || {};
+  if (parts.length) {
+    lines.push({ text: `Rencana jalur${who}: ${Math.round(st.length_m || 0)} m, perkiraan ${Math.round(st.est_time_s || 0)} s` + (parts.length > 1 ? `, ${parts.length} bagian` : ''), kind: 'ok' });
+  } else lines.push({ text: `Planner${who} hanya mengirim ${(r.waypoints || []).length} waypoint tanpa skrip DSL`, kind: 'warn' });
+  for (const w of r.warnings || []) lines.push({ text: `Peringatan planner: ${w}`, kind: 'warn' });
+  if (parts.length > 1) lines.push({ text: 'Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya dengan ▶.', kind: 'info' });
+  return { parts, lines };
+}
 
 // Offline stand-in. Same shape as the real API: it scores from the event log, never from client numbers.
 export function createStubGateway() {
@@ -39,7 +73,11 @@ const fetchJson = async (f, url, opts, timeout = TIMEOUT_MS) => {
   const timer = setTimeout(() => ctl.abort(), timeout);
   try {
     const res = await f(url, { ...opts, signal: ctl.signal, headers: { 'Content-Type': 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`;
+      try { const b = await res.json(); if (b && b.error && typeof b.error.message === 'string') message = b.error.message; } catch { /* no JSON body */ }
+      throw Object.assign(new Error(message), { status: res.status });
+    }
     return await res.json();
   } finally { clearTimeout(timer); }
 };
@@ -65,12 +103,35 @@ export function createGateway(baseUrl, { fetchImpl = globalThis.fetch, WebSocket
       return api.mode;
     },
     get ai() { return aiUp; },
-    // AI calls never throw: { ok: true, ...data } or { ok: false, reason: 'offline' | 'ai_down' | 'error', message }.
+    // AI calls never throw: { ok: true, ...data } or { ok: false, reason: 'offline' | 'ai_down' | 'not_supported' | 'error', message }.
     async command(text, context = {}) {
       return aiCall('/api/v1/command', { text, context }, LLM_TIMEOUT_MS);
     },
     async detect(image, mode = 'normal') { return aiCall('/api/v1/detect', { image, mode }, AI_TIMEOUT_MS); },
     async decide(obs) { return aiCall('/api/v1/decide', { obs }, AI_TIMEOUT_MS); },
+    // Route planning (role B, through the gateway). Never throws: { ok: true, waypoints, stats, script?, scripts?,
+    // warnings?, meta? } or { ok: false, reason: 'offline' | 'planner_down' | 'rejected' | 'error', code?, message }.
+    // body: { scenario, world, goal, params: { run_id | variant } }; the gateway fills in the world and params.limits.
+    async plan(body) {
+      if (!online) return { ok: false, reason: 'offline', message: 'Gateway tidak terjangkau' };
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), PLAN_TIMEOUT_MS);
+      try {
+        const res = await fetchImpl(`${baseUrl}/api/v1/plan`, { method: 'POST', body: JSON.stringify(body), signal: ctl.signal, headers: { 'Content-Type': 'application/json' } });
+        let data = null;
+        try { data = await res.json(); } catch { /* not JSON */ }
+        if (res.ok && data) return { ok: true, ...data };
+        const e = (data && data.error) || {};
+        const message = e.message || `HTTP ${res.status}`;
+        if (res.status === 503) return { ok: false, reason: 'planner_down', code: e.code, message };
+        if (res.status >= 400 && res.status < 500) return { ok: false, reason: 'rejected', code: e.code, message };
+        return { ok: false, reason: 'error', code: e.code, message };
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { ok: false, reason: 'planner_down', message: 'Planner terlalu lama menjawab' };
+        online = false; // the gateway itself is gone: the next health check decides when it is back
+        return { ok: false, reason: 'offline', message: 'Gateway tidak terjangkau' };
+      } finally { clearTimeout(timer); }
+    },
     async missions() {
       if (online) { try { return await fetchJson(fetchImpl, `${baseUrl}/api/v1/missions`); } catch { online = false; } }
       return stub.missions();
@@ -124,8 +185,10 @@ export function createGateway(baseUrl, { fetchImpl = globalThis.fetch, WebSocket
     try {
       return { ok: true, ...(await fetchJson(fetchImpl, baseUrl + path, { method: 'POST', body: JSON.stringify(body) }, timeout)) };
     } catch (e) {
-      aiUp = false; // show "AI offline" until the next health check proves otherwise
-      return { ok: false, reason: 'error', message: String(e.message || e) };
+      // 501 (no such route, e.g. /decide) and refusals (4xx) come from a living service: AI stays "on".
+      const alive = e && e.status && e.status !== 503 && (e.status < 500 || e.status === 501);
+      if (!alive) aiUp = false; // show "AI offline" until the next health check proves otherwise
+      return { ok: false, reason: e && e.status === 501 ? 'not_supported' : 'error', message: String(e.message || e) };
     }
   }
 

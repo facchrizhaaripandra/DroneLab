@@ -14,6 +14,27 @@ from app.models.contract import CameraPose, DetectorReply
 IMAGE_W, IMAGE_H = 640, 360  # the simulator sends frames of this size
 
 
+def _ai_error(path: str, response: httpx.Response) -> ApiError:
+    """What a failed answer from the AI service means for the simulator.
+    No such route (the service has no /decide yet): 501. A refusal in the error shape: passed on.
+    Its own failure (5xx) or an answer without the shape: 502. Never a 500 from the gateway."""
+    status = response.status_code
+    if status in (404, 405, 501):
+        return ApiError(501, "ai_not_supported", f"Layanan AI belum menyediakan {path}")
+    if status == 503:
+        return ApiError(503, "ai_down", "Layanan AI tidak aktif")
+    if status >= 500:
+        return ApiError(502, "ai_error", f"Layanan AI gagal (HTTP {status})")
+    try:
+        error = response.json()["error"]
+        code, message = error["code"], error["message"]
+    except (ValueError, KeyError, TypeError):
+        return ApiError(502, "ai_bad_response", "Jawaban layanan AI tidak dikenali")
+    if not isinstance(code, str) or not isinstance(message, str):
+        return ApiError(502, "ai_bad_response", "Jawaban layanan AI tidak dikenali")
+    return ApiError(status, code, message)
+
+
 class DetectorClient:
     def __init__(
         self,
@@ -40,9 +61,10 @@ class DetectorClient:
     async def _post(self, path: str, body: dict, limit: float) -> dict:
         try:
             response = await asyncio.wait_for(self.http.post(path, json=body, timeout=limit), limit)
-            response.raise_for_status()
         except (httpx.HTTPError, TimeoutError) as e:
             raise ApiError(503, "ai_down", "Layanan AI tidak aktif") from e
+        if response.status_code >= 400:
+            raise _ai_error(path, response)
         try:
             data = response.json()
         except ValueError:

@@ -7,7 +7,8 @@ import { makeAgri, cellState } from './agri.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createFireField } from './fire.js';
 import { createSky, createBackdrop, HAZE } from './sky.js';
-import { buildingLayout, buildingColliders, bridgeLayout } from './buildings.js';
+import { buildingLayout, bridgeLayout } from './buildings.js';
+import { worldColliders } from './colliders.js';
 
 // Realistic tree models (public/models/trees.glb, built in Blender from photographed leaves). Loaded once; until
 // they arrive (or if the file is missing) the forest is drawn with the simple cone trees.
@@ -293,9 +294,7 @@ export function buildWorld(scene, config) {
   if (bMesh) root.add(bMesh);
   root.add(oMesh);
 
-  const colliders = config.buildings.flatMap((b) => buildingColliders(b));
-  for (const b of [...config.obstacles, ...(config.trees || [])]) colliders.push({ min: [b.x - b.w / 2, 0, b.z - b.d / 2], max: [b.x + b.w / 2, b.h, b.z + b.d / 2] });
-  if (real) for (const c of real.colliders) colliders.push(c);
+  const colliders = worldColliders(config); // buildings, obstacles, trees, scene, solids, bridge (colliders.js)
   const groundAt = real && real.groundAt ? real.groundAt : () => 0;
 
   // ---- mission objects (M1, M2, M3, M5). Everything is built once per world from the config. ----
@@ -348,7 +347,6 @@ export function buildWorld(scene, config) {
   }
   // Solid blocks with a base height (bridge deck and piers, mountain core). `hidden` ones only collide.
   for (const b of config.solids || []) {
-    colliders.push({ min: [b.x - b.w / 2, b.y0, b.z - b.d / 2], max: [b.x + b.w / 2, b.y0 + b.h, b.z + b.d / 2] });
     if (b.hidden) continue;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL(0.6, 0.05, 0.5 + (b.shade || 0) * 0.2) }));
     mesh.position.set(b.x, b.y0 + b.h / 2, b.z); mesh.castShadow = mesh.receiveShadow = true;
@@ -357,7 +355,6 @@ export function buildWorld(scene, config) {
   if (m.structure && m.variant === 'jembatan' && !real) { // (peta realistis: jembatannya sudah ada di model) // jembatan M5: aspal, kerb, pagar, lampu, gelagar, kepala pilar
     const br = bridgeLayout(m.structure);
     const bm = partsMesh(br.parts); if (bm) root.add(bm);
-    for (const c of br.colliders) colliders.push(c);
   }
   const flat = (geo, color, x, y, z) => { // a flat shape on the ground
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));

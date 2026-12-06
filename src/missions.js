@@ -19,7 +19,8 @@ const PHOTO_GAP = 0.4;  // s between two photos
 const HOME_R = 3;      // m, landing counts as "on the pad" inside this radius
 const REACH_ALT = 5;   // m, latihan_terbang
 const HOVER_S = 3;     // s, latihan_terbang
-const NEAR_ALT = 3;    // m, pickup/drop only when this low
+export const NEAR_ALT = 3;    // m, pickup/drop only when this low (also in backend/contracts/sim-params.json)
+export const ZONE_MARGIN = 1.5; // m beyond the pickup/drop radius that still counts
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const inRect = (x, z, r) => x >= r.min[0] && x <= r.max[0] && z >= r.min[1] && z <= r.max[1];
 
@@ -300,12 +301,12 @@ export class MissionRun {
     const m = this.config.mission;
     if (sim.mode !== 'flying' || sim.pos[1] > NEAR_ALT) return 'Terbang rendah (di bawah 3 m) dulu';
     if (!this.carrying) {
-      if (Math.hypot(sim.pos[0] - m.pickup.x, sim.pos[2] - m.pickup.z) > m.pickup.r + 1.5) return 'Terlalu jauh dari titik ambil';
+      if (Math.hypot(sim.pos[0] - m.pickup.x, sim.pos[2] - m.pickup.z) > m.pickup.r + ZONE_MARGIN) return 'Terlalu jauh dari titik ambil';
       this.carrying = true;
       this.record('pickup', sim);
       return 'Paket diambil';
     }
-    if (Math.hypot(sim.pos[0] - m.drop.x, sim.pos[2] - m.drop.z) > m.drop.r + 1.5) return 'Terlalu jauh dari zona antar';
+    if (Math.hypot(sim.pos[0] - m.drop.x, sim.pos[2] - m.drop.z) > m.drop.r + ZONE_MARGIN) return 'Terlalu jauh dari zona antar';
     this.carrying = false;
     this.delivered = true;
     this.record('drop', sim);
