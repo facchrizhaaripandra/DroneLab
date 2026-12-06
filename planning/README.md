@@ -9,7 +9,11 @@ Semua perintah di README ini dijalankan **dari folder `planning/`** (`cd plannin
 ```bash
 pip install -r requirements.txt     # numpy, matplotlib, pytest, ruff (shapely/ortools opsional)
 python -m pytest -q
-ruff check --config ../backend/pyproject.toml .   # aturan lint backend (line-length 100)
+```
+Lint dijalankan **dari root repositori**, sama persis dengan CI (aturan backend, line-length 100).
+Pengelompokan impor ruff bergantung pada folder tempat ruff dijalankan, jadi jangan jalankan dari `planning/`.
+```bash
+ruff check --config backend/pyproject.toml planning
 ```
 Kode ada di satu paket, `dronelab_planner/`, supaya tidak bertabrakan dengan paket lain di repositori gabungan
 (misalnya paket PyPI `coverage`).

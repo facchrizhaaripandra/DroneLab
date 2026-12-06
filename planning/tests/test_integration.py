@@ -6,7 +6,6 @@ import json
 import math
 
 import pytest
-
 from dronelab_planner.integration.adapter import (
     MAX_STATEMENTS,
     AdapterError,

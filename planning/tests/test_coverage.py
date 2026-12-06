@@ -2,7 +2,6 @@ import json
 import math
 
 import pytest
-
 from dronelab_planner.core.factory import PlannerFactory
 from dronelab_planner.core.geometry import Rect
 from dronelab_planner.core.metrics import compute_metrics

@@ -1,5 +1,4 @@
 import pytest
-
 from dronelab_planner.core.metrics import (
     assign_times,
     compute_metrics,
@@ -10,6 +9,7 @@ from dronelab_planner.core.metrics import (
 )
 from dronelab_planner.core.planner import Plan, Problem, make_wp
 from dronelab_planner.core.viz import plot_plan
+
 from tests.conftest import lanes_plan
 
 

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import pytest
-
 from dronelab_planner.core.planner import Plan, Problem, make_wp
 
 

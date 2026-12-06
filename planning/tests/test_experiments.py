@@ -11,7 +11,6 @@ sys.path.insert(0, str(ROOT / "experiments"))
 
 import analyze  # noqa: E402
 import run_coverage  # noqa: E402
-
 from dronelab_planner.core.factory import PlannerFactory  # noqa: E402
 
 

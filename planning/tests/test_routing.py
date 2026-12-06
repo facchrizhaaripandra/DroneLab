@@ -4,7 +4,6 @@ from __future__ import annotations
 import random
 
 import pytest
-
 from dronelab_planner.core.metrics import check_deliveries, compute_metrics
 from dronelab_planner.core.planner import Problem, ProblemError, make_wp
 from dronelab_planner.routing.clarke_wright import clarke_wright

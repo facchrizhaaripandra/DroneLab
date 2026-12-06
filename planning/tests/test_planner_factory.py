@@ -1,7 +1,6 @@
 import json
 
 import pytest
-
 from dronelab_planner.core.factory import PlannerFactory
 from dronelab_planner.core.metrics import compute_metrics
 from dronelab_planner.core.planner import Plan, Planner, Problem, ProblemError, make_wp
