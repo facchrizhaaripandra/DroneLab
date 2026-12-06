@@ -1,0 +1,112 @@
+{
+  "scene_id": "jembatan",
+  "revision": 1,
+  "home": {
+    "x": 0,
+    "y": 0,
+    "z": 25
+  },
+  "limits": {
+    "xz_limit": 100,
+    "alt_min": 2,
+    "alt_max": 20
+  },
+  "objects": [
+    {
+      "id": "DEK",
+      "type": "deck",
+      "label": "dek jembatan",
+      "position": {
+        "x": 0,
+        "y": 7,
+        "z": 0
+      },
+      "size": {
+        "x": 30,
+        "y": 1,
+        "z": 6
+      }
+    },
+    {
+      "id": "BALOK_1",
+      "type": "beam",
+      "label": "balok 1",
+      "position": {
+        "x": -10,
+        "y": 6,
+        "z": 0
+      },
+      "size": {
+        "x": 1,
+        "y": 1,
+        "z": 6
+      }
+    },
+    {
+      "id": "BALOK_2",
+      "type": "beam",
+      "label": "balok 2",
+      "position": {
+        "x": 0,
+        "y": 6,
+        "z": 0
+      },
+      "size": {
+        "x": 1,
+        "y": 1,
+        "z": 6
+      }
+    },
+    {
+      "id": "BALOK_3",
+      "type": "beam",
+      "label": "balok 3",
+      "position": {
+        "x": 10,
+        "y": 6,
+        "z": 0
+      },
+      "size": {
+        "x": 1,
+        "y": 1,
+        "z": 6
+      }
+    },
+    {
+      "id": "PILAR_KIRI",
+      "type": "pillar",
+      "label": "pilar kiri",
+      "position": {
+        "x": -15,
+        "y": 3,
+        "z": 0
+      },
+      "size": {
+        "x": 1.5,
+        "y": 6,
+        "z": 1.5
+      },
+      "aliases": [
+        "tiang kiri"
+      ]
+    },
+    {
+      "id": "PILAR_KANAN",
+      "type": "pillar",
+      "label": "pilar kanan",
+      "position": {
+        "x": 15,
+        "y": 3,
+        "z": 0
+      },
+      "size": {
+        "x": 1.5,
+        "y": 6,
+        "z": 1.5
+      },
+      "aliases": [
+        "tiang kanan"
+      ]
+    }
+  ]
+}

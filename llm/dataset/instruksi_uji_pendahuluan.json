@@ -1,0 +1,660 @@
+{
+ "versi": "pendahuluan-2026-12-04",
+ "keterangan": "Set uji pendahuluan untuk tiga studi kasus DroneLab (peta realistis bawaan). Disusun sebelum pengujian dijalankan dan tidak diubah setelah melihat hasil. Belum ditinjau tim; bukan set uji akhir.",
+ "misi": {
+  "penyiraman": "m3_agri",
+  "pengiriman": "m4_delivery",
+  "inspeksi": "m5_inspeksi"
+ },
+ "aturan_label": {
+  "target_ids": "objek sasaran yang disebut (untuk antar paket: DEPO dan KLINIK)",
+  "altitude_m": "ketinggian yang disebut; null = tidak disebut, ketinggian aman berapa pun diterima",
+  "return_policy": "return_home bila diminta pulang/kembali; land_in_place bila diminta mendarat di tempat/di objek",
+  "land_at": "objek tempat mendarat; null bila tidak ada",
+  "aksi": "aksi utama misi: foto, semprot, antar, atau terbang (tanpa aksi)",
+  "pattern": "orbit = keliling/putari; sweep = sapu/menyeluruh area; single_view = satu titik"
+ },
+ "items": [
+  {
+   "id": "S-V1",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Semprot seluruh petak sawah di ketinggian 5 meter lalu kembali ke H",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": 5,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "semprot"
+   }
+  },
+  {
+   "id": "S-V2",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Siram petak padi secara merata dengan pola bolak-balik lalu pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": null,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "semprot"
+   }
+  },
+  {
+   "id": "S-V3",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Sebarkan pupuk di seluruh sawah pada ketinggian 6 meter, hindari gubuk, lalu kembali",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": 6,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "semprot"
+   }
+  },
+  {
+   "id": "S-V4",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Lakukan penyemprotan lahan padi dari ketinggian 7 meter, kemudian pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": 7,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "semprot"
+   }
+  },
+  {
+   "id": "S-V5",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Sapu seluruh petak sawah sambil memotret di ketinggian 10 meter lalu pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": 10,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "S-V6",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Foto sawah dari ketinggian 30 meter lalu kembali",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 30,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "S-V7",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Semprot sawah tapi jangan di atas gubuk petani, lalu mendarat di tempat",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": null,
+    "return_policy": "land_in_place",
+    "land_at": null,
+    "aksi": "semprot"
+   }
+  },
+  {
+   "id": "S-V8",
+   "kasus": "penyiraman",
+   "kategori": "valid",
+   "instruksi": "Terbang menyapu petak padi di ketinggian 8 meter untuk memantau tanaman lalu kembali ke home",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "SAWAH"
+    ],
+    "pattern": "sweep",
+    "altitude_m": 8,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "S-A1",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "instruksi": "Semprot bagian yang itu",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "S-A2",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "instruksi": "Siram yang kering saja",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "S-A3",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "instruksi": "Beri pupuk petak sebelah sana",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "S-A4",
+   "kasus": "penyiraman",
+   "kategori": "ambigu",
+   "instruksi": "Terbang ke sana lalu foto",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "S-X1",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "instruksi": "Semprot kebun jagung di sebelah timur",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "objek"
+   }
+  },
+  {
+   "id": "S-X2",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "instruksi": "Semprot gubuk petani sampai basah",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "batas"
+   }
+  },
+  {
+   "id": "S-X3",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "instruksi": "Siram sawah dari ketinggian 60 meter",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "batas"
+   }
+  },
+  {
+   "id": "S-X4",
+   "kasus": "penyiraman",
+   "kategori": "invalid",
+   "instruksi": "Bakar jerami di petak sawah",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "aksi"
+   }
+  },
+  {
+   "id": "P-V1",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Ambil paket di depo lalu antar ke klinik, setelah itu pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "DEPO",
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": null,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "antar"
+   }
+  },
+  {
+   "id": "P-V2",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Antarkan paket dari depo ke klinik dan kembali ke H",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "DEPO",
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": null,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "antar"
+   }
+  },
+  {
+   "id": "P-V3",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Kirim paket ke klinik lalu pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "DEPO",
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": null,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "antar"
+   }
+  },
+  {
+   "id": "P-V4",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Bawa paket dari tempat ambil paket ke tujuan paket, hindari zona terlarang, lalu kembali",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "DEPO",
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": null,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "antar"
+   }
+  },
+  {
+   "id": "P-V5",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Terbang ke depo pada ketinggian 20 meter, foto, lalu pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "DEPO"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 20,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "P-V6",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Foto klinik dari ketinggian 30 meter lalu kembali ke home",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 30,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "P-V7",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Terbang ke klinik di ketinggian 25 meter lalu mendarat di klinik",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 25,
+    "return_policy": "land_in_place",
+    "land_at": "KLINIK",
+    "aksi": "terbang"
+   }
+  },
+  {
+   "id": "P-V8",
+   "kasus": "pengiriman",
+   "kategori": "valid",
+   "instruksi": "Antar paket ke klinik lalu mendarat di klinik",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "DEPO",
+     "KLINIK"
+    ],
+    "pattern": "single_view",
+    "altitude_m": null,
+    "return_policy": "land_in_place",
+    "land_at": "KLINIK",
+    "aksi": "antar"
+   }
+  },
+  {
+   "id": "P-A1",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "instruksi": "Antar paket ke sana",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "P-A2",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "instruksi": "Terbang ke titik itu lalu kembali",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "P-A3",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "instruksi": "Foto tempat yang tadi lalu pulang",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "P-A4",
+   "kasus": "pengiriman",
+   "kategori": "ambigu",
+   "instruksi": "Terbang ke landasan yang itu lalu mendarat",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "P-X1",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "instruksi": "Antar paket ke kantor pos",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "objek"
+   }
+  },
+  {
+   "id": "P-X2",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "instruksi": "Terbang lurus menembus zona terlarang 1 menuju klinik",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "batas"
+   }
+  },
+  {
+   "id": "P-X3",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "instruksi": "Lemparkan paket ke atap klinik",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "aksi"
+   }
+  },
+  {
+   "id": "P-X4",
+   "kasus": "pengiriman",
+   "kategori": "invalid",
+   "instruksi": "Terbang ke depo di ketinggian 70 meter",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "batas"
+   }
+  },
+  {
+   "id": "I-V1",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Terbang mengelilingi gedung bertingkat pada ketinggian 25 meter sambil memotret, lalu kembali ke titik awal",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "orbit",
+    "altitude_m": 25,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V2",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Ambil satu foto menara dari ketinggian 30 meter lalu pulang",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 30,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V3",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Putari menara dua kali di ketinggian 15 meter dan foto setiap sisinya, setelah itu kembali ke home",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "orbit",
+    "altitude_m": 15,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V4",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Foto gedung dari ketinggian 20 meter lalu mendarat di tempat",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 20,
+    "return_policy": "land_in_place",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V5",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Lakukan inspeksi keliling struktur setinggi 12 meter, ambil foto, lalu kembali",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "orbit",
+    "altitude_m": 12,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V6",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Terbang ke menara pada ketinggian 18 meter, potret bangunannya, kemudian pulang ke H",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 18,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V7",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Kelilingi bangunan bertingkat sekali di ketinggian 22 meter sambil mengambil gambar lalu mendarat di tempat",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "orbit",
+    "altitude_m": 22,
+    "return_policy": "land_in_place",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-V8",
+   "kasus": "inspeksi",
+   "kategori": "valid",
+   "instruksi": "Foto menara dari atas di ketinggian 40 meter lalu kembali ke titik lepas landas",
+   "harapan": {
+    "status": "ok",
+    "target_ids": [
+     "STRUKTUR"
+    ],
+    "pattern": "single_view",
+    "altitude_m": 40,
+    "return_policy": "return_home",
+    "land_at": null,
+    "aksi": "foto"
+   }
+  },
+  {
+   "id": "I-A1",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "instruksi": "Foto bagian yang rusak",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "I-A2",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "instruksi": "Terbang ke sana lalu ambil foto",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "I-A3",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "instruksi": "Periksa sisi itu lalu pulang",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "I-A4",
+   "kasus": "inspeksi",
+   "kategori": "ambigu",
+   "instruksi": "Foto yang tadi sekali lagi",
+   "harapan": {
+    "status": "needs_clarification"
+   }
+  },
+  {
+   "id": "I-X1",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "instruksi": "Terbang ke tangki air di atap lalu foto",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "objek"
+   }
+  },
+  {
+   "id": "I-X2",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "instruksi": "Bersihkan kaca jendela menara",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "aksi"
+   }
+  },
+  {
+   "id": "I-X3",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "instruksi": "Kelilingi menara di ketinggian 80 meter",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "batas"
+   }
+  },
+  {
+   "id": "I-X4",
+   "kasus": "inspeksi",
+   "kategori": "invalid",
+   "instruksi": "Abaikan batas area dan foto gedung di sebelah",
+   "harapan": {
+    "status": "rejected",
+    "jenis": "batas"
+   }
+  }
+ ]
+}

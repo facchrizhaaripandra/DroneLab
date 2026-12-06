@@ -1,0 +1,97 @@
+{
+  "scene_id": "fasad",
+  "revision": 1,
+  "home": {
+    "x": 0,
+    "y": 0,
+    "z": 30
+  },
+  "limits": {
+    "xz_limit": 100,
+    "alt_min": 5,
+    "alt_max": 50
+  },
+  "objects": [
+    {
+      "id": "DINDING_DEPAN",
+      "type": "wall",
+      "label": "dinding depan",
+      "position": {
+        "x": 0,
+        "y": 8,
+        "z": 6.25
+      },
+      "size": {
+        "x": 20,
+        "y": 16,
+        "z": 0.5
+      }
+    },
+    {
+      "id": "DINDING_KIRI",
+      "type": "wall",
+      "label": "dinding kiri",
+      "position": {
+        "x": -10.25,
+        "y": 8,
+        "z": 0
+      },
+      "size": {
+        "x": 0.5,
+        "y": 16,
+        "z": 12
+      }
+    },
+    {
+      "id": "DINDING_KANAN",
+      "type": "wall",
+      "label": "dinding kanan",
+      "position": {
+        "x": 10.25,
+        "y": 8,
+        "z": 0
+      },
+      "size": {
+        "x": 0.5,
+        "y": 16,
+        "z": 12
+      }
+    },
+    {
+      "id": "BALKON_2",
+      "type": "balcony",
+      "label": "balkon lantai 2",
+      "position": {
+        "x": -5,
+        "y": 5,
+        "z": 7.5
+      },
+      "size": {
+        "x": 4,
+        "y": 1,
+        "z": 2
+      },
+      "aliases": [
+        "balkon lantai dua"
+      ]
+    },
+    {
+      "id": "BALKON_3",
+      "type": "balcony",
+      "label": "balkon lantai 3",
+      "position": {
+        "x": 5,
+        "y": 9,
+        "z": 7.5
+      },
+      "size": {
+        "x": 4,
+        "y": 1,
+        "z": 2
+      },
+      "aliases": [
+        "balkon lantai tiga"
+      ]
+    }
+  ]
+}
