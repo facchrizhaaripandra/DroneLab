@@ -42,6 +42,8 @@ Mission JSON ──► PlannerFactory ──► Planner.solve(Problem) ──►
                     └─ validasi masukan (ProblemError)           └─ core.metrics.simulate (metrik seragam)
 ```
 
+Paket berada di `planning/dronelab_planner/` (`core/`, `coverage/`, `routing/`, `integration/`).
+
 - `core/planner.py`: kelas dasar `Planner` dengan satu metode `solve(problem) -> Plan`, serta `Problem` dan `Plan`.
 - `core/factory.py`: `PlannerFactory.create(skenario, config)` dan `PlannerFactory.from_mission(mission)` memilih perencana dan memvalidasi masukan.
 - `core/geometry.py`: jarak, polygon, pemotongan garis terhadap polygon, jarak titik ke kotak.
@@ -120,9 +122,11 @@ Kolom "Hemat" adalah rata-rata persentase per seed (bukan persentase dari rata-r
 
 ## 8. Integrasi dengan Platform (A) dan Skenario Inspeksi (C)
 
-**Dengan platform A (gateway).** Perencana tersedia sebagai pustaka Python (`integration.adapter.plan_response`) dan sebagai server HTTP/JSON berpustaka standar (`python -m integration.server`, port bawaan 8100 [asumsi]). Endpoint `POST /api/v1/plan` menerima `{"config": <config dunia simulator>}` atau `{"mission": <misi perencana>}` dan menjawab dengan `script` (perintah simulator), `scripts` (dipecah bila lebih dari 60 pernyataan), `plan`, `metrics`, `warnings`. Galat berbentuk `{code, message}` seperti gateway. Rencana diterjemahkan menjadi skrip perintah `takeoff(h)`, `goto(x, z, y)`, `spray("on"/"off")`, `pickup()`, `drop()`, `land()`; isi ulang berupa terbang ke H dan `land()`.
+**Dengan platform A (gateway).** Perencana tersedia sebagai pustaka Python (`dronelab_planner.integration.contract.plan_gateway`) dan sebagai server HTTP/JSON berpustaka standar (`python -m dronelab_planner.integration.server`, port **8001**, kontrak gateway v0.2.1). Endpoint `POST /plan` menerima `{scenario, world, goal, params}` (dunia dari `world`, atau `params.variant` dari `backend/worlds/`; batas dari `params.limits`) dan menjawab `waypoints` (dengan `speed` dan `action`), `stats`, `script`, `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta`. Galat `{"error": {code, message}}` dengan kode HTTP yang sesuai; `POST /api/v1/plan` tetap ada sebagai format lama. Skrip memakai `takeoff(h)`, `goto(x, z, y)`, `speed(v)`, `spray("on"/"off")`, `hover(s)`, `pickup()`, `drop()`, `land()`; isi ulang berupa terbang ke H dan `land()`. Server tidak memakai FastAPI (alasan: `docs/asumsi.md` butir 27).
 
-Status: pengujian ujung ke ujung memakai server sungguhan dan pemutar ulang skrip buatan sendiri yang mengikuti aturan DSL. **Skrip belum dijalankan di simulator sungguhan**, dan endpoint serta port belum disepakati dengan pemilik gateway.
+Status: skrip keempat dunia uji (`sawah`, `lahan`, `kota`, `acak`) lolos `parse()` simulator dan sudah dijalankan dengan runner headless simulator. Skor resmi tanpa angin: cakupan M3 99% (sawah dan lahan), M4 100 gold (kota dan acak), 0 tabrakan; selisih dengan angin dan sebabnya di `docs/hasil_integrasi.md`.
+
+**Batas ruang lingkup.** B tidak memiliki fisika, PID, atau mesin misi drone (milik A di `src/`). B menghasilkan rute dan skrip; eksekusinya oleh `commander` simulator. Lintasan di sekitar rintangan memakai lompatan naik-seberang-turun (`integration/obstacles.py`), bukan A* atau RRT*; perencana jalur berbasis graf seperti itu tidak termasuk pekerjaan B saat ini. Rute M4 dimiliki B; aturan rute C tetap sebagai cadangan (`docs/selaras_c.md`).
 
 **Dengan skenario inspeksi (C).** Satuan dan sistem koordinat sama (meter, y-up, `(x, z)`). Inspeksi dapat memakai kerangka yang sama dengan menambah subkelas `Planner` (misalnya orbit bangunan atau lintasan titik pandang) dan mendaftarkannya di pabrik; modul geometri, metrik, dan penerjemah skrip dapat dipakai ulang. Saat ini skenario selain spray dan pengiriman ditolak dengan kode `unsupported_scenario`. Daftar pertanyaan koordinasi ada di `docs/review_silang.md`.
 
@@ -136,7 +140,7 @@ Jadwal mengikuti panduan (20 hari; dapat disesuaikan dengan tenggat sebenarnya).
 | 2 Kerangka bersama | 3–4 | `Planner`, pabrik, geometri, metrik, visualisasi, tes | selesai |
 | 3 Coverage | 5–8 | baseline, optimasi, isi ulang tangki | selesai (dekomposisi sel belum) |
 | 4 Routing/VRP | 9–12 | NN, Clarke-Wright + 2-opt, kendala baterai | selesai (OR-Tools, jendela waktu belum) |
-| 5 Integrasi | 13–14 | server HTTP, skrip simulator | selesai (belum di simulator sungguhan) |
+| 5 Integrasi | 13–14 | server HTTP, skrip simulator | selesai; replay di simulator headless (`docs/hasil_integrasi.md`) |
 | 6 Evaluasi | 15–17 | CSV, tabel, grafik, analisis | selesai |
 | 7 Penulisan | 18–20 | proposal B, README, review silang | proposal dan README selesai; review silang menunggu A dan C |
 
@@ -147,7 +151,7 @@ Pembagian kerja: **B** (bagian ini) memegang kerangka perencana, coverage, routi
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
 | Format data tidak cocok dengan A | misi ditolak atau skrip salah | skema JSON dan contoh di `docs/contoh_integrasi/`; validasi masukan; tes integrasi; sepakati dengan A |
-| Angka dosis/baterai di model berbeda dari simulator | penghematan coverage bisa bergeser | asumsi dicatat di `docs/asumsi.md` (butir 1, 16, 29); kalibrasi dengan menjalankan skrip di simulator |
+| Angka dosis/baterai di model berbeda dari simulator | penghematan coverage bisa bergeser | model dosis meniru `src/agri.js` (`core/simdose.py`) dan dikalibrasi dengan replay simulator; selisih dengan angin dicatat di `docs/hasil_integrasi.md` |
 | Skrip tidak diterima simulator (batas 60 pernyataan, status antar skrip tak diketahui) | lahan besar gagal dijalankan | skrip dipecah otomatis; uji pada simulator, tanyakan perilaku antar skrip |
 | VRP lambat untuk node besar | waktu tunggu lama | perbaikan lokal dibatasi waktu (20 detik); 60 node selesai sekitar 1,2 detik |
 | Lahan non-konveks atau berintangan | rencana kurang bagus | pemindaian garis sudah menangani polygon cekung; dekomposisi sel disimpan sebagai pekerjaan lanjutan |

@@ -70,6 +70,8 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   Cakupan semprot dinilai dengan tiruan model dosis simulator (`core/simdose.py`, `docs/asumsi.md` butir 38–41);
   opsional `params.wind = {speed, dir}` menggeser lajur melawan hanyutan angin.
   Hasil replay di simulator (B8/B9): `docs/hasil_integrasi.md`, ulangi dengan `python experiments/replay_worlds.py`.
+  Server memakai pustaka standar, bukan FastAPI (B7; alasan di `docs/asumsi.md` butir 27). Konsumen jawaban sebaiknya
+  memakai `script`/`scripts` apa adanya; aksi asli tiap waypoint ada di `params.op` (penyelarasan dengan C: `docs/selaras_c.md`).
   Opsional: `params.planner` (`classical` | `rl`; `rl` sementara jatuh ke klasik dengan peringatan), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
 - Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
