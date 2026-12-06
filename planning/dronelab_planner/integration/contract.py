@@ -1,0 +1,294 @@
+"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.2.1.
+
+Masuk  : {scenario, world, goal, params}
+         params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
+                                        max_statements, bounds {minX, maxX, minZ, maxZ} | null
+         params.run_id | params.variant: dunia yang dimaksud (gateway mengisi `world` darinya)
+         params.planner: "classical" (bawaan) | "rl"; params.method, params.options: opsional
+Keluar : {waypoints[{id,x,y,z,speed,action,params}], stats{length_m, est_time_s, est_energy,
+         coverage_pct, compute_ms}, script, scripts, warnings, meta{planner, model_version, seed}}
+Galat  : PlanError -> {"error": {"code", "message"}} dengan status HTTP-nya.
+
+Sumber kontrak: backend/app/models/contract.py (PlanRequest, PlanResponse) dan
+backend/app/plan_limits.py (isi params.limits).
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from dronelab_planner.core.planner import Plan
+from dronelab_planner.integration.adapter import (
+    AdapterError,
+    config_to_mission,
+    plan_to_script,
+    solve_mission,
+)
+
+CONTRACT_VERSION = "0.2.1"
+
+# id misi gateway -> jenis masalah planner. Misi lain bukan tugas planner B.
+SCENARIO_KIND = {"m3_agri": "spray", "m4_delivery": "delivery"}
+
+# Batas waktu hitung. Gateway menunggu planner 10 s (PLANNER_TIMEOUT_S), jadi planner
+# harus menjawab lebih cepat dari itu.
+DEFAULT_TIME_LIMIT_S = 8.0
+MAX_TIME_LIMIT_S = 30.0
+# Bagian anggaran waktu untuk local search routing; sisanya untuk evaluasi dan skrip.
+LS_SHARE = 0.6
+
+# Folder dunia: variabel lingkungan DRONELAB_WORLDS (sama dengan layanan AI), atau
+# backend/worlds/ di repositori gabungan (planning/ dan backend/ bersebelahan).
+_DEFAULT_WORLDS = Path(__file__).resolve().parents[3] / "backend" / "worlds"
+_VARIANT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+
+# Aksi waypoint planner -> aksi kontrak (fly/spray/drop/capture/hover).
+_ACTION = {"pickup": "hover", "drop": "drop", "hover": "hover"}
+
+
+class PlanError(AdapterError):
+    """Galat yang dikirim ke gateway: kode, pesan, dan status HTTP."""
+
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(code, message)
+        self.status = status
+
+
+# Status HTTP untuk galat adapter lama yang diteruskan lewat /plan.
+STATUS = {"bad_json": 400, "bad_request": 400, "bad_config": 422, "bad_problem": 422,
+          "unsupported_scenario": 422, "unknown_world": 422, "bad_script": 500}
+
+
+def status_of(exc: AdapterError) -> int:
+    return exc.status if isinstance(exc, PlanError) else STATUS.get(exc.code, 422)
+
+
+# ---------------------------------------------------------------------------
+# masukan
+# ---------------------------------------------------------------------------
+def worlds_dir() -> Path:
+    env = os.environ.get("DRONELAB_WORLDS")
+    return Path(env) if env else _DEFAULT_WORLDS
+
+
+def _load_variant(scenario: str, variant: str) -> dict[str, Any]:
+    """Berkas dunia tersimpan `<scenario>__<variant>.json` (bentuk backend/worlds/)."""
+    if not _VARIANT_RE.match(scenario) or not _VARIANT_RE.match(variant):
+        raise PlanError(422, "unknown_world", "nama misi atau varian tidak sah")
+    path = worlds_dir() / f"{scenario}__{variant}.json"
+    if not path.is_file():
+        raise PlanError(422, "unknown_world", f"dunia {scenario}/{variant} tidak ditemukan")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PlanError(422, "unknown_world", f"berkas dunia {path.name} tidak terbaca") from exc
+
+
+def resolve_world(scenario: str, world: Any, params: dict[str, Any]
+                  ) -> tuple[dict[str, Any], dict[str, Any] | None, Any]:
+    """(config dunia, batas peta tersimpan atau None, seed dunia) untuk permintaan ini.
+
+    Urutan (K6): `world` yang terisi dipakai apa adanya (gateway mengisinya dari run_id/variant);
+    bila kosong, `params.variant` dibaca dari folder dunia agar planner bisa diuji mandiri;
+    `params.run_id` tanpa `world` hanya bisa diselesaikan gateway -> unknown_world.
+    """
+    if world is not None and not isinstance(world, dict):
+        raise PlanError(400, "bad_request", "'world' harus objek")
+    if world:
+        # bentuk berkas dunia {mission_id, variant, seed, limits, config}
+        if isinstance(world.get("config"), dict):
+            return world["config"], world.get("limits"), world.get("seed")
+        return world, None, world.get("seed")
+    variant = params.get("variant")
+    if variant is not None:
+        stored = _load_variant(scenario, str(variant))
+        config = stored.get("config")
+        if not isinstance(config, dict):
+            raise PlanError(422, "unknown_world", f"berkas dunia {scenario}/{variant} tanpa config")
+        return config, stored.get("limits"), stored.get("seed", config.get("seed"))
+    if params.get("run_id") is not None:
+        raise PlanError(422, "unknown_world",
+                        "run_id hanya bisa diselesaikan lewat gateway; "
+                        "kirim 'world' atau 'variant'")
+    raise PlanError(422, "unknown_world", "permintaan tanpa 'world', 'params.variant', atau run_id")
+
+
+def _rect(b: Any) -> dict[str, float] | None:
+    """Batas peta {minX, maxX, minZ, maxZ} bila lengkap dan berupa angka."""
+    if not isinstance(b, dict):
+        return None
+    keys = ("minX", "maxX", "minZ", "maxZ")
+    if not all(isinstance(b.get(k), (int, float)) and not isinstance(b.get(k), bool) for k in keys):
+        return None
+    return {k: float(b[k]) for k in keys}
+
+
+def map_bounds(limits: dict[str, Any], stored: Any) -> dict[str, float] | None:
+    """Batas peta dari params.limits.bounds (gateway), lalu dari dunia tersimpan.
+
+    `config.bounds` (angka, mis. 100) sengaja tidak dipakai: simulator memakai batas scene
+    saat dijalankan, dan di M4 kota titik antar z = -125 sah walau config.bounds = 100.
+    """
+    return _rect(limits.get("bounds")) or _rect(stored)
+
+
+def _object(v: Any, name: str) -> dict[str, Any]:
+    """Objek opsional: None -> {}, selain objek (termasuk [] atau "") -> bad_request."""
+    if v is None:
+        return {}
+    if not isinstance(v, dict):
+        raise PlanError(400, "bad_request", f"'{name}' harus objek")
+    return v
+
+
+def _number(v: Any, name: str, lo: float, hi: float, default: float) -> float:
+    if v is None:
+        return default
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= float(v) <= hi:
+        raise PlanError(400, "bad_request", f"'{name}' harus angka {lo}-{hi}")
+    return float(v)
+
+
+# ---------------------------------------------------------------------------
+# keluaran
+# ---------------------------------------------------------------------------
+def _speed_of(plan: Plan, mission: dict[str, Any]) -> float:
+    speed = plan.metadata.get("speed")
+    if speed is None:
+        speed = (mission.get("constraints") or {}).get("speed", 4.0)
+    return float(speed)
+
+
+def to_waypoints(plan: Plan, speed: float) -> list[dict[str, Any]]:
+    """Waypoint planner -> waypoint kontrak. Aksi asli disimpan di params.op.
+
+    `spray` menandai titik yang dicapai sambil menyemprot (lajur semprot berakhir di sana).
+    `refill` bukan gerakan (tangki terisi saat mendarat di H), jadi tidak dikirim.
+    """
+    out: list[dict[str, Any]] = []
+    spraying = False
+    for w in plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]:
+        op = w.get("action", "goto")
+        if op == "refill":
+            continue
+        if op == "spray":
+            turning_on = str(w.get("arg", "on")).lower() == "on"
+            action = "spray" if spraying else "fly"   # lajur yang baru selesai disemprot
+            spraying = turning_on
+        else:
+            action = "spray" if spraying else _ACTION.get(op, "fly")
+        p: dict[str, Any] = {"op": op}
+        if "arg" in w:
+            p["arg"] = w["arg"]
+        if "t" in w:
+            p["t"] = round(float(w["t"]), 2)
+        out.append({"id": len(out), "x": round(float(w["x"]), 3), "y": round(float(w["y"]), 3),
+                    "z": round(float(w["z"]), 3), "speed": round(speed, 3), "action": action,
+                    "params": p})
+    return out
+
+
+def to_stats(plan: Plan, kind: str, compute_ms: float) -> dict[str, float]:
+    """Metrik planner -> stats kontrak. Angka ini perkiraan model B, bukan skor simulator."""
+    m = plan.metrics or {}
+
+    def num(key: str) -> float:
+        v = m.get(key)
+        ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+        return float(v) if ok else 0.0
+
+    return {"length_m": round(num("total_distance"), 2), "est_time_s": round(num("time"), 2),
+            "est_energy": round(num("energy"), 2),
+            "coverage_pct": round(num("coverage"), 2) if kind == "spray" else 0.0,
+            "compute_ms": round(compute_ms, 1)}
+
+
+# ---------------------------------------------------------------------------
+# jalur utama
+# ---------------------------------------------------------------------------
+def _solve_with_limit(mission: dict[str, Any], method: str | None, options: dict[str, Any],
+                      time_limit: float) -> Plan:
+    """Jalankan planner dengan batas waktu; lewat batas -> 504 planner_timeout."""
+    result: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            result["plan"] = solve_mission(mission, method, options)
+        except BaseException as exc:  # noqa: BLE001 - diteruskan ke pemanggil
+            result["error"] = exc
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(time_limit)
+    if worker.is_alive():
+        raise PlanError(504, "planner_timeout",
+                        f"perencanaan melebihi batas waktu {time_limit:g} s")
+    if "error" in result:
+        raise result["error"]
+    return result["plan"]
+
+
+def plan_gateway(body: Any) -> dict[str, Any]:
+    """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
+    t0 = time.perf_counter()
+    if not isinstance(body, dict):
+        raise PlanError(400, "bad_request", "isi permintaan harus objek JSON")
+    scenario = body.get("scenario")
+    if not isinstance(scenario, str) or not 1 <= len(scenario) <= 40:
+        raise PlanError(400, "bad_request", "'scenario' harus teks 1-40 karakter (id misi)")
+    params = _object(body.get("params"), "params")
+    limits = _object(params.get("limits"), "params.limits")
+    goal = body.get("goal")
+    if goal is not None and not isinstance(goal, (dict, list)):
+        raise PlanError(400, "bad_request", "'goal' harus objek atau daftar")
+
+    kind = SCENARIO_KIND.get(scenario)
+    if kind is None:
+        raise PlanError(422, "unsupported_scenario",
+                        f"misi '{scenario}' tidak didukung planner B "
+                        f"(hanya {', '.join(SCENARIO_KIND)})")
+    config, stored_bounds, seed = resolve_world(scenario, body.get("world"), params)
+
+    warnings: list[str] = []
+    wanted = params.get("planner", "classical")
+    if wanted not in ("classical", "rl"):
+        raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
+    if wanted == "rl":
+        warnings.append("Planner RL belum tersedia; memakai planner klasik.")
+
+    mission = config_to_mission(config)
+    if mission["scenario"] != kind:
+        raise PlanError(422, "bad_config",
+                        f"dunia berisi misi {mission['scenario']}, bukan {kind} untuk '{scenario}'")
+
+    method = params.get("method")
+    if method is not None and not isinstance(method, str):
+        raise PlanError(400, "bad_request", "'params.method' harus teks")
+    options = _object(params.get("options"), "params.options")
+    time_limit = _number(params.get("time_limit_s"), "params.time_limit_s", 0.5,
+                         MAX_TIME_LIMIT_S, DEFAULT_TIME_LIMIT_S)
+    options = dict(options)
+    if kind == "delivery":
+        ls = float(options.get("ls_time_limit", time_limit * LS_SHARE))
+        options["ls_time_limit"] = min(ls, time_limit * LS_SHARE)
+
+    plan = _solve_with_limit(mission, method, options, time_limit)
+    bounds = map_bounds(limits, stored_bounds)
+    script = plan_to_script(plan, bounds)
+    compute_ms = (time.perf_counter() - t0) * 1000.0
+    return {
+        "waypoints": to_waypoints(plan, _speed_of(plan, mission)),
+        "stats": to_stats(plan, kind, compute_ms),
+        "script": script["script"],
+        "scripts": script["scripts"],
+        "warnings": warnings + script["warnings"],
+        "meta": {"planner": "classical", "model_version": None,
+                 "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
+                 "method": plan.metadata.get("method"), "contract": CONTRACT_VERSION},
+    }

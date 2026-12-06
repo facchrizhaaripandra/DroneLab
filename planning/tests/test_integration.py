@@ -163,18 +163,18 @@ def test_http_errors(url):
     c.request("POST", "/api/v1/plan", body=b"{bukan json",
               headers={"Content-Type": "application/json"})
     r = c.getresponse()
-    assert r.status == 400 and json.loads(r.read())["code"] == "bad_json"
+    assert r.status == 400 and json.loads(r.read())["error"]["code"] == "bad_json"
     c.request("GET", "/api/v1/plan")
     r = c.getresponse()
-    assert r.status == 405 and json.loads(r.read())["code"] == "method_not_allowed"
+    assert r.status == 405 and json.loads(r.read())["error"]["code"] == "method_not_allowed"
     c.request("GET", "/tidak-ada")
     r = c.getresponse()
-    assert r.status == 404 and json.loads(r.read())["code"] == "not_found"
+    assert r.status == 404 and json.loads(r.read())["error"]["code"] == "not_found"
     c.putrequest("POST", "/api/v1/plan")
     c.putheader("Content-Length", "5000000")
     c.endheaders()
     r = c.getresponse()
-    assert r.status == 413 and json.loads(r.read())["code"] == "too_large"
+    assert r.status == 413 and json.loads(r.read())["error"]["code"] == "too_large"
     bad = request_plan(url, {"foo": 1})
     assert not bad["ok"] and bad["code"] == "bad_request"
     unsup = request_plan(url, {"config": {"mission": {"targets": []}}})

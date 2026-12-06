@@ -50,16 +50,31 @@ Pembanding gap bawaan: eksak (n <= 8) atau Simulated Annealing. Pembanding OR-To
 ## Integrasi dengan gateway (Tahap 5)
 Planner bisa dipakai dua cara:
 
-**1. Server HTTP/JSON terpisah** (hanya pustaka standar Python):
+**1. Server HTTP/JSON terpisah** (hanya pustaka standar Python), port bawaan **8001**
+(ubah dengan `--port` atau variabel lingkungan `PLANNER_PORT`; host dengan `PLANNER_HOST`):
 ```bash
-python -m dronelab_planner.integration.server                 # http://127.0.0.1:8100   (--port, --cors, --verbose)
-curl localhost:8100/health
-curl -X POST localhost:8100/api/v1/plan -H "Content-Type: application/json" \
-     --data @docs/contoh_integrasi/spray_sawah_request.json
+python -m dronelab_planner.integration.server                 # http://127.0.0.1:8001   (--port, --cors, --verbose)
+curl localhost:8001/health
+curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
+     -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
 ```
-`POST /api/v1/plan`, isi permintaan: `{"config": <config dunia simulator>}` **atau** `{"mission": <misi perencana>}`, opsional `"method"` dan `"options"`.
-Jawaban: `script` (teks perintah simulator), `scripts` (dipecah bila > 60 pernyataan), `statements`, `warnings`, `scenario`, `method`, `metrics`, `plan` (waypoint), `api_version`.
-Galat berbentuk `{"code", "message"}` (`bad_json` 400, `bad_request` 400, `bad_config`/`bad_problem`/`unsupported_scenario` 422, `not_found` 404, `method_not_allowed` 405, `too_large` 413, `internal` 500).
+**`POST /plan`: kontrak gateway v0.2.1** (`dronelab_planner/integration/contract.py`).
+- Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot) dan `m4_delivery` (pengiriman).
+  Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
+  dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).
+  Batas peta dari `params.limits.bounds` (lalu `limits` berkas dunia), bukan `config.bounds`.
+  Opsional: `params.planner` (`classical` | `rl`; `rl` sementara jatuh ke klasik dengan peringatan), `params.method`,
+  `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
+- Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
+  `params.op`), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
+  simulator), `script`, `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta{planner, model_version, seed, method}`.
+- Galat `{"error": {"code", "message"}}`: `bad_json`/`bad_request` 400, `not_found` 404, `method_not_allowed` 405,
+  `too_large` 413, `unsupported_scenario`/`unknown_world`/`bad_config`/`bad_problem` 422, `internal` 500,
+  `planner_timeout` 504.
+
+**`POST /api/v1/plan`: format lama** (tetap ada sebagai alias): `{"config": <config dunia simulator>}` **atau**
+`{"mission": <misi perencana>}`, opsional `"method"` dan `"options"`. Jawaban: `script`, `scripts`, `statements`,
+`warnings`, `scenario`, `method`, `metrics`, `plan` (waypoint), `api_version`. Galat berbentuk sama dengan `/plan`.
 Contoh berkas: `docs/contoh_integrasi/*_request.json` dan `*_response.json`.
 
 **2. Dipanggil langsung sebagai pustaka** (bila gateway juga Python, tanpa jaringan):
@@ -67,7 +82,7 @@ Contoh berkas: `docs/contoh_integrasi/*_request.json` dan `*_response.json`.
 from dronelab_planner.integration.adapter import plan_response, AdapterError
 result = plan_response({"config": run_config})      # dict siap dikirim sebagai JSON
 ```
-Klien kecil (tidak pernah melempar galat): `from dronelab_planner.integration.client import request_plan; request_plan("http://localhost:8100", {"config": cfg})`.
+Klien kecil (tidak pernah melempar galat): `from dronelab_planner.integration.client import request_plan; request_plan("http://localhost:8001", {"config": cfg})`; untuk kontrak gateway tambahkan `path="/plan"`.
 
 Terjemahan config simulator -> misi: `mission.field/noSpray/dose` -> spray; `mission.pickup/drop/noFly/payload_kg` -> delivery (satu paket); `battery.*` -> parameter drain.
 Terjemahan rencana -> skrip: `takeoff(h)`, `goto(x, z, y)`, `spray("on"/"off")`, `pickup()`, `drop()`, `land()`; `refill` tidak jadi perintah (tangki terisi otomatis saat `land()` di H).

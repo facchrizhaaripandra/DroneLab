@@ -12,10 +12,15 @@ import urllib.request
 from typing import Any
 
 
-def request_plan(base_url: str, body: dict[str, Any], timeout: float = 10.0) -> dict[str, Any]:
-    """POST {base_url}/api/v1/plan dengan `body` (berisi 'config' atau 'mission')."""
+def request_plan(base_url: str, body: dict[str, Any], timeout: float = 10.0,
+                 path: str = "/api/v1/plan") -> dict[str, Any]:
+    """POST {base_url}{path} dengan `body`.
+
+    path "/plan": kontrak gateway {scenario, world, goal, params};
+    path "/api/v1/plan" (bawaan, format lama): {"config"} atau {"mission"}.
+    """
     req = urllib.request.Request(
-        base_url.rstrip("/") + "/api/v1/plan", data=json.dumps(body).encode("utf-8"),
+        base_url.rstrip("/") + path, data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
@@ -24,6 +29,10 @@ def request_plan(base_url: str, body: dict[str, Any], timeout: float = 10.0) -> 
         try:
             err = json.loads(exc.read().decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
+            err = {}
+        if isinstance(err, dict) and isinstance(err.get("error"), dict):
+            err = err["error"]                               # {"error": {"code", "message"}}
+        if not isinstance(err, dict):
             err = {}
         return {"ok": False, "reason": "error", "code": err.get("code", f"http_{exc.code}"),
                 "message": err.get("message", f"HTTP {exc.code}")}

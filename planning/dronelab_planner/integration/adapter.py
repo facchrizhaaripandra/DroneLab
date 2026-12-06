@@ -149,8 +149,28 @@ def split_scripts(stmts: list[tuple[str, str]], limit: int = MAX_STATEMENTS) -> 
     return scripts or [[]]
 
 
-def plan_to_script(plan: Plan, bounds: float | None = None) -> dict[str, Any]:
-    """Ubah `plan` menjadi {script, scripts, statements, warnings}."""
+def _outside(w: Waypoint, bounds: float | dict[str, float]) -> bool:
+    """Titik di luar batas peta: angka = persegi ±bounds, dict = {minX, maxX, minZ, maxZ}."""
+    eps = 1e-9
+    if isinstance(bounds, dict):
+        return not (bounds["minX"] - eps <= w["x"] <= bounds["maxX"] + eps
+                    and bounds["minZ"] - eps <= w["z"] <= bounds["maxZ"] + eps)
+    return abs(w["x"]) > bounds + eps or abs(w["z"]) > bounds + eps
+
+
+def _bounds_text(bounds: float | dict[str, float]) -> str:
+    if isinstance(bounds, dict):
+        return (f"x {_num(bounds['minX'])}..{_num(bounds['maxX'])}, "
+                f"z {_num(bounds['minZ'])}..{_num(bounds['maxZ'])} m")
+    return f"±{_num(bounds)} m"
+
+
+def plan_to_script(plan: Plan, bounds: float | dict[str, float] | None = None) -> dict[str, Any]:
+    """Ubah `plan` menjadi {script, scripts, statements, warnings}.
+
+    `bounds`: batas peta untuk peringatan; angka (persegi ±bounds, format lama) atau
+    {minX, maxX, minZ, maxZ} dari params.limits.bounds gateway.
+    """
     wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
     stmts = _statements(wps)
     chunks = split_scripts(stmts)
@@ -166,9 +186,9 @@ def plan_to_script(plan: Plan, bounds: float | None = None) -> dict[str, Any]:
                 warnings.append(f"Skrip ke-{i + 1} ({len(c)} pernyataan) satu sortie "
                                 "dan tidak bisa dipecah lagi.")
     if bounds is not None:
-        outside = sum(1 for w in wps if abs(w["x"]) > bounds + 1e-9 or abs(w["z"]) > bounds + 1e-9)
+        outside = sum(1 for w in wps if _outside(w, bounds))
         if outside:
-            warnings.append(f"{outside} titik berada di luar batas peta ±{_num(bounds)} m; "
+            warnings.append(f"{outside} titik berada di luar batas peta ({_bounds_text(bounds)}); "
                             "goto bisa ditolak simulator.")
     m = plan.metrics
     if m:
