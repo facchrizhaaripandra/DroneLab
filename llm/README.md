@@ -1,4 +1,40 @@
-# Dronelab 3D AI backend
+# Dronelab 3D AI backend (Peran C)
+
+Folder `llm/` berisi layanan AI Peran C untuk simulator DroneLab: menerjemahkan instruksi bahasa
+Indonesia menjadi skrip misi (`/command`) dan mendeteksi objek pada citra kamera (`/detect`).
+
+## Menjalankan dari dalam repo DroneLab (cabang LLM-V.2)
+
+Struktur: simulator dan gateway ada di folder induk (`..`), layanan AI di `llm/`. Data dunia
+dibaca otomatis dari `../backend/worlds` dan kotak tabrakan dari `../public/scenes`.
+
+1. Pasang Ollama, lalu `ollama pull qwen2.5:3b`.
+2. Dobel-klik `llm\siapkan.bat` sekali (venv AI, venv gateway, `npm ci`). Butuh Python 3.11 dan Node.js.
+3. Dobel-klik `llm\jalankan_semua.bat`: AI (8002), gateway (8000), dan simulator (5173) terbuka,
+   browser membuka `http://localhost:5173/`.
+4. Setelah mengubah kode AI, cukup `llm\restart_ai.bat`.
+
+Bobot YOLO (`yolov8n.pt`) tidak disimpan di repo; Ultralytics mengunduhnya otomatis saat pertama dijalankan.
+
+## Perubahan di LLM-V.2
+
+- Orbit beberapa putaran: "kelilingi gedung 2 kali", "dua putaran", "3x" (maks. 10) memakai `repeat(n) { }`
+  sehingga skrip tetap di bawah 60 perintah.
+- Sebutan jenis objek seperti "gedung" atau "menara" diterjemahkan ke ID scene (`STRUKTUR`) bila hanya
+  satu objek yang cocok; bila beberapa cocok, AI meminta klarifikasi. "Gedung mana?" untuk satu-satunya
+  gedung tidak ditanyakan lagi. Frasa "2 kali" tidak lagi dibaca sebagai "gedung 2".
+- Misi penyiraman/pemupukan (M3): instruksi semprot, siram, dan pupuk dikenali dan divalidasi (zona
+  larangan semprot, lahan yang tidak ada, batas ketinggian). Rute diminta ke perencana jalur Peran B lewat
+  gateway `POST /api/v1/plan`; bila perencana belum tersedia, dipakai rute sapu bawaan (nosel mati di atas
+  gubuk, naik dulu melewati penghalang). Bentuk `goal` untuk `/plan` masih perlu disepakati dengan Peran B.
+- Pemeriksaan tabrakan memakai collider scene setinggi minimal 0,3 m, sama dengan simulator (atap tipis
+  seperti gubuk ikut dihitung).
+- `evaluasi_dronelab.py` + `dataset/instruksi_uji_pendahuluan.json`: uji pendahuluan 48 instruksi × 3
+  lewat gateway. Hasil di `hasil_evaluasi/20261204-*-dronelab/` (sebelum dan sesudah dukungan semprot).
+
+---
+
+## Catatan umum (berlaku juga di luar repo)
 
 Backend Python untuk navigasi berbasis instruksi bahasa alami (Ollama) dan
 deteksi gambar (YOLO). Frontend uji ada di `index.html`.
@@ -25,8 +61,8 @@ LLM tidak menghitung koordinat. Koordinat dibuat oleh `planner.py`.
 | `planner.py` | Model scene dan perencana rute tahap 1 (garis lurus, tanpa A*) |
 | `index.html` | Simulator uji Three.js |
 | `dronelab_adapter.py` | Layanan AI "Peran C" untuk simulator teman (`/health`, `/command`, `/detect`) |
-| `dronelab/` | Salinan repo simulator teman (github.com/facchrizhaaripandra/DroneLab) |
-| `siapkan_dronelab.bat`, `jalankan_dronelab.bat`, `perbarui_dronelab.bat` | Pasang, jalankan, dan perbarui simulator teman |
+| `siapkan.bat`, `jalankan_semua.bat`, `restart_ai.bat`, `jalankan_ai.bat` | Pasang dan jalankan AI, gateway, dan simulator dari dalam repo; jalankan ulang AI saja |
+| `evaluasi_dronelab.py`, `jalankan_evaluasi_dronelab.bat` | Uji pendahuluan tiga studi kasus lewat gateway |
 | `evaluasi.py` | Evaluasi akhir 48 instruksi berlabel (metrik Bab 3.6), hasil di `hasil_evaluasi/` |
 | `dataset/` | `instruksi_pengembangan.json`, `instruksi_uji_v2.json`, `scenes/` (4 studi kasus), panduan dataset v2 |
 | `eval_navigator.py` | Uji 10 instruksi contoh langsung ke Ollama, hasil di `eval_result.json` |
@@ -122,7 +158,7 @@ penyambungan A* belum tersedia di versi ini.
 
 ## Simulator teman (DroneLab3D)
 
-Repo teman (github.com/facchrizhaaripandra/DroneLab) ada di folder `dronelab/`.
+Repo simulator (github.com/facchrizhaaripandra/DroneLab) ada di folder `dronelab/` (salinan lokal) atau di folder induk `..` (di dalam repo).
 Simulatornya tidak memanggil AI langsung:
 
 ```text
@@ -137,7 +173,7 @@ Server ini menjadi layanan AI "Peran C" yang dipanggil gateway lewat `DETECTOR_U
 | `POST /command` | `{"text", "context": {"pose", "battery", "mission_id"}}` → `{"script", "source": "llm", "warnings"}` |
 | `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections", "model"}` (YOLO) |
 
-Cara menjalankan (dobel-klik dari File Explorer):
+Cara menjalankan dengan salinan lokal di folder `dronelab/` (di dalam repo pakai `siapkan.bat` dan `jalankan_semua.bat`, lihat bagian atas):
 
 1. `siapkan_dronelab.bat` sekali saja. Memasang Python 3.11 dan Node.js lewat winget bila belum ada,
    membuat venv gateway di `dronelab\backend\.venv`, dan `npm install`.
@@ -163,8 +199,8 @@ Cara kerja `/command`:
 - Bahasa skrip simulator tidak punya komentar. Penolakan dan klarifikasi dikirim sebagai `script` kosong
   plus `warnings`, sehingga muncul di log editor tanpa ada perintah yang dijalankan.
 - Aturan khusus: M4 "antar paket" dibuat aturan (depo → klinik → pulang, memutari zona terlarang).
-- M3 (penyiraman/semprot) tidak ditangani AI: perintah semprot ditolak AI dan diserahkan ke
-  perilaku bawaan simulator teman (parser lokal atau kendali manual).
+- M3 (penyiraman/semprot): instruksi semprot dikenali AI; rute dari perencana Peran B (`/plan`) atau rute
+  sapu bawaan bila perencana belum tersedia (lihat "Perubahan di LLM-V.2").
 - Server AI saja bisa dijalankan ulang dengan `jalankan_ai.bat` (gateway dan simulator tetap terbuka).
 
 Batasan:

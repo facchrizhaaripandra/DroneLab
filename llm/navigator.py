@@ -192,6 +192,8 @@ _ORBIT_WORDS = re.compile(r"\b(putar\w*|memutari|muter\w*|keliling\w*|mengelilin
 _SWEEP_WORDS = re.compile(r"\b(sapu|menyapu|sweep|pindai|memindai|scan)\b|dari atas", re.IGNORECASE)
 _PHOTO_WORDS = re.compile(r"\b(foto\w*|memotret|potret\w*|jepret\w*|capture|dokumentasi\w*|gambar)\b", re.IGNORECASE)
 _LAND_WORD = re.compile(r"\b(mendarat\w*|landing|turun)\b", re.IGNORECASE)
+# "2 kali", "dua putaran": jumlah putaran orbit, bukan nomor objek ("gedung 2").
+LAP_PHRASE = re.compile(r"\b(\d+|satu|dua|tiga|empat|lima)\s*(?:x|kali|putaran|lap)\b", re.IGNORECASE)
 _ALL_WORDS = re.compile(r"\b(semua|seluruh|setiap|kedua|masing-masing)\b", re.IGNORECASE)
 
 
@@ -222,6 +224,7 @@ def normalize_intent(intent: MissionIntent, command: str, scene: Scene) -> tuple
     notes: list[str] = []
     data = intent.model_copy(deep=True)
     known = {o.id for o in scene.objects}
+    command = LAP_PHRASE.sub(" ", command)
 
     # a0. Target yang tidak ada di scene DAN tidak disebut pengguna = karangan LLM (mis. "DAFTAR OBJEK",
     #     "needs_clarification") -> dibuang. Target asing yang memang disebut pengguna dipertahankan
@@ -236,6 +239,31 @@ def normalize_intent(intent: MissionIntent, command: str, scene: Scene) -> tuple
     for st in data.steps:
         if st.target_id is not None and not _keep(st.target_id):
             st.target_id = None
+
+    # a0b. Target berupa kata jenis atau alias (mis. "gedung") padahal objeknya ada dengan ID lain.
+    #      Cocok tepat satu objek -> diganti ID itu. Cocok beberapa -> dibuang agar langkah a2 meminta klarifikasi.
+    def _candidates(t: str) -> list[str]:
+        tl = t.lower().replace("_", " ").strip()
+        return [o.id for o in scene.objects
+                if tl in {o.id.lower().replace("_", " "), (o.label or "").lower(), *(a.lower() for a in o.aliases)}
+                or tl in TYPE_SYNONYMS.get(o.type, [o.type])]
+    resolved, kept = {}, []
+    for t in data.target_ids:
+        cand = [] if t in known else _candidates(t)
+        if len(cand) == 1:
+            resolved[t] = cand[0]
+            kept.append(cand[0])
+        elif len(cand) > 1:
+            resolved[t] = None
+        else:
+            kept.append(t)
+    if resolved:
+        data.target_ids = list(dict.fromkeys(kept))
+        for st in data.steps:
+            if st.target_id in resolved:
+                st.target_id = resolved[st.target_id]
+        notes.append("Sebutan target diganti ID scene: "
+                     + ", ".join(f"{k} -> {v or 'ambigu'}" for k, v in resolved.items()) + ".")
 
     # a1. Sebutan yang berbentuk ID (mis. "P09") padahal ID itu tidak ada di scene -> target asing,
     #     agar validator menolaknya alih-alih LLM bertanya "pohon mana?".
@@ -264,6 +292,13 @@ def normalize_intent(intent: MissionIntent, command: str, scene: Scene) -> tuple
         if not any(t in known for t in data.target_ids):
             data.target_ids = in_scene_order(specific)
         notes.append(f"Klarifikasi dibatalkan: objek disebut spesifik ({', '.join(in_scene_order(specific))}).")
+    elif data.needs_clarification and not specific and len(generic) == 1:
+        # LLM bertanya "gedung mana?" padahal hanya ada satu objek berjenis itu -> batalkan.
+        data.needs_clarification = False
+        data.clarification_question = None
+        if not any(t in known for t in data.target_ids):
+            data.target_ids = in_scene_order(generic)
+        notes.append(f"Klarifikasi dibatalkan: hanya satu objek yang cocok ({', '.join(generic)}).")
     elif data.needs_clarification and not any(t in known for t in data.target_ids) and not mentioned:
         # LLM bertanya, padahal instruksi tidak menyebut objek mana pun yang ada di scene -> tolak.
         data.needs_clarification = False
