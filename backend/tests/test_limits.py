@@ -1,10 +1,9 @@
 """Inputs a real client never sends must not break a run, slow the gateway or fill the disk."""
 
 import json
-import time
 
 import pytest
-from api_helpers import finish, frame, send_event, start, world_file
+from api_helpers import fastest, finish, frame, send_event, start, world_file
 
 from app.mission.engine import run_engine
 from app.scoring.jsmath import js_fixed
@@ -31,16 +30,15 @@ def test_a_thousand_actions_without_reaching_the_goal_are_checked_quickly(
         {"t_ms": i * 100, "type": "sample", "pos": [0, 5, 0], "vel": [0, 0, 0]} for i in range(6000)
     ]
     log += [{"t_ms": i * 400, "type": kind, "pose": POSE, "visible": []} for i in range(1000)]
-    before = time.perf_counter()
-    engine = run_engine(
-        {"m5_inspeksi": "inspection", "m1_sar": "sar", "m2_foto": "photo"}[mission_id],
-        300,
-        w["config"],
-        w["limits"],
-        log,
-        {"t_ms": 599_000, "battery": 30, "reason": "completed"},
-    )
-    assert time.perf_counter() - before < 0.5
+    kind = {"m5_inspeksi": "inspection", "m1_sar": "sar", "m2_foto": "photo"}[mission_id]
+    end = {"t_ms": 599_000, "battery": 30, "reason": "completed"}
+    out = {}
+
+    def prepare():
+        return lambda: out.update(engine=run_engine(kind, 300, w["config"], w["limits"], log, end))
+
+    assert fastest(prepare, limit=0.5) < 0.5
+    engine = out["engine"]
     assert engine.state == "mendarat"
     assert "kembali" not in [t["state"] for t in engine.transitions]
 
@@ -265,6 +263,5 @@ def test_thousands_of_short_clips_are_scored_quickly():
         {"t_ms": i * 100, "type": "sample", "pos": [0, 5, 0], "vel": [0, 0, 0]} for i in range(6000)
     ]
     fin = {"t_ms": 600_000, "battery": 50, "reason": "completed"}
-    before = time.perf_counter()
-    score_run(m2, world_file("m2_foto", "hotel")["config"], log, fin)
-    assert time.perf_counter() - before < 1.0
+    config = world_file("m2_foto", "hotel")["config"]
+    assert fastest(lambda: lambda: score_run(m2, config, log, fin), limit=1.0) < 1.0

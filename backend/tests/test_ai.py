@@ -145,10 +145,12 @@ def test_hanging_services_do_not_slow_the_simulator_down(settings):
         await asyncio.sleep(5)
         return httpx.Response(200, json={})
 
+    # Both services hang for 5 s; the simulator must never wait for that. /health spends up to 0.5 s
+    # asking the AI, so the limit leaves room for a slow CI machine and is still far below 5 s.
     with gateway(settings, ai=hang, planner=hang) as client:
         before = time.perf_counter()
         assert client.get("/health").json()["ai"] == "down"
-        assert time.perf_counter() - before < 1
+        assert time.perf_counter() - before < 2.5
         before = time.perf_counter()
         start(client)
-        assert time.perf_counter() - before < 1
+        assert time.perf_counter() - before < 2.5

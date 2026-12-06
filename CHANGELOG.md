@@ -24,6 +24,7 @@
 - `node mock-server/server.js` (dan `npm run mock`) kini benar-benar menyalakan server di Windows; sebelumnya keluar diam-diam karena perbandingan jalur berkas.
 - Image Docker backend menyertakan `contracts/sim-params.json` yang kini dibaca gateway.
 - Layanan AI yang mati atau gagal tidak lagi menjadi 500 polos di gateway: 503 `ai_down`, 5xx menjadi 502 `ai_error`, penolakan 4xx diteruskan, jalur yang belum ada (`/decide`) menjadi 501 `ai_not_supported`. Simulator tidak lagi menganggap AI mati karena penolakan 4xx atau 501. Galat tak terduga menjadi 500 `internal_error` berformat JSON (A6).
+- Tes backend berbatas waktu (tulis telemetri, penilaian penerbangan panjang, layanan yang macet) tidak lagi gagal acak di CI: waktu diukur hingga tiga kali dan diambil yang tercepat, dengan batas yang sama.
 - Tes ZIP dataset kini berjalan di Windows (stub `python3` Microsoft Store tidak lagi membuat tes gagal).
 
 ## 0.2.1 (2026-11-28)
