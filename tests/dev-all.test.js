@@ -24,6 +24,23 @@ test('dev-all: every service on its own port, gateway pointed at planner and AI'
   assert.ok(list[3].args.includes('--strictPort'));
 });
 
+test('dev-all: each service runs its own program from its own folder on its own port', () => {
+  const by = Object.fromEntries(services(ROOT, () => true).map((s) => [s.name, s]));
+  const cmd = (name) => by[name].args.join(' ');
+  const folder = (name) => path.relative(ROOT, by[name].cwd);
+  assert.equal(folder('gateway'), 'backend');
+  assert.match(cmd('gateway'), /^-m uvicorn app\.main:app .*--port 8000$/);
+  assert.equal(folder('planner'), 'planning');
+  assert.match(cmd('planner'), /^-m dronelab_planner\.integration\.server .*--port 8001$/);
+  assert.equal(folder('ai'), 'llm');
+  assert.match(cmd('ai'), /^-m uvicorn main:app .*--port 8002$/);
+  assert.equal(folder('vite'), '');
+  assert.match(cmd('vite'), /vite\.js --port 5173 --strictPort$/);
+  // no two services on one port
+  const ports = Object.values(by).map((s) => s.args[s.args.indexOf('--port') + 1]);
+  assert.equal(new Set(ports).size, ports.length, ports.join(' '));
+});
+
 test('dev-all: a missing folder or environment is reported, not started', () => {
   const have = new Set([ROOT, path.join(ROOT, 'backend'), path.join(ROOT, 'llm'), venvPy('llm')]);
   const list = services(ROOT, (p) => have.has(p));
