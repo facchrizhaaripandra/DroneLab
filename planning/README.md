@@ -118,6 +118,7 @@ pip install --index-url https://download.pytorch.org/whl/cpu torch
 pip install -r requirements-rl.txt                 # hanya untuk melatih
 python experiments/rl_train.py --task coverage --steps 200000 --seed 0   # jangan saat layanan berjalan
 python experiments/replay_worlds.py --planner rl   # skor resmi simulator dengan planner RL
+python experiments/rl_compare.py                   # R9: tabel RL vs klasik (skor resmi, 3 ulangan)
 ```
 Keputusan, rancangan, paritas, pelatihan, dan tabel RL vs klasik dari skor resmi: `docs/rl.md`.
 RL tidak mengalahkan klasik (M3 sedikit lebih buruk, M4 identik), jadi default tetap klasik.

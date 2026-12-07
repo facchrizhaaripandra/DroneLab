@@ -7,7 +7,7 @@
       "est_time_s": 281.01,
       "est_energy": 33.11,
       "coverage_pct": 97.44,
-      "compute_ms": 1890.9
+      "compute_ms": 2649.3
     },
     "meta": {
       "planner": "rl",
@@ -61,7 +61,7 @@
               "name": "Ketinggian dan kecepatan",
               "points": 10,
               "max": 10,
-              "note": "100% waktu semprot dalam 3-8 m dan â‰¤ 4 m/s"
+              "note": "100% waktu semprot dalam 3-8 m dan ≤ 4 m/s"
             },
             {
               "name": "Manajemen tangki",
@@ -113,7 +113,7 @@
               "name": "Ketinggian dan kecepatan",
               "points": 10,
               "max": 10,
-              "note": "100% waktu semprot dalam 3-8 m dan â‰¤ 4 m/s"
+              "note": "100% waktu semprot dalam 3-8 m dan ≤ 4 m/s"
             },
             {
               "name": "Manajemen tangki",
@@ -153,7 +153,7 @@
       "est_time_s": 110.53,
       "est_energy": 12.83,
       "coverage_pct": 100.0,
-      "compute_ms": 756.8
+      "compute_ms": 1170.8
     },
     "meta": {
       "planner": "rl",
@@ -204,7 +204,7 @@
               "name": "Ketinggian dan kecepatan",
               "points": 10,
               "max": 10,
-              "note": "100% waktu semprot dalam 3-8 m dan â‰¤ 4 m/s"
+              "note": "100% waktu semprot dalam 3-8 m dan ≤ 4 m/s"
             },
             {
               "name": "Manajemen tangki",
@@ -244,7 +244,7 @@
       "est_time_s": 94.05,
       "est_energy": 12.57,
       "coverage_pct": 0.0,
-      "compute_ms": 27.9
+      "compute_ms": 35.5
     },
     "meta": {
       "planner": "rl",
@@ -322,7 +322,7 @@
       "est_time_s": 82.11,
       "est_energy": 9.06,
       "coverage_pct": 0.0,
-      "compute_ms": 3.0
+      "compute_ms": 4.5
     },
     "meta": {
       "planner": "rl",

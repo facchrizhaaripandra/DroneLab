@@ -59,7 +59,8 @@ def run_world(scenario: str, variant: str, out_dir: Path, world_wind: bool = Fal
         extra = ["--wind", f"{wind['speed']},{wind.get('dir', 0)}"]
     proc = subprocess.run(["node", str(HERE / "replay_parts.mjs"), f"{scenario}__{variant}", *files,
                            *extra],
-                          capture_output=True, text=True, cwd=REPO, check=False)
+                          capture_output=True, text=True, encoding="utf-8", cwd=REPO,
+                          check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"replay {scenario}/{variant} gagal: {proc.stderr[-800:]}")
     return {"scenario": scenario, "variant": variant, "stats": reply["stats"],

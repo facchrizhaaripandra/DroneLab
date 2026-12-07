@@ -119,26 +119,40 @@ menurut model latih RL lebih baik di sawah dan lahan.
 
 ## R8–R9. Skor resmi simulator: RL vs klasik
 
-`python experiments/replay_worlds.py --planner rl` dan `--planner classical`: `/plan` → skrip DSL → `parse()` →
-`runHeadless` (kode simulator), tanpa angin. RL dijalankan 3 kali dan hasilnya identik, karena kebijakan dan
-replay headless sama-sama deterministik. Hasil lengkap: `experiments/results/replay/rl_replay.json` dan
-`classical_replay.json`.
+Satu perintah (sekitar 30 s):
 
-| Dunia | Klasik: skor | Klasik: ringkasan | RL: skor | RL: ringkasan |
-|---|---|---|---|---|
-| m3_agri/sawah | 73 silver, 65 bronze | cakupan 99%, terbuang 6% | 70 silver, 68 bronze | cakupan 98%, terbuang 6% |
-| m3_agri/lahan | 97 gold | cakupan 99%, terbuang 10% | 96 gold | cakupan 97%, terbuang 10% |
-| m4_delivery/kota | 100 gold | 0,0 m, baterai 90% | 100 gold | sama (rute identik) |
-| m4_delivery/acak | 100 gold | 0,0 m, baterai 91% | 100 gold | sama (rute identik) |
+```bash
+python experiments/rl_compare.py            # --repeats 3 (bawaan)
+```
+
+Perintah ini menjalankan dua planner × empat dunia × 3 ulangan: `/plan` → skrip DSL → `parse()` → terbang
+headless dengan kode simulator, tanpa angin. Tabel ditulis ke
+`experiments/results/rl/rl_vs_klasik.md`, dan semua ulangan mentah ke `rl_vs_klasik.json`. Ketiga ulangan
+identik, karena kebijakan dan replay headless sama-sama deterministik, jadi sebarannya 0. Kolom "Model B"
+adalah perkiraan planner, bukan skor resmi.
+
+| Dunia | Planner | Skor resmi (per bagian) | Cakupan | Terbuang | Waktu sim (s) | Baterai terpakai (%) | Pelanggaran zona | Misi selesai | Model B: panjang (m) / waktu (s) / energi |
+|---|---|---|---|---|---|---|---|---|---|
+| m3_agri/sawah | classical | 69.0 (73 silver, 65 bronze) | 99.0% | 5.6% | 310.5 | 38 | noSpray 0.0 L | ya | 1096 / 302 / 37.7 |
+| m3_agri/sawah | rl `rl_coverage-v1-s0` | 69.0 (70 silver, 68 bronze) | 97.9% | 5.7% | 290.2 | 33 | noSpray 0.0 L | ya | 963 / 281 / 33.1 |
+| m3_agri/lahan | classical | 97.0 (97 gold) | 98.5% | 10.0% | 124.6 | 15 | noSpray 0.0 L | ya | 403 / 123 / 13.8 |
+| m3_agri/lahan | rl `rl_coverage-v1-s0` | 96.0 (96 gold) | 97.1% | 9.9% | 112.8 | 13 | noSpray 0.0 L | ya | 374 / 111 / 12.8 |
+| m4_delivery/kota | classical | 100.0 (100 gold) | – | – | 54.5 | 10 | noFly 0.0 s | ya | 418 / 94 / 12.6 |
+| m4_delivery/kota | rl `rl_delivery-v1-s0` | 100.0 (100 gold) | – | – | 54.5 | 10 | noFly 0.0 s | ya | 418 / 94 / 12.6 |
+| m4_delivery/acak | classical | 100.0 (100 gold) | – | – | 53.6 | 9 | noFly 0.0 s | ya | 299 / 82 / 9.1 |
+| m4_delivery/acak | rl `rl_delivery-v1-s0` | 100.0 (100 gold) | – | – | 53.6 | 9 | noFly 0.0 s | ya | 299 / 82 / 9.1 |
 
 Keempat dunia jalan dengan RL: `parse()` lolos, misi selesai, noSpray 0,0 L, 0 tabrakan, 0 s di noFly.
 
-**Kesimpulan jujur: RL tidak mengalahkan klasik.** Hasil M4 identik karena dunia simulator hanya punya satu
-paket. Hasil M3 sedikit lebih buruk menurut skor resmi: cakupan sawah 99% → 98% dan lahan 99% → 97%, skor
-lahan 97 → 96, sedangkan jumlah skor dua bagian sawah sama (138). Model latih justru menilai urutan RL lebih
-baik (cakupan 97% / 100%). Inilah risiko yang dicatat di R3: kebijakan memanfaatkan selisih model dosis
-dengan simulator (sampai ±4 poin). Planner klasik tetap default. RL hanya dipakai bila diminta dengan
-`params.planner = "rl"`.
+**Kesimpulan jujur: RL tidak mengalahkan klasik dalam skor.**
+- **M4:** hasil identik, karena dunia simulator hanya punya satu paket.
+- **sawah:** skor rata-rata sama (69,0). Cakupan RL 1,0 poin lebih rendah (99,0% → 97,9%), tetapi RL lebih
+  cepat 20 s dan memakai baterai 5 poin lebih sedikit.
+- **lahan:** skor RL turun 1 (97 → 96). Cakupan turun 1,5 poin (98,5% → 97,1%), dan RL lebih cepat 12 s.
+
+Model latih justru menilai urutan RL lebih baik (cakupan 97% / 100%). Inilah risiko yang dicatat di R3:
+kebijakan memanfaatkan selisih model dosis dengan simulator (sampai ±4 poin). Planner klasik tetap default.
+RL hanya dipakai bila diminta dengan `params.planner = "rl"`.
 
 Perbaikan yang mungkin (belum dikerjakan): mempersempit selisih model dosis pada urutan non-boustrophedon,
 menambah dunia M4 banyak paket di simulator (permintaan ke A), dan menambah langkah latih delivery.

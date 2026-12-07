@@ -1,0 +1,593 @@
+{
+  "repeats": 3,
+  "runs": {
+    "m3_agri/sawah": {
+      "classical": [
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            73,
+            65
+          ],
+          "grades": [
+            "silver",
+            "bronze"
+          ],
+          "score": 69,
+          "battery_used": 38,
+          "collisions": 0,
+          "model_length_m": 1096.33,
+          "model_time_s": 302.48,
+          "model_energy": 37.69,
+          "coverage": 0.9897435897435898,
+          "waste": 0.05622294372294374,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 310.53,
+          "completed": true,
+          "model_coverage": 0.9692000000000001
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            73,
+            65
+          ],
+          "grades": [
+            "silver",
+            "bronze"
+          ],
+          "score": 69,
+          "battery_used": 38,
+          "collisions": 0,
+          "model_length_m": 1096.33,
+          "model_time_s": 302.48,
+          "model_energy": 37.69,
+          "coverage": 0.9897435897435898,
+          "waste": 0.05622294372294374,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 310.53,
+          "completed": true,
+          "model_coverage": 0.9692000000000001
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            73,
+            65
+          ],
+          "grades": [
+            "silver",
+            "bronze"
+          ],
+          "score": 69,
+          "battery_used": 38,
+          "collisions": 0,
+          "model_length_m": 1096.33,
+          "model_time_s": 302.48,
+          "model_energy": 37.69,
+          "coverage": 0.9897435897435898,
+          "waste": 0.05622294372294374,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 310.53,
+          "completed": true,
+          "model_coverage": 0.9692000000000001
+        }
+      ],
+      "rl": [
+        {
+          "planner_used": "rl",
+          "model_version": "rl_coverage-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            70,
+            68
+          ],
+          "grades": [
+            "silver",
+            "bronze"
+          ],
+          "score": 69,
+          "battery_used": 33,
+          "collisions": 0,
+          "model_length_m": 962.72,
+          "model_time_s": 281.01,
+          "model_energy": 33.11,
+          "coverage": 0.9794871794871794,
+          "waste": 0.05674279489356451,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 290.18,
+          "completed": true,
+          "model_coverage": 0.9743999999999999
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_coverage-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            70,
+            68
+          ],
+          "grades": [
+            "silver",
+            "bronze"
+          ],
+          "score": 69,
+          "battery_used": 33,
+          "collisions": 0,
+          "model_length_m": 962.72,
+          "model_time_s": 281.01,
+          "model_energy": 33.11,
+          "coverage": 0.9794871794871794,
+          "waste": 0.05674279489356451,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 290.18,
+          "completed": true,
+          "model_coverage": 0.9743999999999999
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_coverage-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            70,
+            68
+          ],
+          "grades": [
+            "silver",
+            "bronze"
+          ],
+          "score": 69,
+          "battery_used": 33,
+          "collisions": 0,
+          "model_length_m": 962.72,
+          "model_time_s": 281.01,
+          "model_energy": 33.11,
+          "coverage": 0.9794871794871794,
+          "waste": 0.05674279489356451,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 290.18,
+          "completed": true,
+          "model_coverage": 0.9743999999999999
+        }
+      ]
+    },
+    "m3_agri/lahan": {
+      "classical": [
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            97
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 97,
+          "battery_used": 15,
+          "collisions": 0,
+          "model_length_m": 403.19,
+          "model_time_s": 122.74,
+          "model_energy": 13.82,
+          "coverage": 0.9852941176470589,
+          "waste": 0.09984202211690366,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 124.57,
+          "completed": true,
+          "model_coverage": 1.0
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            97
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 97,
+          "battery_used": 15,
+          "collisions": 0,
+          "model_length_m": 403.19,
+          "model_time_s": 122.74,
+          "model_energy": 13.82,
+          "coverage": 0.9852941176470589,
+          "waste": 0.09984202211690366,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 124.57,
+          "completed": true,
+          "model_coverage": 1.0
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            97
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 97,
+          "battery_used": 15,
+          "collisions": 0,
+          "model_length_m": 403.19,
+          "model_time_s": 122.74,
+          "model_energy": 13.82,
+          "coverage": 0.9852941176470589,
+          "waste": 0.09984202211690366,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 124.57,
+          "completed": true,
+          "model_coverage": 1.0
+        }
+      ],
+      "rl": [
+        {
+          "planner_used": "rl",
+          "model_version": "rl_coverage-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            96
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 96,
+          "battery_used": 13,
+          "collisions": 0,
+          "model_length_m": 374.12,
+          "model_time_s": 110.53,
+          "model_energy": 12.83,
+          "coverage": 0.9705882352941176,
+          "waste": 0.09873015873015874,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 112.83,
+          "completed": true,
+          "model_coverage": 1.0
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_coverage-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            96
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 96,
+          "battery_used": 13,
+          "collisions": 0,
+          "model_length_m": 374.12,
+          "model_time_s": 110.53,
+          "model_energy": 12.83,
+          "coverage": 0.9705882352941176,
+          "waste": 0.09873015873015874,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 112.83,
+          "completed": true,
+          "model_coverage": 1.0
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_coverage-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            96
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 96,
+          "battery_used": 13,
+          "collisions": 0,
+          "model_length_m": 374.12,
+          "model_time_s": 110.53,
+          "model_energy": 12.83,
+          "coverage": 0.9705882352941176,
+          "waste": 0.09873015873015874,
+          "envelope": 1,
+          "nospray_l": 0,
+          "empties": 0,
+          "time_s": 112.83,
+          "completed": true,
+          "model_coverage": 1.0
+        }
+      ]
+    },
+    "m4_delivery/kota": {
+      "classical": [
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 10,
+          "collisions": 0,
+          "model_length_m": 417.51,
+          "model_time_s": 94.05,
+          "model_energy": 12.57,
+          "time_s": 54.48,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 10,
+          "collisions": 0,
+          "model_length_m": 417.51,
+          "model_time_s": 94.05,
+          "model_energy": 12.57,
+          "time_s": 54.48,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 10,
+          "collisions": 0,
+          "model_length_m": 417.51,
+          "model_time_s": 94.05,
+          "model_energy": 12.57,
+          "time_s": 54.48,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        }
+      ],
+      "rl": [
+        {
+          "planner_used": "rl",
+          "model_version": "rl_delivery-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 10,
+          "collisions": 0,
+          "model_length_m": 417.51,
+          "model_time_s": 94.05,
+          "model_energy": 12.57,
+          "time_s": 54.48,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_delivery-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 10,
+          "collisions": 0,
+          "model_length_m": 417.51,
+          "model_time_s": 94.05,
+          "model_energy": 12.57,
+          "time_s": 54.48,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_delivery-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 10,
+          "collisions": 0,
+          "model_length_m": 417.51,
+          "model_time_s": 94.05,
+          "model_energy": 12.57,
+          "time_s": 54.48,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        }
+      ]
+    },
+    "m4_delivery/acak": {
+      "classical": [
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 9,
+          "collisions": 0,
+          "model_length_m": 298.61,
+          "model_time_s": 82.11,
+          "model_energy": 9.06,
+          "time_s": 53.62,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 9,
+          "collisions": 0,
+          "model_length_m": 298.61,
+          "model_time_s": 82.11,
+          "model_energy": 9.06,
+          "time_s": 53.62,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "classical",
+          "model_version": null,
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 9,
+          "collisions": 0,
+          "model_length_m": 298.61,
+          "model_time_s": 82.11,
+          "model_energy": 9.06,
+          "time_s": 53.62,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        }
+      ],
+      "rl": [
+        {
+          "planner_used": "rl",
+          "model_version": "rl_delivery-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 9,
+          "collisions": 0,
+          "model_length_m": 298.61,
+          "model_time_s": 82.11,
+          "model_energy": 9.06,
+          "time_s": 53.62,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_delivery-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 9,
+          "collisions": 0,
+          "model_length_m": 298.61,
+          "model_time_s": 82.11,
+          "model_energy": 9.06,
+          "time_s": 53.62,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        },
+        {
+          "planner_used": "rl",
+          "model_version": "rl_delivery-v1-s0",
+          "parse_ok": true,
+          "scores": [
+            100
+          ],
+          "grades": [
+            "gold"
+          ],
+          "score": 100,
+          "battery_used": 9,
+          "collisions": 0,
+          "model_length_m": 298.61,
+          "model_time_s": 82.11,
+          "model_energy": 9.06,
+          "time_s": 53.62,
+          "completed": true,
+          "nofly_s": 0.0,
+          "drop_err_m": 0.0
+        }
+      ]
+    }
+  }
+}

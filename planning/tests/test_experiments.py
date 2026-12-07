@@ -54,3 +54,39 @@ def test_analysis_helpers():
     gain = analyze.paired_gain(rows, "lawnmower", "boustrophedon", "energy")
     assert gain["kecil"][0] == pytest.approx((50.0 + 40.0) / 2)
     assert analyze.wins(rows, "lawnmower", "boustrophedon", "energy")["kecil"] == "2/2"
+
+
+# ---- R9: rl_compare (tanpa Node; data replay tiruan) ----------------------------
+def _fake_run(planner: str, score: int, coverage: float | None) -> dict:
+    part = {"parse_ok": True, "ok": True, "errors": [], "score": score, "grade": "gold",
+            "battery_end": 85, "collisions": 0, "script_state": "running",
+            "mission_completed": True, "sim_seconds": 50.0,
+            "breakdown": [{"name": "Kepatuhan zona", "note": "0.0 s di zona terlarang"},
+                          {"name": "Ketepatan", "note": "jatuh 0.4 m dari pusat zona"}]}
+    combined = None if coverage is None else {
+        "coverage": coverage, "waste": 0.1, "envelope": 1.0, "nospray_l": 0.0, "empties": 0,
+        "sim_seconds": 120.0}
+    version = "rl_x-v1-s0" if planner == "rl" else None
+    return {"meta": {"planner": planner, "model_version": version},
+            "stats": {"length_m": 400.0, "est_time_s": 110.0, "est_energy": 12.0,
+                      "coverage_pct": 100.0},
+            "replay": {"parts": [part], "combined": combined}}
+
+
+def test_rl_compare_summarizes_official_scores():
+    import rl_compare
+
+    m3 = {p: rl_compare.aggregate([rl_compare.official(_fake_run(p, s, c))] * 3)
+          for p, s, c in (("classical", 97, 0.985), ("rl", 96, 0.971))}
+    m4 = {p: rl_compare.aggregate([rl_compare.official(_fake_run(p, 100, None))])
+          for p in ("classical", "rl")}
+    assert m3["rl"]["identical"] and m3["rl"]["all_completed"]
+    assert m4["rl"]["nofly_s"] == (0.0, 0.0)
+    summary = {"m3_agri/lahan": m3, "m4_delivery/kota": m4}
+    text = rl_compare.table(summary)
+    assert "98.5%" in text and "rl `rl_x-v1-s0`" in text and "noFly 0.0 s" in text
+    lines = rl_compare.verdict(summary)
+    assert "-1.0 (RL lebih buruk), cakupan -1.4 poin" in lines[0] and "(sama)" in lines[1]
+    # rl yang jatuh ke klasik ditandai, bukan dilaporkan sebagai RL
+    fb = rl_compare.aggregate([rl_compare.official(_fake_run("classical", 97, 0.985))])
+    assert "fallback classical" in rl_compare.table({"w": {"rl": fb}})
