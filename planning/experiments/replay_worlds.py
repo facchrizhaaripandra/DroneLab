@@ -3,7 +3,7 @@ terbangkan headless, dan cetak tabel skor resmi.
 
 Jalankan dari folder planning/ (butuh Node.js dan folder src/, backend/ di repo):
     python experiments/replay_worlds.py [--out experiments/results/replay] [--json hasil.json]
-                                        [--wind-from-world] [--send-wind]
+                                        [--wind-from-world] [--send-wind] [--planner rl]
 
 Permintaan meniru isi yang diteruskan gateway: `world` = config berkas dunia, `params.variant`, dan
 `params.limits` dari backend/app/plan_limits.py (near_alt 3, max_speed 8, spray_env 3-8 m / 4 m/s,
@@ -42,15 +42,16 @@ def gateway_request(scenario: str, variant: str) -> dict[str, Any]:
 
 
 def run_world(scenario: str, variant: str, out_dir: Path, world_wind: bool = False,
-              send_wind: bool = False) -> dict[str, Any]:
+              send_wind: bool = False, planner: str = "classical") -> dict[str, Any]:
     request = gateway_request(scenario, variant)
+    request["params"]["planner"] = planner
     wind = request["world"].get("wind")
     if send_wind and isinstance(wind, dict) and wind.get("speed"):
         request["params"]["wind"] = {"speed": wind["speed"], "dir": wind.get("dir", 0)}
     reply = plan_gateway(request)
     files = []
     for i, part in enumerate(reply["scripts"]):
-        f = out_dir / f"{scenario}__{variant}_{i + 1}.dsl"
+        f = out_dir / f"{scenario}__{variant}_{planner}_{i + 1}.dsl"
         f.write_text(part + "\n", encoding="utf-8")
         files.append(str(f))
     extra: list[str] = []
@@ -62,6 +63,7 @@ def run_world(scenario: str, variant: str, out_dir: Path, world_wind: bool = Fal
     if proc.returncode != 0:
         raise RuntimeError(f"replay {scenario}/{variant} gagal: {proc.stderr[-800:]}")
     return {"scenario": scenario, "variant": variant, "stats": reply["stats"],
+            "meta": reply["meta"],
             "warnings": reply["warnings"], "replay": json.loads(proc.stdout)}
 
 
@@ -70,8 +72,8 @@ def _pct(v: float) -> str:
 
 
 def table(results: list[dict[str, Any]]) -> str:
-    rows = ["| Dunia | Bagian (pernyataan) | parse() | Skor per bagian | Ringkasan resmi | "
-            "Perkiraan B |", "|---|---|---|---|---|---|"]
+    rows = ["| Dunia | Planner | Bagian (pernyataan) | parse() | Skor per bagian | "
+            "Ringkasan resmi | Perkiraan B |", "|---|---|---|---|---|---|---|"]
     for r in results:
         rp = r["replay"]
         parts = rp["parts"]
@@ -90,8 +92,10 @@ def table(results: list[dict[str, Any]]) -> str:
             notes = {b["name"]: b["note"] for b in p.get("breakdown", [])}
             summary = "; ".join(f"{k}: {v}" for k, v in notes.items())
             est = f"{r['stats']['est_time_s']:.0f} s"
-        rows.append(f"| {r['scenario']}/{r['variant']} | {len(parts)} ({stm}) | {parse_ok} | "
-                    f"{scores} | {summary} | {est} |")
+        planner = r["meta"]["planner"] + (f" ({r['meta']['model_version']})"
+                                          if r["meta"].get("model_version") else "")
+        rows.append(f"| {r['scenario']}/{r['variant']} | {planner} | {len(parts)} ({stm}) | "
+                    f"{parse_ok} | {scores} | {summary} | {est} |")
     return "\n".join(rows)
 
 
@@ -101,12 +105,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", default=None, help="simpan hasil lengkap ke berkas JSON ini")
     ap.add_argument("--wind-from-world", action="store_true",
                     help="terbang dengan angin tetap dari config dunia (uji kepekaan)")
+    ap.add_argument("--planner", choices=("classical", "rl"), default="classical",
+                    help="params.planner yang dikirim (rl jatuh ke klasik bila bobot tidak ada)")
     ap.add_argument("--send-wind", action="store_true",
                     help="kirim angin config dunia sebagai params.wind (kompensasi hanyutan)")
     args = ap.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    results = [run_world(s, v, out_dir, args.wind_from_world, args.send_wind) for s, v in WORLDS]
+    results = [run_world(s, v, out_dir, args.wind_from_world, args.send_wind, args.planner)
+               for s, v in WORLDS]
     print(table(results))
     if args.json:
         Path(args.json).write_text(json.dumps(results, indent=2, ensure_ascii=False),

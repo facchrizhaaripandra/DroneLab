@@ -246,7 +246,8 @@ def test_delivery_respects_time_budget():
 
 
 @needs_backend
-def test_rl_request_falls_back_to_classical_with_warning():
+def test_rl_request_falls_back_to_classical_with_warning(tmp_path, monkeypatch):
+    monkeypatch.setenv("DRONELAB_RL_MODELS", str(tmp_path))     # bobot RL "hilang"
     r = plan_gateway(gateway_body("m3_agri", "sawah", planner="rl"))
     assert r["meta"]["planner"] == "classical"
     assert any("RL" in w for w in r["warnings"])

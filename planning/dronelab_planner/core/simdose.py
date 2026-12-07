@@ -93,6 +93,7 @@ class DoseGrid:
         for r in no_spray:
             self.nospray |= (X >= r.min_x) & (X <= r.max_x) & (Z >= r.min_z) & (Z <= r.max_z)
         self.dose = np.zeros((self.nx, self.nz))
+        self.nospray_cells = np.zeros((self.nx, self.nz))   # semprot yang jatuh di sel noSpray
         area_cell = cell * cell
         self.lo, self.hi = dose_lo * area_cell, dose_hi * area_cell
         self.total = self.outside = self.nospray_dose = 0.0
@@ -123,6 +124,7 @@ class DoseGrid:
         ii, jj, vv = ii_[in_grid], jj_[in_grid], sh[in_grid]
         ns = self.nospray[ii, jj]
         self.nospray_dose += float(vv[ns].sum())
+        np.add.at(self.nospray_cells, (ii[ns], jj[ns]), vv[ns])
         np.add.at(self.dose, (ii[~ns], jj[~ns]), vv[~ns])
 
     def summary(self) -> dict[str, float]:
@@ -139,7 +141,7 @@ class DoseGrid:
             "over": int(((self.dose > self.hi + 1e-9) & target).sum()),
             "waste": 100.0 * min(1.0, wasted / self.total) if self.total > 0 else 100.0,
             "total": self.total,
-            "sprayed_nospray_cells": int(((self.dose > 0) & self.nospray).sum()),
+            "sprayed_nospray_cells": int((self.nospray_cells > 1e-12).sum()),
         }
 
 

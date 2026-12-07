@@ -189,6 +189,7 @@ class RoutingInstance:
             pos = q
             if collect:
                 cur.append(it)
+        self.last_state = (pos, batt, air)         # posisi (titik penting) & baterai sebelum pulang
         if air:                                    # pulang & mendarat
             dist += D[pos][0] + alt
             energy += E0[pos][0] + climb

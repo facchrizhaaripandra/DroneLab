@@ -52,7 +52,8 @@ def test_dose_grid_conserves_liters_and_skips_no_spray():
     assert grid.dose.sum() + grid.outside + grid.nospray_dose == pytest.approx(3.0)
     assert grid.nospray_dose > 0 and grid.outside > 0
     s = grid.summary()
-    assert s["sprayed_nospray_cells"] == 0                     # dosis zona tidak masuk grid
+    assert s["sprayed_nospray_cells"] > 0                      # sel zona yang kena dihitung
+    assert grid.dose[grid.nospray].sum() == 0                  # tetapi bukan dosis target
     assert 0 < s["sprayed"] < 100
 
 

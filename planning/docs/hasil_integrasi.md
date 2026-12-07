@@ -34,8 +34,13 @@ Kode simulator (`src/`) tidak diubah. `replay_parts.mjs` hanya mengimpornya.
 |---|---|---|---|---|---|
 | m3_agri/sawah | 2 (59, 33) | lolos | 73 silver, 65 bronze | cakupan **99%**, terbuang 6%, envelope 100%, noSpray 0,0 L, tangki kosong 0×, 0 tabrakan | cakupan 97% |
 | m3_agri/lahan | 1 (41) | lolos | 97 gold | cakupan **99%**, terbuang 10%, envelope 100%, noSpray 0,0 L, tangki kosong 0×, 0 tabrakan | cakupan 100% |
-| m4_delivery/kota | 1 (15) | lolos | **100 gold** | jatuh 0,0 m dari pusat zona; 0 tabrakan; baterai 90%; 0,0 s di zona terlarang | 52 s |
-| m4_delivery/acak | 1 (13) | lolos | **100 gold** | jatuh 0,0 m dari pusat zona; 0 tabrakan; baterai 91%; 0,0 s di zona terlarang | 37 s |
+| m4_delivery/kota | 1 (15) | lolos | **100 gold** | jatuh 0,0 m dari pusat zona; 0 tabrakan; baterai 90%; 0,0 s di zona terlarang | 94 s* |
+| m4_delivery/acak | 1 (13) | lolos | **100 gold** | jatuh 0,0 m dari pusat zona; 0 tabrakan; baterai 91%; 0,0 s di zona terlarang | 82 s* |
+
+\* `stats.est_time_s` dengan model waktu tahap 6 (`docs/asumsi.md` butir 45): waktu terbang sampai mendarat
+lagi di H. Misi M4 di simulator selesai saat `drop()` berhasil; waktu sampai drop menurut model 52 s
+(kota) dan 52 s (acak), simulator 54 s (`docs/rl.md` R3). Saat tahap 4 kolom ini 52 s dan 37 s (model
+lama tanpa batas naik/turun).
 
 ### Kriteria bagian 4
 

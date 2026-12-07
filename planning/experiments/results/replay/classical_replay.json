@@ -1,0 +1,397 @@
+[
+  {
+    "scenario": "m3_agri",
+    "variant": "sawah",
+    "stats": {
+      "length_m": 1096.33,
+      "est_time_s": 302.48,
+      "est_energy": 37.69,
+      "coverage_pct": 96.92,
+      "compute_ms": 1765.9
+    },
+    "meta": {
+      "planner": "classical",
+      "model_version": null,
+      "seed": 42,
+      "method": "boustrophedon",
+      "contract": "0.2.1"
+    },
+    "warnings": [
+      "10 segmen melewati rintangan; diganti lompatan naik-seberang-turun.",
+      "Skrip penuh 92 pernyataan, melebihi batas 60. Dibagi menjadi 2 skrip ([59, 33]) di 'scripts'; jalankan berurutan.",
+      "Cakupan 96.9% (< 100%).",
+      "Dosis benar 96.9% sel."
+    ],
+    "replay": {
+      "world": "m3_agri__sawah",
+      "wind": null,
+      "parts": [
+        {
+          "part": 1,
+          "parse_ok": true,
+          "statements": 59,
+          "parse_errors": [],
+          "ok": true,
+          "script_state": "done",
+          "mission_completed": false,
+          "sim_seconds": 169.13,
+          "battery_end": 80,
+          "score": 73,
+          "grade": "silver",
+          "breakdown": [
+            {
+              "name": "Cakupan",
+              "points": 22.8,
+              "max": 40,
+              "note": "57% sel lahan dosisnya tepat"
+            },
+            {
+              "name": "Pemborosan",
+              "points": 18.8,
+              "max": 20,
+              "note": "6% dosis terbuang (luar lahan, zona terlarang, berlebih)"
+            },
+            {
+              "name": "Efisiensi",
+              "points": 11.4,
+              "max": 20,
+              "note": "waktu dan baterai terhadap acuan"
+            },
+            {
+              "name": "Ketinggian dan kecepatan",
+              "points": 10,
+              "max": 10,
+              "note": "100% waktu semprot dalam 3-8 m dan â‰¤ 4 m/s"
+            },
+            {
+              "name": "Manajemen tangki",
+              "points": 10,
+              "max": 10,
+              "note": "0 kali tangki kosong, 2 kali isi ulang di H"
+            }
+          ],
+          "errors": [],
+          "collisions": 0,
+          "events": [
+            "takeoff",
+            "spray",
+            "refill"
+          ]
+        },
+        {
+          "part": 2,
+          "parse_ok": true,
+          "statements": 33,
+          "parse_errors": [],
+          "ok": true,
+          "script_state": "done",
+          "mission_completed": false,
+          "sim_seconds": 139.4,
+          "battery_end": 82,
+          "score": 65,
+          "grade": "bronze",
+          "breakdown": [
+            {
+              "name": "Cakupan",
+              "points": 17.2,
+              "max": 40,
+              "note": "43% sel lahan dosisnya tepat"
+            },
+            {
+              "name": "Pemborosan",
+              "points": 18.9,
+              "max": 20,
+              "note": "5% dosis terbuang (luar lahan, zona terlarang, berlebih)"
+            },
+            {
+              "name": "Efisiensi",
+              "points": 8.6,
+              "max": 20,
+              "note": "waktu dan baterai terhadap acuan"
+            },
+            {
+              "name": "Ketinggian dan kecepatan",
+              "points": 10,
+              "max": 10,
+              "note": "100% waktu semprot dalam 3-8 m dan â‰¤ 4 m/s"
+            },
+            {
+              "name": "Manajemen tangki",
+              "points": 10,
+              "max": 10,
+              "note": "0 kali tangki kosong, 2 kali isi ulang di H"
+            }
+          ],
+          "errors": [],
+          "collisions": 0,
+          "events": [
+            "takeoff",
+            "spray",
+            "refill"
+          ]
+        }
+      ],
+      "combined": {
+        "coverage": 0.9897435897435898,
+        "waste": 0.05622294372294374,
+        "envelope": 1,
+        "total_l": 616,
+        "outside_l": 34.63333333333334,
+        "nospray_l": 0,
+        "excess_l": 0,
+        "empties": 0,
+        "refills": 4,
+        "sim_seconds": 310.53
+      }
+    }
+  },
+  {
+    "scenario": "m3_agri",
+    "variant": "lahan",
+    "stats": {
+      "length_m": 403.19,
+      "est_time_s": 122.74,
+      "est_energy": 13.82,
+      "coverage_pct": 100.0,
+      "compute_ms": 737.8
+    },
+    "meta": {
+      "planner": "classical",
+      "model_version": null,
+      "seed": 42,
+      "method": "boustrophedon",
+      "contract": "0.2.1"
+    },
+    "warnings": [
+      "3 segmen melewati rintangan; diganti lompatan naik-seberang-turun."
+    ],
+    "replay": {
+      "world": "m3_agri__lahan",
+      "wind": null,
+      "parts": [
+        {
+          "part": 1,
+          "parse_ok": true,
+          "statements": 41,
+          "parse_errors": [],
+          "ok": true,
+          "script_state": "running",
+          "mission_completed": true,
+          "sim_seconds": 123.57,
+          "battery_end": 85,
+          "score": 97,
+          "grade": "gold",
+          "breakdown": [
+            {
+              "name": "Cakupan",
+              "points": 39.4,
+              "max": 40,
+              "note": "99% sel lahan dosisnya tepat"
+            },
+            {
+              "name": "Pemborosan",
+              "points": 18,
+              "max": 20,
+              "note": "10% dosis terbuang (luar lahan, zona terlarang, berlebih)"
+            },
+            {
+              "name": "Efisiensi",
+              "points": 19.7,
+              "max": 20,
+              "note": "waktu dan baterai terhadap acuan"
+            },
+            {
+              "name": "Ketinggian dan kecepatan",
+              "points": 10,
+              "max": 10,
+              "note": "100% waktu semprot dalam 3-8 m dan â‰¤ 4 m/s"
+            },
+            {
+              "name": "Manajemen tangki",
+              "points": 10,
+              "max": 10,
+              "note": "0 kali tangki kosong, 2 kali isi ulang di H"
+            }
+          ],
+          "errors": [],
+          "collisions": 0,
+          "events": [
+            "takeoff",
+            "spray",
+            "refill"
+          ]
+        }
+      ],
+      "combined": {
+        "coverage": 0.9852941176470589,
+        "waste": 0.09984202211690366,
+        "envelope": 1,
+        "total_l": 211,
+        "outside_l": 21.06666666666667,
+        "nospray_l": 0,
+        "excess_l": 0,
+        "empties": 0,
+        "refills": 2,
+        "sim_seconds": 124.57
+      }
+    }
+  },
+  {
+    "scenario": "m4_delivery",
+    "variant": "kota",
+    "stats": {
+      "length_m": 417.51,
+      "est_time_s": 94.05,
+      "est_energy": 12.57,
+      "coverage_pct": 0.0,
+      "compute_ms": 25.5
+    },
+    "meta": {
+      "planner": "classical",
+      "model_version": null,
+      "seed": 42,
+      "method": "proposed",
+      "contract": "0.2.1"
+    },
+    "warnings": [],
+    "replay": {
+      "world": "m4_delivery__kota",
+      "wind": null,
+      "parts": [
+        {
+          "part": 1,
+          "parse_ok": true,
+          "statements": 15,
+          "parse_errors": [],
+          "ok": true,
+          "script_state": "running",
+          "mission_completed": true,
+          "sim_seconds": 54.48,
+          "battery_end": 90,
+          "score": 100,
+          "grade": "gold",
+          "breakdown": [
+            {
+              "name": "Ketepatan",
+              "points": 30,
+              "max": 30,
+              "note": "jatuh 0.0 m dari pusat zona"
+            },
+            {
+              "name": "Kondisi barang",
+              "points": 20,
+              "max": 20,
+              "note": "0 tabrakan"
+            },
+            {
+              "name": "Waktu",
+              "points": 20,
+              "max": 20,
+              "note": "acuan 180 s"
+            },
+            {
+              "name": "Baterai tersisa",
+              "points": 15,
+              "max": 15,
+              "note": "90% tersisa"
+            },
+            {
+              "name": "Kepatuhan zona",
+              "points": 15,
+              "max": 15,
+              "note": "0.0 s di zona terlarang"
+            }
+          ],
+          "errors": [],
+          "collisions": 0,
+          "events": [
+            "takeoff",
+            "pickup",
+            "drop"
+          ]
+        }
+      ],
+      "combined": null
+    }
+  },
+  {
+    "scenario": "m4_delivery",
+    "variant": "acak",
+    "stats": {
+      "length_m": 298.61,
+      "est_time_s": 82.11,
+      "est_energy": 9.06,
+      "coverage_pct": 0.0,
+      "compute_ms": 5.5
+    },
+    "meta": {
+      "planner": "classical",
+      "model_version": null,
+      "seed": 42,
+      "method": "proposed",
+      "contract": "0.2.1"
+    },
+    "warnings": [
+      "1 segmen melewati rintangan; diganti lompatan naik-seberang-turun."
+    ],
+    "replay": {
+      "world": "m4_delivery__acak",
+      "wind": null,
+      "parts": [
+        {
+          "part": 1,
+          "parse_ok": true,
+          "statements": 13,
+          "parse_errors": [],
+          "ok": true,
+          "script_state": "running",
+          "mission_completed": true,
+          "sim_seconds": 53.62,
+          "battery_end": 91,
+          "score": 100,
+          "grade": "gold",
+          "breakdown": [
+            {
+              "name": "Ketepatan",
+              "points": 30,
+              "max": 30,
+              "note": "jatuh 0.0 m dari pusat zona"
+            },
+            {
+              "name": "Kondisi barang",
+              "points": 20,
+              "max": 20,
+              "note": "0 tabrakan"
+            },
+            {
+              "name": "Waktu",
+              "points": 20,
+              "max": 20,
+              "note": "acuan 180 s"
+            },
+            {
+              "name": "Baterai tersisa",
+              "points": 15,
+              "max": 15,
+              "note": "91% tersisa"
+            },
+            {
+              "name": "Kepatuhan zona",
+              "points": 15,
+              "max": 15,
+              "note": "0.0 s di zona terlarang"
+            }
+          ],
+          "errors": [],
+          "collisions": 0,
+          "events": [
+            "takeoff",
+            "pickup",
+            "drop"
+          ]
+        }
+      ],
+      "combined": null
+    }
+  }
+]

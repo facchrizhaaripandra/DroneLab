@@ -36,6 +36,47 @@ from .planner import Plan, Problem, Waypoint
 from .simdose import simulate_dose
 
 EPS = 1e-9
+# kecepatan tegak simulator (src/config.js): naik/turun saat goto, takeoff(), land()
+MAX_CLIMB = 3.0
+TAKEOFF_SPEED = 2.5
+LAND_SPEED = 1.5
+# biaya tiap goto di simulator (percepatan, berhenti di titik, memutar badan menghadap target),
+# dipas dari replay headless (experiments/rl_parity.py, docs/rl.md): galat waktu <= 5%
+GOTO_OVERHEAD_S = 0.35       # detik per waypoint yang berpindah tempat
+TURN_S_PER_180 = 2.5         # detik per 180 derajat perubahan arah mendatar
+
+
+class _Clock:
+    """Penjumlah waktu terbang: gerak (`travel_time`) + biaya goto + biaya belok."""
+
+    def __init__(self) -> None:
+        self.heading: float | None = None
+
+    def step(self, a: tuple[float, float, float], b: tuple[float, float, float], action: Any,
+             speed: float) -> float:
+        if math.dist(a, b) <= EPS:
+            return 0.0
+        t = travel_time(a, b, action, speed) + GOTO_OVERHEAD_S
+        if math.hypot(b[0] - a[0], b[2] - a[2]) > EPS:
+            h = math.atan2(b[2] - a[2], b[0] - a[0])
+            if self.heading is not None:
+                turn = abs((h - self.heading + math.pi) % (2 * math.pi) - math.pi)
+                t += TURN_S_PER_180 * turn / math.pi
+            self.heading = h
+        return t
+
+
+def travel_time(a: tuple[float, float, float], b: tuple[float, float, float], action: Any,
+                speed: float) -> float:
+    """Lama terbang a -> b (detik): mendatar dengan `speed`, tegak dibatasi kecepatan naik/turun
+    simulator (gerak mendatar dan tegak berjalan bersamaan, yang paling lama menentukan).
+    Hanya untuk waktu; energi tetap dihitung dari jarak 3D / speed (lihat docs/asumsi.md)."""
+    if speed <= 0:
+        return 0.0
+    horiz = math.hypot(b[0] - a[0], b[2] - a[2])
+    vert = abs(b[1] - a[1])
+    v_up = TAKEOFF_SPEED if action == "takeoff" else LAND_SPEED if action == "land" else MAX_CLIMB
+    return max(math.hypot(horiz, vert) / speed, vert / v_up)
 
 
 def swath_width(y: float) -> float:
@@ -79,15 +120,45 @@ def count_turns(wps: Sequence[Waypoint], depot: Point = (0.0, 0.0),
     return turns
 
 
+def segment_speeds(wps: Sequence[Waypoint], speed: float,
+                   transit: float | None = None) -> list[float]:
+    """Kecepatan mendatar segmen menuju tiap waypoint, sesuai `speed()` yang disisipkan adaptor
+    skrip (integration/adapter.py `_statements`): `speed` (semprot) dari `spray("on")` pertama tiap
+    sortie sampai `spray("off")` terakhirnya; selebihnya `transit`. transit=None: `speed` semua."""
+    if transit is None:
+        return [speed] * len(wps)
+    more_on = [False] * len(wps)
+    later = False
+    for i in range(len(wps) - 1, -1, -1):
+        more_on[i] = later
+        if wps[i].get("action") == "takeoff":
+            later = False
+        elif wps[i].get("action") == "spray" and str(wps[i].get("arg", "on")).lower() == "on":
+            later = True
+    out, cur = [], transit
+    for i, w in enumerate(wps):
+        out.append(cur)
+        if w.get("action") == "takeoff":
+            cur = transit
+        elif w.get("action") == "spray":
+            if str(w.get("arg", "on")).lower() == "on":
+                cur = speed
+            elif not more_on[i]:
+                cur = transit
+    return out
+
+
 def assign_times(wps: Sequence[Waypoint], speed: float,
-                 depot: Point = (0.0, 0.0)) -> list[Waypoint]:
-    """Salinan waypoint dengan `t` kumulatif (detik). `hover` menambah `arg` detik."""
+                 depot: Point = (0.0, 0.0), transit: float | None = None) -> list[Waypoint]:
+    """Salinan waypoint dengan `t` kumulatif (detik). `hover` menambah `arg` detik.
+    `transit`: kecepatan di luar penyemprotan (lihat `segment_speeds`)."""
     out: list[Waypoint] = []
     prev = _start(depot)
     t = 0.0
-    for w in wps:
+    clock = _Clock()
+    for w, v in zip(wps, segment_speeds(wps, speed, transit), strict=True):
         cur = (w["x"], w["y"], w["z"])
-        t += dist3d(prev, cur) / speed if speed > 0 else 0.0
+        t += clock.step(prev, cur, w.get("action"), v)
         if w.get("action") == "hover":
             t += float(w.get("arg") or 0.0)
         nw: Waypoint = dict(w)  # type: ignore[assignment]
@@ -122,7 +193,10 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     drained = 0.0   # total pemakaian baterai (tetap naik walau baterai diisi ulang)
     segments: list[dict[str, Any]] = []
 
-    for w in wps:
+    transit = params.get("transit_speed")
+    speeds = segment_speeds(wps, speed, float(transit) if transit is not None else None)
+    clock = _Clock()
+    for w, v in zip(wps, speeds, strict=True):
         cur = (w["x"], w["y"], w["z"])
         d = dist3d(pos, cur)
         dt = d / speed if speed > 0 else 0.0
@@ -145,7 +219,7 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
         segments.append({"a": (pos[0], pos[2]), "b": (cur[0], cur[2]),
                          "ya": pos[1], "yb": cur[1], "spray": spraying and d > EPS,
                          "pass": pass_id, "length": d, "dt": dt})
-        t += dt
+        t += clock.step(pos, cur, w.get("action"), v)
         distance += d
 
         action = w.get("action")
@@ -314,6 +388,13 @@ def compute_metrics(problem: Problem, plan: Plan) -> dict[str, Any]:
     else:
         m["pickups"] = sum(1 for w in wps if w.get("action") == "pickup")
         m["drops"] = sum(1 for w in wps if w.get("action") == "drop")
+        # misi M4 simulator selesai saat drop() terakhir berhasil (src/missions.js), bukan saat
+        # mendarat lagi di H: waktu sampai drop terakhir = waktu yang dinilai
+        transit = params.get("transit_speed")
+        timed = assign_times(wps, float(params["speed"]), problem.depot,
+                             float(transit) if transit is not None else None)
+        drops = [w["t"] for w in timed if w.get("action") == "drop"]
+        m["time_to_last_drop"] = drops[-1] if drops else m["time"]
         viol.update(check_deliveries(problem, wps))
     m["violations"] = viol
     m["violation_total"] = int(sum(viol.values()))

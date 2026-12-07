@@ -106,6 +106,21 @@ python experiments/analyze.py                                        # tabel (.m
 Hasil: `experiments/results/` (`coverage_results_*.csv`, `routing_results_ablasi.csv`, `tabel_*.md`, `ringkasan_*.csv`, `plots/grafik_*.png`).
 Analisis tertulis (kapan usulan unggul, keterbatasan): `docs/analisis_eksperimen.md`.
 
+## Jalur pembelajaran / RL (Tahap 6)
+Lingkungan latih tanpa pustaka RL (`dronelab_planner/rl/`): `CoverageEnv` (M3, urutan lajur) dan `DeliveryEnv`
+(M4, urutan paket), dunia dari `rl.worlds` (dunia uji `/plan` atau acak ber-seed). Kebijakan beku ada di
+`models/` (`.npz` + `.json` berisi `model_version`, seed, sha256). `/plan` memakainya bila
+`params.planner = "rl"` (inferensi numpy) dan jatuh ke klasik dengan `warnings` bila gagal.
+```bash
+python experiments/rl_parity.py                    # lingkungan latih vs replay headless simulator
+pip install --index-url https://download.pytorch.org/whl/cpu torch
+pip install -r requirements-rl.txt                 # hanya untuk melatih
+python experiments/rl_train.py --task coverage --steps 200000 --seed 0   # jangan saat layanan berjalan
+python experiments/replay_worlds.py --planner rl   # skor resmi simulator dengan planner RL
+```
+Keputusan, rancangan, paritas, pelatihan, dan tabel RL vs klasik dari skor resmi: `docs/rl.md`.
+RL tidak mengalahkan klasik (M3 sedikit lebih buruk, M4 identik), jadi default tetap klasik.
+
 ## Format input (spray)
 ```json
 {

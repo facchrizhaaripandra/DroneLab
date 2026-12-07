@@ -92,3 +92,12 @@ Sumber fakta: keterangan pemilik simulator + contoh konfigurasi dunia. Tanda **[
 
 43. **Pemilik rute (K2):** B untuk M3 dan M4; aturan rute C cadangan. Ketinggian `pickup`/`drop` sama (1,5 m); ketinggian jelajah dan cara pulang berbeda dengan sengaja (B: 20 m + lompatan, `goto(0,0)` + `land()`; C: 35 m, `return_home()`). Uji dan permintaan ke C di `docs/selaras_c.md`.
 44. **`params.op` sumber kebenaran aksi waypoint:** enum `action` kontrak tidak punya `pickup`/`land`; B mengirim pickup sebagai `hover` + `params.op = "pickup"`. Konsumen waypoint (C) harus membaca `params.op` atau memakai `script`.
+
+## Lingkungan RL dan model waktu (tahap 6)
+
+45. **Model waktu (dikoreksi tahap 6, diukur terhadap simulator):** naik/turun dibatasi 3 m/s (`goto`), 2,5 m/s (`takeoff`), 1,5 m/s (`land`); M3 memakai `speed(3.5)` hanya selama penyemprotan tiap sortie dan `transit_speed` (8 m/s) di luar itu; tiap `goto` menambah 0,35 s + 2,5 s per 180° belok (dipas dari replay, `docs/rl.md` R3). **Energi tidak ikut dikoreksi**: tetap jarak 3D / kecepatan semprot, agar sama dengan biaya `RoutingInstance` (penyederhanaan, baterai M4 akhir 90–91% di skor resmi).
+46. **Waktu M4 yang dinilai** = sampai `drop()` terakhir berhasil (`metrics["time_to_last_drop"]`); misi simulator selesai di situ (`src/missions.js`). `stats.est_time_s` tetap waktu sampai mendarat di H.
+47. **Sel noSpray tersemprot** dihitung per sel di `core/simdose.py` (sebelumnya selalu 0 karena dosis zona tidak masuk grid). Rencana klasik keempat dunia tidak berubah.
+48. **sim-params.json (A15):** konstanta planner (lebar semprot, jatuh semprot, jari-jari sel, laju baterai, ketinggian maks, 60 pernyataan) dicek sama (`rl/simparams.py`). Belum dipakai planner: `delivery.zone_margin` 1,5 m (jalan memutar noFly memakai 1,0 m; skor resmi 0 s di zona) dan `spray.refill_radius` 5 m (planner mendarat tepat di H).
+49. **RL (usulan K5, `docs/rl.md`):** RL memilih urutan lajur/paket saja; geometri dan aturan keselamatan dari planner klasik. Dunia M4 simulator hanya satu paket, jadi pada kota/acak urutan RL = klasik.
+50. **Bobot RL beku** `rl_coverage-v1-s0` dan `rl_delivery-v1-s0` (seed 0, hash di `models/*.json`) diperiksa saat dimuat; inferensi numpy deterministik, jadi replay berulang identik. Skor resmi RL tidak lebih baik dari klasik (`docs/rl.md` R9), sehingga default `params.planner` tetap klasik.

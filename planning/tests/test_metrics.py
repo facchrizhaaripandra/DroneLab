@@ -1,5 +1,7 @@
 import pytest
 from dronelab_planner.core.metrics import (
+    GOTO_OVERHEAD_S,
+    TURN_S_PER_180,
     assign_times,
     compute_metrics,
     count_turns,
@@ -21,8 +23,29 @@ def test_path_length_and_times():
     wps = [make_wp(0, 0, 10, "takeoff"), make_wp(30, 40, 10)]  # naik 10, lalu 50 m
     assert path_length(wps) == pytest.approx(60.0)
     timed = assign_times(wps, speed=5)
-    assert timed[-1]["t"] == pytest.approx(12.0)
+    # takeoff naik 2,5 m/s seperti simulator (4 s), lalu 50 m datar pada 5 m/s (10 s),
+    # + biaya goto 2 x GOTO_OVERHEAD_S (belum ada belokan: arah mendatar pertama)
+    assert timed[-1]["t"] == pytest.approx(14.0 + 2 * GOTO_OVERHEAD_S)
     assert "t" in wps[0] and wps[0]["t"] == 0.0  # input tidak berubah
+
+
+def test_vertical_moves_follow_simulator_climb_limits():
+    # goto naik 12 m sambil maju 4 m: dibatasi naik 3 m/s -> 4 s (bukan 12,6 m / 8 m/s)
+    wps = [make_wp(0, 0, 20, "takeoff"), make_wp(4, 0, 32), make_wp(4, 0, 32),
+           make_wp(4, 0, 0, "land")]
+    t = [w["t"] for w in assign_times(wps, speed=8)]
+    k = GOTO_OVERHEAD_S
+    assert t[0] == pytest.approx(8.0 + k)             # 20 m / 2,5 m/s
+    assert t[1] - t[0] == pytest.approx(4.0 + k)
+    assert t[2] == t[1]                               # tidak berpindah: tanpa biaya
+    assert t[3] - t[2] == pytest.approx(32 / 1.5 + k)  # land() 1,5 m/s
+
+
+def test_turns_cost_time_like_simulator_goto():
+    straight = [make_wp(0, 0, 5, "takeoff"), make_wp(0, 20, 5), make_wp(0, 40, 5)]
+    back = [make_wp(0, 0, 5, "takeoff"), make_wp(0, 20, 5), make_wp(0, 0, 5)]
+    ts, tb = assign_times(straight, speed=4)[-1]["t"], assign_times(back, speed=4)[-1]["t"]
+    assert tb - ts == pytest.approx(TURN_S_PER_180)   # balik arah = putar 180 derajat
 
 
 def test_count_turns_zigzag():

@@ -16,7 +16,7 @@ pelanggaran oleh metrik).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from dronelab_planner.core.geometry import (
     Point,
@@ -54,6 +54,9 @@ class SweepConfig:
     zone_pad: float | None = None  # perluasan zona no_spray (m); None = setengah lebar semprot
     piece_overhead: float = 0.0    # detik semprot tambahan per potongan lajur (percepatan)
     shift: float = 0.0             # geser semua lajur tegak lurus arah sapuan (m)
+    # urutan kunjungan dari luar (planner RL): ((indeks lajur, dibalik), ...) atas daftar
+    # `sweep_lanes`; None = urutan sapuan biasa dengan arah dari ujung terdekat
+    order: tuple[tuple[int, bool], ...] | None = None
 
 
 def choose_speed(params: dict, altitude: float, tune: bool, margin: float = 0.1) -> float:
@@ -163,7 +166,14 @@ def _trim_zone_ends(p: Point, q: Point, nospray: list[Rect]
     return (p[0] + ux * t0, p[1] + uz * t0), (q[0] - ux * t1, q[1] - uz * t1)
 
 
-def build_sweep_plan(problem: Problem, cfg: SweepConfig) -> Plan:
+def sweep_lanes(problem: Problem, cfg: SweepConfig) -> list[list[Segment]]:
+    """Lajur yang akan disemprot (tiap lajur = potongan berurutan, arah maju), sesudah dipotong
+    zona dan digeser angin. Indeks daftar ini dipakai `SweepConfig.order`."""
+    return build_sweep_plan(problem, cfg, lanes_only=True)  # type: ignore[return-value]
+
+
+def build_sweep_plan(problem: Problem, cfg: SweepConfig,
+                     lanes_only: bool = False) -> Plan | list[list[Segment]]:
     """Susun jalur lengkap: takeoff, sapuan, refill saat perlu, pulang, mendarat."""
     params = problem.params()
     y, v = cfg.altitude, cfg.speed
@@ -271,6 +281,7 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig) -> Plan:
                 state["pos"] = x
             refill_trip()
 
+    lane_pieces: list[list[Segment]] = []
     for lane in lanes:
         pieces: list[Segment] = []
         for a, b in lane:
@@ -281,15 +292,27 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig) -> Plan:
                     # lajur dihitung di tempat semprot jatuh; drone terbang melawan hanyutan angin
                     pieces.append(((p[0] - drift[0], p[1] - drift[1]),
                                    (q[0] - drift[0], q[1] - drift[1])))
-        if not pieces:
-            continue
-        back = [(q, p) for p, q in reversed(pieces)]
-        near_back = dist2d(state["pos"], pieces[-1][1]) < dist2d(state["pos"], pieces[0][0])
-        # arah lajur: ancang-ancang yang bebas rintangan lebih dulu, lalu ujung terdekat
-        if (blocked_leads(back), not near_back) < (blocked_leads(pieces), near_back):
-            pieces = back                                   # balik arah lajur
-        for p, q in pieces:
-            spray_piece(p, q)
+        if pieces:
+            lane_pieces.append(pieces)
+    if lanes_only:
+        return lane_pieces
+
+    def backward(pieces: list[Segment]) -> list[Segment]:
+        return [(q, p) for p, q in reversed(pieces)]
+
+    if cfg.order is None:
+        for pieces in lane_pieces:
+            back = backward(pieces)
+            near_back = dist2d(state["pos"], pieces[-1][1]) < dist2d(state["pos"], pieces[0][0])
+            # arah lajur: ancang-ancang yang bebas rintangan lebih dulu, lalu ujung terdekat
+            if (blocked_leads(back), not near_back) < (blocked_leads(pieces), near_back):
+                pieces = back                               # balik arah lajur
+            for p, q in pieces:
+                spray_piece(p, q)
+    else:
+        for idx, rev in cfg.order:
+            for p, q in (backward(lane_pieces[idx]) if rev else lane_pieces[idx]):
+                spray_piece(p, q)
 
     if dist2d(state["pos"], depot) > 1e-9:
         wps.append(make_wp(depot[0], depot[1], y, "goto"))
@@ -302,4 +325,5 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig) -> Plan:
         "spray_length": state["spray_len"], "dose_nominal": float(params["flow"]) / (w * v),
         "refills_planned": state["refills"], "lane_spacing": cfg.spacing or w,
         "lead": cfg.lead, "lane_shift": cfg.shift,
+        "sweep_config": {k: v for k, v in asdict(cfg).items() if k != "order"},
     })

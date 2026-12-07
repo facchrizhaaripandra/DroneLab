@@ -20,6 +20,8 @@ import os
 import re
 import threading
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -246,6 +248,7 @@ def apply_limits(mission: dict[str, Any], kind: str, limits: dict[str, Any],
         want = float(cons.get("speed", DEFAULT_SPRAY_SPEED))
         speed = round(max(0.5, min(want, smax - SPRAY_SPEED_MARGIN, max_speed)), 2)
         cons["speed"] = speed
+        cons["transit_speed"] = max_speed     # speed(max) di luar penyemprotan (waktu di metrik)
         cons["spray_model"] = "sim"           # nilai dosis seperti skor resmi (core/simdose.py)
         lo, hi = amin + SPRAY_ALT_MARGIN, amax - SPRAY_ALT_MARGIN
         if lo <= hi:
@@ -295,9 +298,30 @@ def _solve_with_limit(mission: dict[str, Any], method: str | None, options: dict
     return result["plan"]
 
 
-def plan_gateway(body: Any) -> dict[str, Any]:
-    """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
-    t0 = time.perf_counter()
+@dataclass
+class Prepared:
+    """Permintaan /plan yang sudah divalidasi: misi planner (batas, angin, rintangan sudah masuk)
+    dan pasca-proses rintangan. Dipakai planner klasik dan planner/lingkungan RL."""
+
+    scenario: str
+    kind: str
+    config: dict[str, Any]
+    mission: dict[str, Any]
+    method: str | None
+    options: dict[str, Any]
+    time_limit: float
+    planner: str
+    seed: Any
+    obs: Obstacles
+    bounds: dict[str, float] | None
+    spray_speed: float | None
+    transit_speed: float
+    warnings: list[str]
+    postprocess: Callable[[Plan], Plan]
+
+
+def prepare_gateway(body: Any) -> Prepared:
+    """Validasi isi `POST /plan` dan susun misi planner. Melempar PlanError/AdapterError."""
     if not isinstance(body, dict):
         raise PlanError(400, "bad_request", "isi permintaan harus objek JSON")
     scenario = body.get("scenario")
@@ -320,8 +344,6 @@ def plan_gateway(body: Any) -> dict[str, Any]:
     wanted = params.get("planner", "classical")
     if wanted not in ("classical", "rl"):
         raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
-    if wanted == "rl":
-        warnings.append("Planner RL belum tersedia; memakai planner klasik.")
 
     mission = config_to_mission(config)
     if mission["scenario"] != kind:
@@ -366,7 +388,53 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         out.metadata["obstacle_warnings"] = notes
         return out
 
-    plan = _solve_with_limit(mission, method, options, time_limit, postprocess)
+    return Prepared(scenario, kind, config, mission, method, options, time_limit, wanted, seed,
+                    obs, bounds, spray_speed, transit_speed, warnings, postprocess)
+
+
+def _try_rl(pre: Prepared) -> tuple[Plan | None, dict[str, Any] | None, str | None]:
+    """Planner RL dengan batas waktu yang sama. Gagal apa pun -> (None, None, peringatan);
+    pemanggil memakai planner klasik (aturan RL: tidak pernah galat 500 karena RL)."""
+    from dronelab_planner.rl.planner import RLUnavailable, plan_rl
+
+    result: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            result["out"] = plan_rl(pre.mission, pre.kind, pre.options, pre.postprocess)
+        except RLUnavailable as exc:
+            result["why"] = str(exc)
+        except Exception as exc:  # noqa: BLE001 - apa pun dari RL jatuh ke klasik
+            result["why"] = f"{type(exc).__name__}: {exc}"
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(pre.time_limit)
+    if worker.is_alive():
+        return None, None, (f"Planner RL melebihi batas waktu {pre.time_limit:g} s; "
+                            "memakai planner klasik.")
+    if "out" in result:
+        plan, meta = result["out"]
+        return plan, meta, None
+    return None, None, f"Planner RL tidak dipakai ({result.get('why')}); memakai planner klasik."
+
+
+def plan_gateway(body: Any) -> dict[str, Any]:
+    """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
+    t0 = time.perf_counter()
+    pre = prepare_gateway(body)
+    kind, config, mission, obs = pre.kind, pre.config, pre.mission, pre.obs
+    bounds, seed, warnings = pre.bounds, pre.seed, pre.warnings
+    method, options, time_limit = pre.method, pre.options, pre.time_limit
+    postprocess = pre.postprocess
+    spray_speed, transit_speed = pre.spray_speed, pre.transit_speed
+    plan, rl_meta = None, None
+    if pre.planner == "rl":
+        plan, rl_meta, note = _try_rl(pre)
+        if note:
+            warnings.append(note)
+    if plan is None:
+        plan = _solve_with_limit(mission, method, options, time_limit, postprocess)
     warnings += plan.metadata.get("obstacle_warnings", [])
     if kind == "delivery":
         cruise = float(plan.metadata.get("cruise_altitude", 0.0))
@@ -382,7 +450,8 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         "script": script["script"],
         "scripts": script["scripts"],
         "warnings": warnings + script["warnings"],
-        "meta": {"planner": "classical", "model_version": None,
+        "meta": {"planner": "rl" if rl_meta else "classical",
+                 "model_version": rl_meta.get("model_version") if rl_meta else None,
                  "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
                  "method": plan.metadata.get("method"), "contract": CONTRACT_VERSION},
     }
