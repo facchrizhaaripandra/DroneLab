@@ -209,6 +209,38 @@ def test_cors_header_only_when_enabled():
         server.server_close()
 
 
+def test_browser_preflight_and_cors_off_by_default(url):
+    server = create_server(port=0, cors=True)
+    serve_in_thread(server)
+    try:
+        c = http.client.HTTPConnection(f"127.0.0.1:{server.server_address[1]}")
+        c.request("OPTIONS", "/plan", headers={"Origin": "http://localhost:5173",
+                                               "Access-Control-Request-Method": "POST"})
+        r = c.getresponse()
+        r.read()
+        assert r.status == 200 and r.getheader("Access-Control-Allow-Origin") == "*"
+    finally:
+        server.shutdown()
+        server.server_close()
+    c = http.client.HTTPConnection(url.split("//")[1])
+    c.request("GET", "/health", headers={"Origin": "http://localhost:5173"})
+    r = c.getresponse()
+    r.read()
+    assert r.getheader("Access-Control-Allow-Origin") is None
+
+
+def test_fastapi_app_docs_and_openapi():
+    from dronelab_planner.integration.server import app
+    from fastapi.testclient import TestClient
+
+    client = TestClient(app)
+    paths = client.get("/openapi.json").json()["paths"]
+    assert {"/health", "/plan", "/api/v1/plan"} <= set(paths)
+    assert client.get("/docs").status_code == 200
+    r = client.post("/plan", content=b"{bukan json")
+    assert r.status_code == 400 and r.json()["error"]["code"] == "bad_json"
+
+
 def test_client_offline_and_timeout():
     r = request_plan("http://127.0.0.1:9", {}, timeout=1.0)
     # Linux: koneksi ditolak -> "offline";

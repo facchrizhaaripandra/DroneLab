@@ -4,6 +4,10 @@ numpy>=1.24
 matplotlib>=3.7
 pytest>=7.0
 ruff>=0.4         # lint dengan konfigurasi backend/pyproject.toml (sama dengan CI)
+# Server /plan (FastAPI + Uvicorn, versi sama dengan backend/requirements.txt):
+fastapi~=0.165
+uvicorn[standard]~=0.54
+httpx~=0.29       # TestClient di tes
 
 # Opsional (dipakai mulai Tahap 3-4; kode core TIDAK bergantung padanya):
 shapely>=2.0      # operasi polygon lanjutan (dekomposisi sel)
