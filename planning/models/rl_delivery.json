@@ -1,0 +1,50 @@
+{
+  "task": "delivery",
+  "model_version": "rl_delivery-v1-s0",
+  "seed": 0,
+  "steps": 300000,
+  "train_seconds": 386.1,
+  "algorithm": "MaskablePPO (sb3-contrib)",
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 1024,
+    "batch_size": 128,
+    "gamma": 1.0,
+    "ent_coef": 0.01,
+    "net_arch": [
+      64,
+      64
+    ]
+  },
+  "observation_size": 52,
+  "action_size": 8,
+  "gateway_share": 0.2,
+  "sha256": "e13a88f0a74930df57bce69eb6e60434914b42b040d1270340db08e9dc97bb9a",
+  "evaluation": {
+    "eval_seeds": [
+      1000000,
+      1000049
+    ],
+    "rl_mean": -7.384251972508952,
+    "classical_mean": -6.621994579043206,
+    "rl_better": 0,
+    "equal": 8,
+    "rl_worse": 42,
+    "gateway": {
+      "kota": {
+        "rl": -1.519526596558663,
+        "classical": -1.519526596558663,
+        "order": [
+          0
+        ]
+      },
+      "acak": {
+        "rl": -2.357571052685571,
+        "classical": -2.357571052685571,
+        "order": [
+          0
+        ]
+      }
+    }
+  }
+}

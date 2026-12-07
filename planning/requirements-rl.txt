@@ -1,0 +1,8 @@
+# Pelatihan RL (experiments/rl_train.py) saja. Layanan /plan TIDAK membutuhkannya:
+# inferensi memakai bobot .npz dan numpy (dronelab_planner/rl/policy.py).
+# PyTorch versi CPU:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+#   pip install -r requirements-rl.txt
+gymnasium>=0.29
+stable-baselines3>=2.3
+sb3-contrib>=2.3

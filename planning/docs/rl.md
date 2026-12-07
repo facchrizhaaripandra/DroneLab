@@ -1,0 +1,158 @@
+# Jalur pembelajaran (RL) planner B
+
+Status: **R1 (usulan, menunggu persetujuan A); R2–R8 selesai; R9 tabel di bawah.**
+Pustaka latih (`requirements-rl.txt`: PyTorch CPU, Gymnasium, stable-baselines3, sb3-contrib) hanya untuk
+`experiments/rl_train.py`; layanan `/plan` cukup numpy.
+
+## R1. Keputusan K5 (usulan untuk disetujui A)
+
+| Hal | Usulan | Alasan |
+|---|---|---|
+| Yang dipelajari | **Urutan**, bukan geometri. M3: lajur berikutnya + arahnya. M4: paket berikutnya. | Lajur, ancang-ancang, isi ulang, kompensasi angin, lompatan rintangan, turun 1,5 m untuk pickup/drop sudah lolos skor resmi di planner klasik (`docs/hasil_integrasi.md`). RL tidak boleh merusak keselamatan; ruang aksi kecil muat jadwal latih. |
+| Lintasan antar titik | Tetap planner klasik: graf visibilitas noFly (M4), garis lurus + lompatan rintangan (M3, M4). | Sama dengan default K5. |
+| Algoritma | PPO dengan topeng aksi (MaskablePPO, sb3-contrib), CPU. Inferensi di layanan **tanpa PyTorch**: bobot diekspor ke `.npz`, forward pass numpy. | Aksi diskrit bertopeng; layanan tetap ringan (keputusan 6 Des). |
+| State, aksi, reward | lihat R2 | |
+| Definisi "jalan" | Dari simulator, `params.planner="rl"` pada sawah, lahan, kota, acak: jalur RL → skrip DSL → drone terbang sendiri sampai misi `completed`, tanpa pelanggaran fatal (noFly, semprot di noSpray, pickup/drop di atas 3 m), skor resmi dicatat. Tidak wajib mengalahkan klasik; dilaporkan jujur (R9). | Default K5. |
+| Fallback | Bobot hilang, inferensi gagal, atau lewat batas waktu → planner klasik, `warnings`, `meta.planner = "classical"`. | Aturan RL bersama. |
+
+**Batas yang perlu disadari A.** Dunia M4 di simulator hanya punya **satu paket** (`mission.pickup/drop`
+tunggal). Urutan satu paket hanya satu, jadi pada kota dan acak RL pasti memberi rute yang sama dengan
+klasik. RL M4 dilatih pada instans acak banyak paket (`rl/worlds.py random_delivery`), tetapi
+perbedaannya hanya terlihat bila format dunia banyak paket ada. Pada M3, sawah punya 8 lajur dan lahan 5
+lajur (16 dan 10 aksi): ruang kecil, sehingga RL kemungkinan besar menyamai urutan klasik, bukan
+melampauinya.
+
+## R2. Lingkungan latih (`dronelab_planner/rl/`)
+
+Antarmuka gaya Gymnasium (`reset`, `step`, `action_masks`), hanya numpy.
+
+| | M3 `CoverageEnv` | M4 `DeliveryEnv` |
+|---|---|---|
+| Dunia | `rl.worlds.gateway_problem(misi, varian)`: problem **sama persis** dengan `/plan` (batas gateway, rintangan, angin). Kurikulum: `random_field(seed)` (lahan 16–40 × 12–32 m, 0–2 noSpray, tepi di grid sel) | `gateway_problem` (kota, acak) dan `random_delivery(seed)` (2–8 paket, 0–2 noFly) |
+| Dasar | Rancangan sapuan terbaik boustrophedon (`best_config`) atau cepat (`quick_config`); RL mengisi `SweepConfig.order` | `RoutingInstance` (jalan memutar noFly, turun 1,5 m, sortie & isi baterai) |
+| State | tiap lajur: ujung awal/akhir (ternormalisasi), panjang, sudah; + posisi, sisa tangki, progres (maks 24 lajur → 148 angka) | tiap paket: ambil, antar, muatan, sudah; + posisi, sisa baterai, progres (maks 8 paket → 52 angka) |
+| Aksi | 2 × lajur + arah; topeng: lajur selesai, dan **arah tanpa ancang-ancang lurus** (lihat R3) | indeks paket; topeng: sudah dikirim |
+| Reward | −Δ panjang jalur 3D / panjang lajur total tiap langkah; akhir episode: −0,5 per poin cakupan < 100 (model dosis simulator), −5 per pelanggaran (sel noSpray tersemprot, tangki kosong, …) | −Δ jarak / (2 × jarak terjauh dari H) − 10 × Δ paket tak layak baterai; jumlahnya = −biaya planner klasik |
+| Parameter fisika | `backend/contracts/sim-params.json` (A15): `rl.simparams.mismatches()` memastikan konstanta planner sama (tes) | sama |
+
+Urutan klasik yang dimainkan di lingkungan memberi rencana **identik** dengan planner klasik (tes
+`test_external_lane_order_reproduces_classical_plan`). Satu langkah ±2 ms.
+
+## R3. Uji paritas lingkungan ↔ simulator
+
+`python experiments/rl_parity.py`: jalur yang sama dinilai lingkungan latih (metrik planner) dan simulator
+(skrip → `parse()` → `runHeadless`, kode simulator sendiri). Tanpa angin. Toleransi: cakupan ≤ 5 poin,
+waktu ≤ 10%, pelanggaran zona identik.
+
+| Kasus | Cakupan latih / sim (selisih) | Waktu latih / sim (selisih) | Pelanggaran zona latih / sim | Lulus |
+|---|---|---|---|---|
+| sawah: urutan klasik | 96.9% / 99.0% (-2.1) | 302 s / 303 s (0%) | tidak / tidak | ya |
+| sawah: urutan dibalik | 96.9% / 93.8% (+3.1) | 304 s / 304 s (0%) | tidak / tidak | ya |
+| sawah: urutan acak 0 | 96.9% / 95.9% (+1.0) | 343 s / 342 s (0%) | tidak / tidak | ya |
+| sawah: urutan acak 1 | 97.4% / 97.9% (-0.5) | 352 s / 348 s (1%) | tidak / tidak | ya |
+| sawah: urutan acak 2 | 96.9% / 93.8% (+3.1) | 355 s / 352 s (1%) | tidak / tidak | ya |
+| lahan: urutan klasik | 100.0% / 98.5% (+1.5) | 123 s / 124 s (1%) | tidak / tidak | ya |
+| lahan: urutan dibalik | 94.1% / 82.4% (+11.8) | 122 s / 122 s (0%) | tidak / tidak | **tidak** (ditopeng, tidak bisa dipilih RL) |
+| lahan: urutan acak 0 | 100.0% / 95.6% (+4.4) | 124 s / 124 s (1%) | tidak / tidak | ya |
+| lahan: urutan acak 1 | 100.0% / 100.0% (+0.0) | 122 s / 124 s (1%) | tidak / tidak | ya |
+| lahan: urutan acak 2 | 100.0% / 98.5% (+1.5) | 137 s / 138 s (1%) | tidak / tidak | ya |
+| lahan: lajur menembus noSpray (sengaja) | 100.0% / 98.5% (+1.5) | 139 s / 139 s (0%) | ya (16 sel) / ya (40,5 L) | ya |
+| kota: urutan klasik | – | 52 s / 54 s (5%) | tidak / tidak | ya |
+| acak: urutan klasik | – | 52 s / 54 s (3%) | tidak / tidak | ya |
+| kota: rute menembus noFly (sengaja) | – | 50 s / 52 s (4%) | ya (2 segmen) / ya (3,1 s) | ya |
+
+**Lulus untuk semua jalur yang bisa dipilih RL.** Yang diperbaiki agar lulus (temuan R3):
+
+1. **Sel noSpray tersemprot selalu terhitung 0** di model dosis (`core/simdose.py`): semprot yang jatuh di
+   sel noSpray masuk total liter, bukan grid, padahal hitungan sel membaca grid. Sekarang dihitung per sel.
+   Rencana klasik tidak terpengaruh (skor resmi noSpray 0,0 L), tetapi tanpa perbaikan ini RL tidak
+   dihukum bila menyemprot zona larangan.
+2. **Model waktu** (`core/metrics.py`), diukur terhadap simulator:
+   - naik/turun dibatasi kecepatan tegak simulator (`goto` 3 m/s, `takeoff` 2,5 m/s, `land` 1,5 m/s);
+   - M3: `speed(3.5)` hanya dari `spray("on")` pertama sampai `spray("off")` terakhir tiap sortie, selebihnya
+     `speed(8)` (seperti skrip);
+   - biaya tiap `goto` **0,35 s + 2,5 s per 180° belok** (memutar badan menghadap target). Dua angka ini
+     dipas dari 10 kasus pertama; uji silang tinggalkan-satu ≤ 4,7%, dan dua urutan acak yang tidak ikut
+     dipas (sawah/lahan acak 1–2) ≤ 1%;
+   - M4: misi simulator selesai saat `drop()` berhasil (`src/missions.js`), jadi waktu yang dinilai =
+     `time_to_last_drop`. `est_time_s` tetap waktu terbang penuh sampai mendarat di H.
+3. **Lajur tanpa ancang-ancang lurus** (lahan dibalik): titik ancang-ancang di belakang gedung dibuang,
+   drone mulai menyemprot sambil memutar badan, lajur melengkung; model dosis menganggap lajur lurus
+   (94% vs 82%). Arah seperti itu **ditopeng** di `CoverageEnv` bila arah sebaliknya punya ancang-ancang.
+
+**Risiko yang tersisa.** Selisih cakupan sampai 4,4 poin (model lebih optimis pada beberapa urutan).
+RL bisa belajar memanfaatkan selisih ini. Mitigasi: angka akhir R8/R9 hanya dari skor resmi simulator;
+bila RL memilih urutan yang skor resminya turun, itu dilaporkan. Angin tidak diuji di paritas (replay
+headless tanpa angin; lihat `docs/hasil_integrasi.md`).
+
+## R4. Pelatihan (`experiments/rl_train.py`)
+
+MaskablePPO (sb3-contrib 2.9.2, PyTorch 2.15 CPU), MLP 64-64 tanh, lr 3e-4, n_steps 1024, batch 128,
+gamma 1, ent_coef 0,01, seed 0. Episode: dunia acak ber-seed (80%) atau dunia gateway (20%). Uji: 50 seed
+(1 000 000–1 000 049) yang tidak pernah dipakai latih, dinilai dengan reward lingkungan.
+
+| Tugas | Langkah | Waktu latih | Kurva (reward rata-rata 10% awal → 10% akhir) | Uji 50 seed: RL vs klasik (lebih baik / sama / lebih buruk) | Dunia gateway (reward RL / klasik) |
+|---|---|---|---|---|---|
+| coverage | 200 000 | 745 s | −7,44 → −7,00 | −6,86 vs −6,75 (18 / 0 / 32) | sawah −4,97 / −5,91; lahan −5,06 / −5,50 |
+| delivery | 300 000 | 386 s | −6,19 → −6,09 | −7,38 vs −6,62 (0 / 8 / 42) | kota, acak: sama (1 paket) |
+
+Kurva lengkap: `experiments/results/rl/<tugas>_kurva.csv`. Pada M4, kebijakan RL kalah dari Clarke–Wright +
+pencarian lokal di instans acak banyak paket; pada M3 RL sedikit kalah rata-rata di lahan acak, tetapi
+menurut model latih RL lebih baik di sawah dan lahan.
+
+## R5–R7. Layanan dan bobot beku
+
+- `params.planner = "rl"` di `/plan`: `rl/planner.py` memuat bobot, memainkan kebijakan (numpy, deterministik),
+  membangun rencana dengan planner klasik (`CoverageEnv.plan` / `DeliveryEnv.plan`), menilai dengan metrik yang
+  sama, dan menolak rencana yang melanggar aturan. Jika bobot tidak ada, hash tidak cocok, waktu habis, atau
+  rencana melanggar aturan, layanan jatuh ke planner klasik, menulis `warnings`, dan mengisi
+  `meta.planner = "classical"` (tes `test_rl_request_falls_back_to_classical_with_warning`,
+  `test_rl_planner_used_when_weights_exist`). Default tetap klasik.
+- Bobot beku (`models/`, dibaca `rl/policy.py`; lokasi dapat diganti dengan env `DRONELAB_RL_MODELS`):
+
+| Berkas | `model_version` | seed | sha256 |
+|---|---|---|---|
+| `rl_coverage.npz` | `rl_coverage-v1-s0` | 0 | `59b662428593…` (lengkap di `rl_coverage.json`) |
+| `rl_delivery.npz` | `rl_delivery-v1-s0` | 0 | `e13a88f0a749…` (lengkap di `rl_delivery.json`) |
+
+  Saat ekspor, aksi inferensi numpy diperiksa sama dengan aksi PyTorch.
+
+## R8–R9. Skor resmi simulator: RL vs klasik
+
+Satu perintah (sekitar 30 s):
+
+```bash
+python experiments/rl_compare.py            # --repeats 3 (bawaan)
+```
+
+Perintah ini menjalankan dua planner × empat dunia × 3 ulangan: `/plan` → skrip DSL → `parse()` → terbang
+headless dengan kode simulator, tanpa angin. Tabel ditulis ke
+`experiments/results/rl/rl_vs_klasik.md`, dan semua ulangan mentah ke `rl_vs_klasik.json`. Ketiga ulangan
+identik, karena kebijakan dan replay headless sama-sama deterministik, jadi sebarannya 0. Kolom "Model B"
+adalah perkiraan planner, bukan skor resmi.
+
+| Dunia | Planner | Skor resmi (per bagian) | Cakupan | Terbuang | Waktu sim (s) | Baterai terpakai (%) | Pelanggaran zona | Misi selesai | Model B: panjang (m) / waktu (s) / energi |
+|---|---|---|---|---|---|---|---|---|---|
+| m3_agri/sawah | classical | 69.0 (73 silver, 65 bronze) | 99.0% | 5.6% | 310.5 | 38 | noSpray 0.0 L | ya | 1096 / 302 / 37.7 |
+| m3_agri/sawah | rl `rl_coverage-v1-s0` | 69.0 (70 silver, 68 bronze) | 97.9% | 5.7% | 290.2 | 33 | noSpray 0.0 L | ya | 963 / 281 / 33.1 |
+| m3_agri/lahan | classical | 97.0 (97 gold) | 98.5% | 10.0% | 124.6 | 15 | noSpray 0.0 L | ya | 403 / 123 / 13.8 |
+| m3_agri/lahan | rl `rl_coverage-v1-s0` | 96.0 (96 gold) | 97.1% | 9.9% | 112.8 | 13 | noSpray 0.0 L | ya | 374 / 111 / 12.8 |
+| m4_delivery/kota | classical | 100.0 (100 gold) | – | – | 54.5 | 10 | noFly 0.0 s | ya | 418 / 94 / 12.6 |
+| m4_delivery/kota | rl `rl_delivery-v1-s0` | 100.0 (100 gold) | – | – | 54.5 | 10 | noFly 0.0 s | ya | 418 / 94 / 12.6 |
+| m4_delivery/acak | classical | 100.0 (100 gold) | – | – | 53.6 | 9 | noFly 0.0 s | ya | 299 / 82 / 9.1 |
+| m4_delivery/acak | rl `rl_delivery-v1-s0` | 100.0 (100 gold) | – | – | 53.6 | 9 | noFly 0.0 s | ya | 299 / 82 / 9.1 |
+
+Keempat dunia jalan dengan RL: `parse()` lolos, misi selesai, noSpray 0,0 L, 0 tabrakan, 0 s di noFly.
+
+**Kesimpulan jujur: RL tidak mengalahkan klasik dalam skor.**
+- **M4:** hasil identik, karena dunia simulator hanya punya satu paket.
+- **sawah:** skor rata-rata sama (69,0). Cakupan RL 1,0 poin lebih rendah (99,0% → 97,9%), tetapi RL lebih
+  cepat 20 s dan memakai baterai 5 poin lebih sedikit.
+- **lahan:** skor RL turun 1 (97 → 96). Cakupan turun 1,5 poin (98,5% → 97,1%), dan RL lebih cepat 12 s.
+
+Model latih justru menilai urutan RL lebih baik (cakupan 97% / 100%). Inilah risiko yang dicatat di R3:
+kebijakan memanfaatkan selisih model dosis dengan simulator (sampai ±4 poin). Planner klasik tetap default.
+RL hanya dipakai bila diminta dengan `params.planner = "rl"`.
+
+Perbaikan yang mungkin (belum dikerjakan): mempersempit selisih model dosis pada urutan non-boustrophedon,
+menambah dunia M4 banyak paket di simulator (permintaan ke A), dan menambah langkah latih delivery.
