@@ -77,7 +77,7 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
 - Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
   `params.op`), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
-  simulator), `script`, `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta{planner, model_version, seed, method}`.
+  simulator), `script` (hanya bila ≤ 60 pernyataan; bila dipecah `null`), `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta{planner, model_version, seed, method}`.
 - Galat `{"error": {"code", "message"}}`: `bad_json`/`bad_request` 400, `not_found` 404, `method_not_allowed` 405,
   `too_large` 413, `unsupported_scenario`/`unknown_world`/`bad_config`/`bad_problem` 422, `internal` 500,
   `planner_timeout` 504.

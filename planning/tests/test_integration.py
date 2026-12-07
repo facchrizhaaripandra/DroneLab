@@ -14,7 +14,8 @@ from dronelab_planner.integration.adapter import (
     plan_response,
 )
 from dronelab_planner.integration.client import request_plan
-from dronelab_planner.integration.server import create_server, serve_in_thread
+
+from tests.server_helpers import create_server, serve_in_thread
 
 BATTERY = {"drain_idle": 0.05, "drain_speed": 0.02, "drain_kg": 0.05}
 SPRAY_CFG = {"bounds": 100, "battery": BATTERY, "scene": "s5_sawah",
@@ -230,6 +231,8 @@ def test_browser_preflight_and_cors_off_by_default(url):
 
 
 def test_fastapi_app_docs_and_openapi():
+    for mod in ("fastapi", "uvicorn", "httpx"):
+        pytest.importorskip(mod)
     from dronelab_planner.integration.server import app
     from fastapi.testclient import TestClient
 

@@ -17,7 +17,8 @@ import pytest
 from dronelab_planner.integration import contract
 from dronelab_planner.integration.client import request_plan
 from dronelab_planner.integration.contract import PlanError, plan_gateway
-from dronelab_planner.integration.server import create_server, serve_in_thread
+
+from tests.server_helpers import create_server, serve_in_thread, server_module
 
 REPO = Path(__file__).resolve().parents[2]
 SCHEMA_FILE = REPO / "backend" / "contracts" / "schemas" / "PlanResponse.json"
@@ -103,7 +104,10 @@ def test_four_worlds_by_variant_match_contract(scenario, variant):
     r = plan_gateway({"scenario": scenario, "world": {}, "goal": {},
                       "params": {"variant": variant}})
     assert_plan_response(r)
-    assert r["script"] and r["scripts"] and r["waypoints"]
+    assert r["scripts"] and r["waypoints"]
+    # skrip yang dipecah tidak dikirim utuh di `script` (gateway memeriksa batas 60 per skrip)
+    assert (r["script"] == r["scripts"][0]) if len(r["scripts"]) == 1 else r["script"] is None
+    assert all(len([s for s in part.split(";") if s.strip()]) <= 60 for part in r["scripts"])
     assert r["meta"]["planner"] == "classical" and r["meta"]["seed"] == 42
     assert [w["id"] for w in r["waypoints"]] == list(range(len(r["waypoints"])))
     assert r["stats"]["length_m"] > 0 and r["stats"]["compute_ms"] > 0
@@ -259,7 +263,7 @@ def test_worlds_dir_from_environment(monkeypatch, tmp_path):
         json.dumps(world_file("m3_agri", "sawah")), encoding="utf-8")
     monkeypatch.setenv("DRONELAB_WORLDS", str(tmp_path))
     r = plan_gateway({"scenario": "m3_agri", "world": {}, "params": {"variant": "uji"}})
-    assert r["script"]
+    assert r["scripts"]
 
 
 # ---- HTTP -----------------------------------------------------------------------
@@ -307,5 +311,4 @@ def test_health_reports_contract(url):
 
 
 def test_default_port_is_8001():
-    from dronelab_planner.integration import server
-    assert server.DEFAULT_PORT == 8001
+    assert server_module().DEFAULT_PORT == 8001

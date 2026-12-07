@@ -54,7 +54,7 @@ Sebabnya:
 
 **Ke C:**
 
-1. Pakai `script` (atau `scripts` berurutan bila ada) dari jawaban `/plan` apa adanya. `waypoints` hanya
+1. Pakai `scripts` berurutan (sama dengan `script` bila hanya satu bagian; bila dipecah `script` = `null`) dari jawaban `/plan` apa adanya. `waypoints` hanya
    untuk tampilan dan cadangan. Ini yang membuat "dua penghasil rute tidak memberi skrip berbeda": saat
    planner hidup hanya ada satu penghasil rute.
 2. M4: minta rute ke `/plan` dulu (seperti M3). `delivery_script` dipakai hanya bila planner tidak

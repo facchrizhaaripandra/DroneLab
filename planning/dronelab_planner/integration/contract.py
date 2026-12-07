@@ -447,7 +447,10 @@ def plan_gateway(body: Any) -> dict[str, Any]:
     return {
         "waypoints": to_waypoints(plan, _speed_of(plan, mission)),
         "stats": to_stats(plan, kind, compute_ms),
-        "script": script["script"],
+        # `script` hanya bila muat satu skrip simulator (<= 60 pernyataan). Bila dipecah,
+        # bagian-bagiannya hanya di `scripts`: gateway (plan_limits.script_warnings) dan editor
+        # simulator memeriksa setiap skrip dengan batas 60; src/gateway.js memakai `scripts` dulu.
+        "script": script["script"] if len(script["scripts"]) <= 1 else None,
         "scripts": script["scripts"],
         "warnings": warnings + script["warnings"],
         "meta": {"planner": "rl" if rl_meta else "classical",
