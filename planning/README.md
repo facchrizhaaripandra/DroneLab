@@ -50,10 +50,11 @@ Pembanding gap bawaan: eksak (n <= 8) atau Simulated Annealing. Pembanding OR-To
 ## Integrasi dengan gateway (Tahap 5)
 Planner bisa dipakai dua cara:
 
-**1. Server HTTP/JSON terpisah** (hanya pustaka standar Python), port bawaan **8001**
+**1. Server HTTP/JSON terpisah** (FastAPI + Uvicorn, seperti gateway A), port bawaan **8001**
 (ubah dengan `--port` atau variabel lingkungan `PLANNER_PORT`; host dengan `PLANNER_HOST`):
 ```bash
 python -m dronelab_planner.integration.server                 # http://127.0.0.1:8001   (--port, --cors, --verbose)
+uvicorn dronelab_planner.integration.server:app --port 8001   # setara; dokumentasi OpenAPI di /docs
 curl localhost:8001/health
 curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
      -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
@@ -70,9 +71,9 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   Cakupan semprot dinilai dengan tiruan model dosis simulator (`core/simdose.py`, `docs/asumsi.md` butir 38–41);
   opsional `params.wind = {speed, dir}` menggeser lajur melawan hanyutan angin.
   Hasil replay di simulator (B8/B9): `docs/hasil_integrasi.md`, ulangi dengan `python experiments/replay_worlds.py`.
-  Server memakai pustaka standar, bukan FastAPI (B7; alasan di `docs/asumsi.md` butir 27). Konsumen jawaban sebaiknya
+  Server memakai FastAPI (`docs/asumsi.md` butir 27); OpenAPI di `/docs` dan `/openapi.json`. Konsumen jawaban sebaiknya
   memakai `script`/`scripts` apa adanya; aksi asli tiap waypoint ada di `params.op` (penyelarasan dengan C: `docs/selaras_c.md`).
-  Opsional: `params.planner` (`classical` | `rl`; `rl` sementara jatuh ke klasik dengan peringatan), `params.method`,
+  Opsional: `params.planner` (`classical` | `rl`; `rl` jatuh ke klasik dengan peringatan bila bobot tidak ada atau gagal), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
 - Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
   `params.op`), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
