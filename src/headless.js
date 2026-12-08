@@ -79,12 +79,13 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
     detect: (label) => canSee(label, sim.pos, sim.yaw, config, [], { pitch: run.gimbal, zoom: run.zoom, thermal }),
     battery: () => battery.level,
     setGimbal: (deg) => { run.gimbal = Math.max(-90, Math.min(30, deg)); },
+    grab: () => run.grab,
     act(name, arg) {
       if (name === 'pickup' || name === 'drop') {
         if (run.def.id !== 'm4_delivery') return `${name}: tidak ada paket di mode ini`;
         if (name === 'pickup' && run.carrying) return 'pickup: paket sudah dibawa';
         if (name === 'drop' && !run.carrying) return 'drop: tidak sedang membawa paket';
-        return run.pickupDrop(sim);
+        return run.beginPickupDrop(sim); // the drone comes down and grips (grab.js); the command waits for it
       }
       const msg = doAction(name, arg);
       return msg ? `${name}: ${msg}` : null;
@@ -101,6 +102,7 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
   let steps = 0, tail = 0;
   while (!run.done && steps < maxSteps) {
     if (commander.state === 'running') commander.step(STEP, sim);
+    else if (run.grab.active) run.grab.step(STEP, sim); // main.js: a manoeuvre started outside a command finishes on its own
     else sim.applyAction({ yaw: 0, climb: 0, strafe: 0, forward: 0 }); // nobody on the sticks
     sim.step(STEP, physics);
     battery.step(STEP, sim.mode !== 'landed',

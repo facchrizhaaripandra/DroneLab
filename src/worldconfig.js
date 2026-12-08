@@ -234,13 +234,8 @@ export function makeMissionConfig(id, seed = 42, variant) {
     const pickup = freeSpot(r, c.buildings, 25, 45, 5);
     let drop = freeSpot(r, c.buildings, 55, 80, 5);
     for (let i = 0; i < 50 && Math.hypot(drop.x - pickup.x, drop.z - pickup.z) < 40; i++) drop = freeSpot(r, c.buildings, 55, 80, 5);
-    const noFly = [];
-    for (let i = 0; i < 2; i++) {
-      const p = freeSpot(r, c.buildings, 15, 70, 8);
-      if (Math.hypot(p.x - pickup.x, p.z - pickup.z) < 15 || Math.hypot(p.x - drop.x, p.z - drop.z) < 15) continue;
-      noFly.push({ min: [p.x - 6, p.z - 6], max: [p.x + 6, p.z + 6] });
-    }
-    c.mission = { pickup: { ...pickup, r: 3 }, drop: { ...drop, r: 4 }, noFly, payload_kg: 1.5 };
+    // No no-fly zones any more (only the route around buildings): the list stays, empty, for the scorer and the planner.
+    c.mission = { pickup: { ...pickup, r: 3 }, drop: { ...drop, r: 4 }, noFly: [], payload_kg: 1.5 };
   } else if (id === 'm1_sar') m1(c, r, variant || 'gedung');
   else if (id === 'm2_foto') m2(c, r, variant || 'hotel');
   else if (id === 'm3_agri') m3(c, r);

@@ -390,7 +390,7 @@ export const SCENARIOS = {
  "m4_delivery:kota": {
   "scene": "s6_kota_pengiriman",
   "title": "Kawasan perkotaan",
-  "brief": "Ambil paket di depo, antar ke klinik. Dua zona terlarang menghalangi jalan lurus.",
+  "brief": "Ambil paket di depo, antar ke klinik. Capit turun otomatis saat P ditekan di atas titik.",
   "mission": {
    "pickup": {
     "x": -29,
@@ -402,28 +402,7 @@ export const SCENARIOS = {
     "z": -125,
     "r": 4
    },
-   "noFly": [
-    {
-     "min": [
-      -60,
-      -72
-     ],
-     "max": [
-      -36,
-      -48
-     ]
-    },
-    {
-     "min": [
-      -50,
-      -110
-     ],
-     "max": [
-      -26,
-      -90
-     ]
-    }
-   ],
+   "noFly": [],
    "payload_kg": 1.5
   }
  },

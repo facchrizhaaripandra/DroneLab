@@ -442,7 +442,7 @@ export function buildWorld(scene, config) {
       const g = real ? groundAt(spot.x, spot.z) : 0;
       d.rotation.x = -Math.PI / 2; d.position.set(spot.x, 0.06 + g, spot.z);
       const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 14, 8), new THREE.MeshBasicMaterial({ color }));
-      beacon.position.set(spot.x, 7 + g, spot.z);
+      beacon.position.set(spot.x + spot.r - 0.3, 7 + g, spot.z); // at the rim: the parcel and the gripper work in the middle
       root.add(d, beacon);
     };
     disc(m.pickup, 0xf5b700);
