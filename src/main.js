@@ -86,6 +86,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadow edges instead of jagged ones
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // filmic highlights: the sky and white roofs no longer clip
 renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true; // the water level inside the M3 spray tanks
 document.getElementById("app").appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -112,6 +113,7 @@ let physics = new AabbPhysics(); // replaced by Rapier as soon as it has loaded 
 physics.setStatic(world.colliders);
 let sim = new Flight();
 const drone = createDrone(scene);
+drone.setSprayDetail(aq.effective(settings.graphics).renderScale);
 let worldWater = makeWater(); // air di dunia yang sedang dimuat (water.js)
 newSim();
 // Hanya saat npm run dev: akses simulasi dari konsol browser untuk uji coba (window.__dronelab.sim).
@@ -145,6 +147,7 @@ const gateway = createGateway(GATEWAY_URL);
 // ---- settings: save, then apply to input, graphics and hints ----
 function applyGraphics() {
   world.setShadows(aq.effective(settings.graphics).shadows);
+  drone.setSprayDetail(aq.effective(settings.graphics).renderScale); // fewer spray droplets at lower quality
   hud.setScale(settings.graphics.hudScale);
   layout();
 }
@@ -429,6 +432,10 @@ function loadWorld(cfg) {
   drone.pipCamera.updateProjectionMatrix();
   setThermal(false);
   drone.setSpray(false);
+  // M3: the spray drone (side tanks, rear boom) only where there is a field to spray
+  drone.setSprayKit(!!(config.mission && config.mission.field && config.mission.dose));
+  drone.setSprayWind(config.wind);
+  drone.setTank(1);
   drone.setGimbalPitch(-10, true);
   drone.setZoom(1, true);
   drone.setGimbalRoll(0, true);
@@ -1231,7 +1238,8 @@ function updateHud(now) {
   if (run) {
     if (run.spraying && sim.mode !== "flying") run.setSpray(false, sim); // landed or crashed: the nozzle closes
     drone.setSpray(run.spraying);
-    if (run.spraying) drone.setSprayWidth(swathWidth(sim.pos[1]));
+    drone.setSprayWidth(swathWidth(sim.pos[1]));
+    if (run.agri) drone.setTank(run.agri.tank / run.agri.m.dose.capacity);
     if (run.agri && run.agri.total !== lastDose && now - lastPaint > 500) {
       lastDose = run.agri.total;
       lastPaint = now;
