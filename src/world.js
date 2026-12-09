@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { events } from './events.js';
 import { makeDefaultConfig } from './worldconfig.js';
-import { makeAgri, cellState } from './agri.js';
+import { createPaddies } from './paddy.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createFireField } from './fire.js';
 import { createSky, createBackdrop, HAZE } from './sky.js';
@@ -303,7 +303,7 @@ export function buildWorld(scene, config) {
   root.add(fire.group);
   if (config.wind) fire.setWind(config.wind.dir, config.wind.speed || 1);
   let lastPos = [0, 0, 0];
-  let personMat = null, field = null, fieldAgri = null;
+  let personMat = null, field = null; // field: M3 paddies (paddy.js)
   const markers = new THREE.Group();
   root.add(markers);
 
@@ -391,24 +391,14 @@ export function buildWorld(scene, config) {
     safe.material = new THREE.MeshBasicMaterial({ color: 0x2ea66b });
   }
 
-  // M3: the field is a grid of cells. Colors show the dose (see setFieldDose).
+  // M3: rice planted per petak, the sprayed soil turns dark brown, stakes mark the target (paddy.js).
   if (m.field) {
-    const f = m.field, agri = makeAgri(m), c = f.cell;
     if (m.river) flat(new THREE.PlaneGeometry(m.river.max[0] - m.river.min[0], m.river.max[1] - m.river.min[1]), 0x4a90d9, (m.river.min[0] + m.river.max[0]) / 2, 0.03, (m.river.min[1] + m.river.max[1]) / 2);
-    const geo = new THREE.PlaneGeometry(c * 0.94, c * 0.94); geo.rotateX(-Math.PI / 2);
-    field = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), agri.nx * agri.nz);
-    field.frustumCulled = false;
-    for (let i = 0; i < agri.nx; i++) for (let j = 0; j < agri.nz; j++) {
-      const idx = i * agri.nz + j;
-      _m.compose(_p.set(f.min[0] + (i + 0.5) * c, f.y ?? 0.08, f.min[1] + (j + 0.5) * c), _q.identity(), _s.set(1, 1, 1)); // f.y: di atas permukaan air sawah
-      field.setMatrixAt(idx, _m);
-      const cx = f.min[0] + (i + 0.5) * c, cz = f.min[1] + (j + 0.5) * c;
-      const zone = m.noSpray.find((r) => cx >= r.min[0] && cx <= r.max[0] && cz >= r.min[1] && cz <= r.max[1]);
-      field.setColorAt(idx, _c.setHex(zone ? (zone.kind === 'river' ? 0x4a90d9 : 0xc96a5b) : (j % 2 ? 0x4f8a3a : 0x5e9a46)));
-    }
-    field.instanceMatrix.needsUpdate = true; field.instanceColor.needsUpdate = true;
-    root.add(field);
-    fieldAgri = agri;
+    field = createPaddies({
+      paddies: real && real.paddies ? real.paddies : [], field: m.field, noSpray: m.noSpray,
+      colliders: real ? real.colliders : [], groundAt: real ? groundAt : null, wind: config.wind, sceneRoot: real ? real.root : null,
+    });
+    root.add(field.group);
   }
 
   // M5: defects are flat marks on the surface, facing outward. They are not colliders.
@@ -526,20 +516,10 @@ export function buildWorld(scene, config) {
       pole.position.set(x, y + 1.25, z); flag.position.set(x + 0.35, y + 2.2, z);
       markers.add(pole, flag);
     },
-    // M3: repaint the cells from the dose state (call when the numbers changed, about 2 times a second).
-    setFieldDose(agri) {
-      if (!field) return;
-      const f = config.mission.field;
-      for (let i = 0; i < agri.nx; i++) for (let j = 0; j < agri.nz; j++) {
-        const idx = i * agri.nz + j;
-        if (agri.kind[idx] === 1) continue;
-        const st = cellState(agri, idx);
-        field.setColorAt(idx, _c.setHex(st === 0 ? (j % 2 ? 0x4f8a3a : 0x5e9a46) : st === 1 ? 0x9fd3ee : st === 2 ? 0x2fd0a0 : 0x6a4fc8));
-      }
-      field.instanceColor.needsUpdate = true;
-    },
+    // M3: show the sprayed area from the dose state (call when the numbers changed, about 2 times a second).
+    setFieldDose(agri) { if (field) field.setWet(agri); },
     // Api, bara, dan asap bergerak di shader; di sini hanya waktu dan lampu api terdekat. Tanpa alokasi.
-    tick(t, cam) { fire.update(t, lastPos); sky.update(t, cam); },
+    tick(t, cam) { fire.update(t, lastPos); sky.update(t, cam); if (field) field.tick(t); },
     // Sun angle (dataset export varies it). Azimuth in the yaw convention, elevation in degrees.
     setSun(az, el) {
       const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;

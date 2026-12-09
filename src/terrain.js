@@ -57,6 +57,7 @@ export function sceneFromMeta(meta) {
     mapBoxes: sceneMapBoxes(meta.mapBoxes),
     groundMin: Number.isFinite(groundMin) ? groundMin : 0,
     water: meta.water || null, // permukaan dan dasar air (scripts/water_grid.mjs, water.js)
+    paddies: meta.paddies || [], // petak sawah (s5_v07.py): padi three.js dan petak target acak
     fires: meta.fires || [], // sumber api untuk animasi kebakaran (fire.js), koordinat dunia
     bounds: Math.ceil(Math.max(Math.abs(b.minX), Math.abs(b.maxX), Math.abs(b.minZ), Math.abs(b.maxZ))),
     title: meta.title,
