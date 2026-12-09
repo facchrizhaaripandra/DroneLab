@@ -1222,6 +1222,7 @@ function updateHud(now) {
       progress: run ? run.progress : 0,
       rings: world.rings,
       marks: session.marks,
+      run: run || null, // minimap: next goal, spray coverage, parcel state
       deviceLabel:
         input.device === "gamepad"
           ? `Controller (${input.padType === "ps" ? "PlayStation" : "Xbox"})`

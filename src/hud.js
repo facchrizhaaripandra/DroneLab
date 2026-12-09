@@ -2,6 +2,8 @@
 // Positions are identical for keyboard and controller; only the hint bar changes.
 
 // Rect (stage px) where the drone camera is rendered under the transparent PIP panel.
+import { createMinimap } from './minimap.js';
+
 export const PIP_VIEW = { x: 954, y: 468, w: 254, h: 140 };
 
 const ACTION_LABELS = {
@@ -11,12 +13,8 @@ const ACTION_LABELS = {
 };
 export const actionLabel = (name) => ACTION_LABELS[name] || name;
 
-const MAP = { size: 148, scale: 0.67 }; // px per meter on the minimap (world is 200 m wide)
-
 // Flight modes as the pilot reads them (the sim keeps its English ids).
 const MODE_LABEL = { landed: 'Di darat', takeoff: 'Lepas landas', flying: 'Terbang', landing: 'Mendarat', crashed: 'Jatuh' };
-// Minimap palette (dark, matches the glass panels).
-const MM = { bg: '#13222d', grid: 'rgba(190,220,240,0.06)', block: '#4f6575', obstacle: '#ff8a1f', tree: '#2f6b4a', text: '#8fa3b1' };
 
 function fmtTime(sec) {
   const s = Math.floor(sec);
@@ -61,72 +59,9 @@ export function createHud(root, config) {
     hint: $('hint'), toast: $('toast'), hold: $('hold'), dbg: $('dbg'), badges: $('badges'), zoomtag: $('zoomtag'), zoomfs: $('zoomfs'), altwarn: $('altwarn'), firewarn: $('firewarn'), waterwarn: $('waterwarn'), flash: $('flash'),
   };
 
-  // Minimap: static layer (buildings, obstacles, pad, mission spots) drawn once per world at full world size;
-  // each update shows a 296 px window of it centred on the drone (it scrolls on large maps, so the drone never
-  // leaves it). The window stops at the world edge, so a world that fits (the 200 m one) does not scroll at all.
-  const mm = $('mm').getContext('2d');
-  const S = MAP.scale * 2, C = 148, VIEW = 296;
-  const stat = document.createElement('canvas');
-  const sc = stat.getContext('2d');
-  let O = C, half = C / S; // pixel of world (0, 0) on the static layer; world half-size in metres
-  const rect = (b) => sc.fillRect(O + (b.x - b.w / 2) * S, O + (b.z - b.d / 2) * S, b.w * S, b.d * S);
-  let mission = null;
-  function drawStatic(cfg) {
-    mission = cfg.mission || null;
-    half = Math.max(C / S, (cfg.bounds || 100) + 10);
-    O = Math.ceil(half * S);
-    stat.width = stat.height = 2 * O;
-    const N = stat.width;
-    sc.fillStyle = MM.bg; sc.fillRect(0, 0, N, N);
-    sc.strokeStyle = MM.grid; sc.lineWidth = 1; // 20 m grid gives scale
-    for (let g = O % (20 * S); g < N; g += 20 * S) { sc.beginPath(); sc.moveTo(g, 0); sc.lineTo(g, N); sc.moveTo(0, g); sc.lineTo(N, g); sc.stroke(); }
-    sc.fillStyle = MM.tree;
-    for (const t of cfg.trees || []) rect(t);
-    sc.fillStyle = MM.block;
-    for (const b of cfg.buildings) rect(b);
-    sc.fillStyle = MM.obstacle;
-    for (const b of cfg.obstacles) rect(b);
-    sc.fillStyle = MM.block;
-    for (const b of cfg.solids || []) if (!b.hidden) rect(b);
-    for (const b of cfg.mapBoxes || []) rect(b); // realistic scenes: footprints of tall colliders
-    if (mission && mission.field) { // M3: field, house and river
-      const f = mission.field;
-      sc.fillStyle = '#3f6b3a'; sc.fillRect(O + f.min[0] * S, O + f.min[1] * S, (f.max[0] - f.min[0]) * S, (f.max[1] - f.min[1]) * S);
-      for (const r of mission.noSpray) {
-        sc.fillStyle = r.kind === 'river' ? '#7fb4e0' : 'rgba(214,69,69,0.55)';
-        sc.fillRect(O + r.min[0] * S, O + r.min[1] * S, (r.max[0] - r.min[0]) * S, (r.max[1] - r.min[1]) * S);
-      }
-    }
-    if (mission && mission.fires) { // M1: the search area, fire zones and the safe point (victims are NOT drawn)
-      sc.strokeStyle = '#5a5a56'; sc.setLineDash([6, 4]); sc.lineWidth = 1;
-      sc.strokeRect(O + mission.area.min[0] * S, O + mission.area.min[1] * S, (mission.area.max[0] - mission.area.min[0]) * S, (mission.area.max[1] - mission.area.min[1]) * S);
-      sc.setLineDash([]);
-      sc.fillStyle = 'rgba(214,69,69,0.5)';
-      for (const f of mission.fires) { sc.beginPath(); sc.arc(O + f.x * S, O + f.z * S, f.r * S, 0, Math.PI * 2); sc.fill(); }
-      sc.fillStyle = '#2ea66b'; sc.beginPath(); sc.arc(O + mission.safe.x * S, O + mission.safe.z * S, 6, 0, Math.PI * 2); sc.fill();
-    }
-    if (mission && mission.landmarks) { // M2: subjects of the shot list
-      sc.fillStyle = '#7a4fd0';
-      for (const l of mission.landmarks) { sc.beginPath(); sc.arc(O + l.x * S, O + l.z * S, 5, 0, Math.PI * 2); sc.fill(); }
-    }
-    if (mission && mission.structure) { // M5: the structure (defects are not drawn)
-      const st = mission.structure;
-      sc.fillStyle = '#7a4fd0'; sc.fillRect(O + (st.x - st.w / 2) * S, O + (st.z - st.d / 2) * S, st.w * S, st.d * S);
-    }
-    if (mission && mission.noFly) {
-      sc.fillStyle = 'rgba(214,69,69,0.45)';
-      for (const z of mission.noFly) sc.fillRect(O + z.min[0] * S, O + z.min[1] * S, (z.max[0] - z.min[0]) * S, (z.max[1] - z.min[1]) * S);
-      for (const [spot, color] of [[mission.pickup, '#ffc247'], [mission.drop, '#3ccf8e']]) {
-        if (!spot) continue; // only M4 has pickup/drop; normalizeConfig gives every mission an empty noFly list
-        sc.fillStyle = color; sc.beginPath(); sc.arc(O + spot.x * S, O + spot.z * S, 6, 0, Math.PI * 2); sc.fill();
-        sc.strokeStyle = '#05090c'; sc.lineWidth = 1; sc.stroke();
-      }
-    }
-    sc.strokeStyle = '#eef3f6'; sc.lineWidth = 2; // home pad
-    sc.beginPath(); sc.arc(O, O, 7, 0, Math.PI * 2); sc.stroke();
-    sc.fillStyle = '#eef3f6'; sc.font = '700 10px Bahnschrift, system-ui, sans-serif'; sc.textAlign = 'center'; sc.fillText('H', C, O + 3.5); sc.textAlign = 'left';
-  }
-  drawStatic(config);
+  // Minimap (minimap.js): north up, route to the next goal, redrawn in update().
+  const minimap = createMinimap($('mm'));
+  minimap.setWorld(config);
 
   let toastUntil = 0;
   let lastAlt = '', lastFire = '', lastWater = '', lastWindRel = -1;
@@ -149,8 +84,8 @@ export function createHud(root, config) {
   return {
     setHints,
     // New world (mission start): redraw the static minimap layer.
-    setWorld: drawStatic,
-    addMapBox(b) { sc.fillStyle = MM.obstacle; rect(b); },
+    setWorld: minimap.setWorld,
+    addMapBox: minimap.addMapBox,
     // Badges (REC, thermal, spraying) and the photo flash.
     setBadges(b) {
       const key = `${b.rec ? 1 : 0}${b.thermal ? 1 : 0}${b.spray ? 1 : 0}`;
@@ -274,29 +209,7 @@ export function createHud(root, config) {
       put(el.fps, `${s.fps.toFixed(0)} (${s.ms.toFixed(1)} ms)${s.quality ? ` · ${s.quality}` : ''}`);
       if (now > toastUntil) el.toast.style.opacity = '0';
 
-      // window centre follows the drone, clamped so the window stays on the map
-      const lim = half - C / S;
-      const cx = Math.min(lim, Math.max(-lim, t.pos[0])), cz = Math.min(lim, Math.max(-lim, t.pos[2]));
-      const toX = (x) => C + (x - cx) * S, toZ = (z) => C + (z - cz) * S;
-      mm.fillStyle = MM.bg; mm.fillRect(0, 0, VIEW, VIEW);
-      mm.drawImage(stat, O + cx * S - C, O + cz * S - C, VIEW, VIEW, 0, 0, VIEW, VIEW);
-      for (let i = 0; i < s.rings.length; i++) {
-        const g = s.rings[i];
-        mm.fillStyle = g.passed ? '#3ccf8e' : '#ffc247';
-        mm.beginPath(); mm.arc(toX(g.x), toZ(g.z), 4, 0, Math.PI * 2); mm.fill();
-      }
-      if (s.marks) { // marks the pilot placed (found victims, marked defects)
-        mm.fillStyle = '#d64545';
-        for (let i = 0; i < s.marks.length; i++) { mm.beginPath(); mm.arc(toX(s.marks[i].x), toZ(s.marks[i].z), 4, 0, Math.PI * 2); mm.fill(); }
-      }
-      mm.fillStyle = MM.text; mm.font = '400 18px Bahnschrift, system-ui, sans-serif'; mm.fillText('Peta mini', 12, 26);
-      mm.save();
-      // the arrow sits at the centre; near the world edge it moves off-centre, and it is kept inside the panel
-      mm.translate(Math.min(VIEW - 10, Math.max(10, toX(t.pos[0]))), Math.min(VIEW - 10, Math.max(10, toZ(t.pos[2]))));
-      mm.rotate((t.yaw * Math.PI) / 180);
-      mm.fillStyle = '#ff8a1f'; mm.strokeStyle = '#05090c'; mm.lineWidth = 1.5;
-      mm.beginPath(); mm.moveTo(0, -10); mm.lineTo(7, 8); mm.lineTo(0, 4); mm.lineTo(-7, 8); mm.closePath(); mm.fill(); mm.stroke();
-      mm.restore();
+      minimap.update(s);
     },
   };
 }
