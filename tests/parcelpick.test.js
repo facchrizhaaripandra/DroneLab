@@ -47,13 +47,14 @@ test('the run config keeps the parcels, drops the pool, and pickup/drop are the 
   assert.deepEqual(parcelsOf({ pickup: { x: 1, z: 2, r: 3 }, drop: { x: 4, z: 5, r: 4 } }).map((p) => p.id), [1]);
 });
 
-test('every candidate spot in the city is open: no wall, roof, tree or car over it', () => {
+test('every candidate spot in the city is open (no wall, roof, tree or car over it) and away from the pad H', () => {
   const pool = kota().mission.spotPool;
   const scene = JSON.parse(readFileSync(new URL('../public/scenes/s6_kota_pengiriman/scene.json', import.meta.url), 'utf8'));
   for (const s of [...pool.pickups, ...pool.drops]) {
     const y = s.y || 0, r = s.r + 1.5;
     const hit = scene.colliders.find((c) => c[4] > y + 0.3 && c[1] < y + 60 && s.x + r > c[0] && s.x - r < c[3] && s.z + r > c[2] && s.z - r < c[5]);
     assert.equal(hit, undefined, `${s.id} blocked by ${hit}`);
+    assert.ok(Math.hypot(s.x, s.z) >= 15, `${s.id} is on top of the pad H`); // the drone starts there
   }
 });
 

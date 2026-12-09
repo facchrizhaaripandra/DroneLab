@@ -408,7 +408,7 @@ export const SCENARIOS = {
     "minLeg": 60,
     "maxLeg": 230,
     "pickups": [
-     {"id": "depo_gudang", "name": "Depo gudang logistik", "x": 0, "z": 0, "r": 3},
+     {"id": "depo_gudang", "name": "Depo gudang logistik", "x": -29, "z": 2, "r": 3},
      {"id": "depo_rs", "name": "Depo dekat rumah sakit", "x": -275, "z": -171, "r": 3},
      {"id": "depo_selatan", "name": "Depo selatan", "x": 0, "z": -169, "r": 3}
     ],
