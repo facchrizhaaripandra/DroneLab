@@ -1,7 +1,7 @@
 // Minimap goal: what the header and the route line point at, per mission state (minimap.js mapTarget).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapTarget } from '../src/minimap.js';
+import { mapTarget, mapZoom } from '../src/minimap.js';
 
 const run = (id, extra = {}) => ({ def: { id }, done: false, carrying: false, delivered: false, found: new Set(), phase: 0, ...extra });
 
@@ -36,4 +36,13 @@ test('no goal in free flight, after the end, or while still climbing in training
   assert.equal(mapTarget(null, {}, [], [0, 0, 0]), null);
   assert.equal(mapTarget(run('m4_delivery', { done: true }), { mission: {} }, [], [0, 0, 0]), null);
   assert.equal(mapTarget(run('latihan_terbang'), {}, [], [0, 0, 0]), null);
+});
+
+test('mapZoom: closer view over and near the M3 field, normal elsewhere', () => {
+  const cfg = { mission: { field: { min: [-74, -52], max: [-16, -24], cell: 2 } } };
+  assert.ok(mapZoom(cfg, [-40, 6, -40]) > 2, 'above the field');
+  assert.ok(mapZoom(cfg, [-10, 6, -30]) > 2, '6 m beside it');
+  assert.equal(mapZoom(cfg, [0, 20, 0]), 1, 'at H, about 29 m away');
+  assert.equal(mapZoom({ mission: {} }, [0, 0, 0]), 1, 'missions without a field');
+  assert.equal(mapZoom(null, [0, 0, 0]), 1);
 });

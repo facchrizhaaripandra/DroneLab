@@ -10,10 +10,20 @@ const FONT = 'Bahnschrift, "Segoe UI", system-ui, sans-serif';
 const TAU = Math.PI * 2;
 const COL = {
   bg: '#18303d', outside: '#0c171e', box: '#3d5666', boxEdge: '#56717f', tree: '#2f6b4a', obstacle: '#ff8a1f',
-  field: '#2f6a35', rows: 'rgba(120,190,110,0.35)', fieldEdge: '#8fe08a', no: '#ff5a4e', river: '#4f9fe0', riverEdge: '#9fd0ff',
+  field: '#2f6a35', rows: 'rgba(120,190,110,0.35)', no: '#ff5a4e', river: '#4f9fe0', riverEdge: '#9fd0ff',
   route: '#ffd44d', pickup: '#ffc247', drop: '#3ccf8e', home: '#eef3f6', text: '#dfe8ee', muted: '#9fb3c1', ink: '#05090c',
 };
 const TRAIL_N = 240, TRAIL_STEP = 1.5; // points kept, metres between points
+const ZOOM_NEAR = 2.2, NEAR_M = 20;   // M3: closer view (about 100 m across) within NEAR_M of the field
+const WET = [104, 72, 46];            // sprayed soil, the same dark brown as in 3D (paddy.js)
+
+// Zoom the map should go to: ZOOM_NEAR over or near the M3 field, else 1. Pure (tests call it).
+export function mapZoom(cfg, pos) {
+  const f = cfg && cfg.mission && cfg.mission.field;
+  if (!f) return 1;
+  const dx = Math.max(f.min[0] - pos[0], 0, pos[0] - f.max[0]), dz = Math.max(f.min[1] - pos[2], 0, pos[2] - f.max[1]);
+  return Math.hypot(dx, dz) <= NEAR_M ? ZOOM_NEAR : 1;
+}
 
 const fmtM = (d) => `${Math.round(d)} m`;
 
@@ -94,6 +104,7 @@ export function createMinimap(canvas) {
   const trail = new Float32Array(TRAIL_N * 2);
   let trailLen = 0, trailHead = 0;
   const tgt = {};
+  let zoom = 1, lastT = 0;
 
   const box = (b) => sc.fillRect(O + (b.x - b.w / 2) * S, O + (b.z - b.d / 2) * S, b.w * S, b.d * S);
   const boxEdged = (b) => {
@@ -163,19 +174,18 @@ export function createMinimap(canvas) {
       }
       sc.strokeStyle = river ? COL.riverEdge : COL.no; sc.lineWidth = 2; sc.strokeRect(x, y, w, h);
     }
-    sc.strokeStyle = COL.fieldEdge; sc.lineWidth = 2; sc.strokeRect(fx, fy, fw, fh);
     const nx = Math.round((f.max[0] - f.min[0]) / f.cell), nz = Math.round((f.max[1] - f.min[1]) / f.cell);
     cov.width = nx; cov.height = nz;
     covImg = cc.createImageData(nx, nz);
   }
 
-  // Sprayed cells, blue: light when sprayed a little, strong once the dose is in the target range.
+  // Sprayed cells, dark brown like the wet soil in 3D: faint after a first pass, full once the dose is in range.
   function updateCoverage(agri) {
     const d = covImg.data, area = agri.m.field.cell * agri.m.field.cell, lo = agri.m.dose.lo * area;
     for (let i = 0; i < agri.nx; i++) for (let j = 0; j < agri.nz; j++) {
       const k = i * agri.nz + j, p = (j * agri.nx + i) * 4, v = agri.kind[k] ? 0 : agri.dose[k];
-      d[p] = 110; d[p + 1] = 220; d[p + 2] = 255;
-      d[p + 3] = v <= 0 ? 0 : v >= lo ? 150 : 70;
+      d[p] = WET[0]; d[p + 1] = WET[1]; d[p + 2] = WET[2];
+      d[p + 3] = v <= 0 ? 0 : Math.round(235 * Math.min(1, 0.45 + 0.55 * v / lo)); // same ramp as the 3D mask
     }
     cc.putImageData(covImg, 0, 0);
   }
@@ -205,19 +215,30 @@ export function createMinimap(canvas) {
   function update(s) {
     const t = s.tel, run = s.run, g = mm;
     if (t.mode !== 'landed' || trailLen) pushTrail(t.pos[0], t.pos[2]);
+    // M3: zoom in smoothly near the field (about 0.4 s), back out when flying away
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const dt = lastT ? Math.min(0.2, (now - lastT) / 1000) : 1;
+    lastT = now;
+    zoom += (mapZoom(cfg, t.pos) - zoom) * Math.min(1, dt * 6);
+    const Z = S * zoom; // px per metre on the panel now
     // window centre follows the drone, clamped so the window stays on the map
-    const lim = half - C / S;
+    const lim = half - C / Z;
     const cx = Math.min(lim, Math.max(-lim, t.pos[0])), cz = Math.min(lim, Math.max(-lim, t.pos[2]));
-    const toX = (x) => C + (x - cx) * S, toZ = (z) => C + (z - cz) * S;
+    const toX = (x) => C + (x - cx) * Z, toZ = (z) => C + (z - cz) * Z;
     g.fillStyle = COL.outside; g.fillRect(0, 0, VIEW, VIEW);
-    g.drawImage(stat, O + cx * S - C, O + cz * S - C, VIEW, VIEW, 0, 0, VIEW, VIEW);
+    g.drawImage(stat, O + cx * S - C / zoom, O + cz * S - C / zoom, VIEW / zoom, VIEW / zoom, 0, 0, VIEW, VIEW);
 
     if (covImg && run && run.agri) {
       updateCoverage(run.agri);
       const f = mission.field;
-      g.imageSmoothingEnabled = false;
-      g.drawImage(cov, toX(f.min[0]), toZ(f.min[1]), (f.max[0] - f.min[0]) * S, (f.max[1] - f.min[1]) * S);
-      g.imageSmoothingEnabled = true;
+      g.drawImage(cov, toX(f.min[0]), toZ(f.min[1]), (f.max[0] - f.min[0]) * Z, (f.max[1] - f.min[1]) * Z); // smoothed: soft edges as in 3D
+    }
+    if (mission && mission.field) { // M3 target: dashed yellow outline, bamboo stakes at the corners
+      const f = mission.field, x0 = toX(f.min[0]), y0 = toZ(f.min[1]), x1 = toX(f.max[0]), y1 = toZ(f.max[1]);
+      g.strokeStyle = COL.ink; g.lineWidth = 5; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      g.strokeStyle = COL.route; g.lineWidth = 3; g.setLineDash([8, 5]); g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]);
+      g.fillStyle = '#d9c27a'; g.strokeStyle = COL.ink; g.lineWidth = 1.5;
+      for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill(); g.stroke(); }
     }
     if (trailLen > 1) { // flight trail, dashed
       g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; g.setLineDash([3, 5]);
@@ -250,9 +271,9 @@ export function createMinimap(canvas) {
     const dx = Math.min(VIEW - 12, Math.max(12, toX(t.pos[0]))), dy = Math.min(VIEW - 12, Math.max(HEAD + 12, toZ(t.pos[2])));
     const goal = cfg ? mapTarget(run, cfg, s.rings, t.pos, tgt) : null;
     if (goal) {
-      if (goal.area) { // outline the area to reach
+      if (goal.area && goal.kind !== 'field') { // outline the area to reach (the M3 field has its own outline)
         g.strokeStyle = COL.route; g.lineWidth = 3;
-        g.strokeRect(toX(goal.area.min[0]), toZ(goal.area.min[1]), (goal.area.max[0] - goal.area.min[0]) * S, (goal.area.max[1] - goal.area.min[1]) * S);
+        g.strokeRect(toX(goal.area.min[0]), toZ(goal.area.min[1]), (goal.area.max[0] - goal.area.min[0]) * Z, (goal.area.max[1] - goal.area.min[1]) * Z);
       }
       if (goal.dist > 4) { // route: dashed line to the goal, stopped at the panel edge, with the distance
         const gx = toX(goal.x), gy = toZ(goal.z), e = edgePoint(dx, dy, gx, gy, 14);
@@ -284,9 +305,10 @@ export function createMinimap(canvas) {
     g.fillStyle = COL.no; g.beginPath(); g.moveTo(0, -11); g.lineTo(4, -3); g.lineTo(-4, -3); g.closePath(); g.fill();
     g.fillStyle = COL.home; g.font = `700 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('U', 0, 4);
     g.restore();
-    const sx = 14, sy = VIEW - 14, sw = 50 * S;
+    const bar = zoom > 1.6 ? 20 : 50; // m: the bar stays a sensible length when zoomed in
+    const sx = 14, sy = VIEW - 14, sw = bar * Z;
     g.strokeStyle = COL.text; g.lineWidth = 2; g.beginPath(); g.moveTo(sx, sy - 5); g.lineTo(sx, sy); g.lineTo(sx + sw, sy); g.lineTo(sx + sw, sy - 5); g.stroke();
-    g.fillStyle = COL.text; g.font = `600 14px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('50 m', sx + sw + 6, sy + 1);
+    g.fillStyle = COL.text; g.font = `600 14px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(`${bar} m`, sx + sw + 6, sy + 1);
 
     // header: the next goal in words (or just the panel name)
     g.fillStyle = 'rgba(5,9,12,0.72)'; g.fillRect(0, 0, VIEW, HEAD);
