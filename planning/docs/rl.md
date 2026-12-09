@@ -59,7 +59,9 @@ waktu ≤ 10%, pelanggaran zona identik.
 | lahan: lajur menembus noSpray (sengaja) | 100.0% / 98.5% (+1.5) | 139 s / 139 s (0%) | ya (16 sel) / ya (40,5 L) | ya |
 | kota: urutan klasik | – | 52 s / 54 s (5%) | tidak / tidak | ya |
 | acak: urutan klasik | – | 52 s / 54 s (3%) | tidak / tidak | ya |
-| kota: rute menembus noFly (sengaja) | – | 50 s / 52 s (4%) | ya (2 segmen) / ya (3,1 s) | ya |
+| kota (+ zona noFly uji): rute menembus noFly (sengaja) | – | 50 s / 52 s (4%) | ya (2 segmen) / ya (3,1 s) | ya |
+
+Sejak Peran A menghapus zona noFly M4, kasus pelanggaran noFly memakai dunia uji sendiri: salinan peta kota ditambah satu zona noFly di jalur lurus (`rl_parity.nofly_test_world`; `replay_parts.mjs` menerima path berkas dunia). Waktu M4 menghitung manuver capit otomatis bila simulator memilikinya (`docs/asumsi.md` butir 51).
 
 **Lulus untuk semua jalur yang bisa dipilih RL.** Yang diperbaiki agar lulus (temuan R3):
 

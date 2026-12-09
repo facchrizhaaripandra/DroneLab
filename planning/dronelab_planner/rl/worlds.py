@@ -25,18 +25,24 @@ def gateway_limits(stored_limits: Any = None) -> dict[str, Any]:
             "max_statements": sp["dsl"]["max_statements"], "bounds": stored_limits}
 
 
-def gateway_body(scenario: str, variant: str, **params: Any) -> dict[str, Any]:
-    """Isi `POST /plan` seperti yang diteruskan gateway untuk dunia `backend/worlds/`."""
-    path = worlds_dir() / f"{scenario}__{variant}.json"
-    stored = json.loads(path.read_text(encoding="utf-8"))
+def gateway_body(scenario: str, variant: str, stored: dict[str, Any] | None = None,
+                 **params: Any) -> dict[str, Any]:
+    """Isi `POST /plan` seperti yang diteruskan gateway untuk dunia `backend/worlds/`.
+
+    `stored` (isi berkas dunia, bentuk sama) dipakai sebagai ganti berkas, mis. dunia uji.
+    """
+    if stored is None:
+        path = worlds_dir() / f"{scenario}__{variant}.json"
+        stored = json.loads(path.read_text(encoding="utf-8"))
     return {"scenario": scenario, "world": stored["config"], "goal": {},
             "params": {"variant": variant, "limits": gateway_limits(stored.get("limits")),
                        **params}}
 
 
-def gateway_problem(scenario: str, variant: str, **params: Any) -> tuple[Problem, Prepared]:
+def gateway_problem(scenario: str, variant: str, stored: dict[str, Any] | None = None,
+                    **params: Any) -> tuple[Problem, Prepared]:
     """Problem planner untuk dunia uji, sama persis dengan yang dipakai `/plan`."""
-    pre = prepare_gateway(gateway_body(scenario, variant, **params))
+    pre = prepare_gateway(gateway_body(scenario, variant, stored, **params))
     return Problem.from_dict(pre.mission), pre
 
 
