@@ -119,15 +119,15 @@ test('score: accuracy per parcel, full marks only when all three are delivered',
 
 import { legsOf, legTimes, legFactor, legLimitS } from '../src/parcelpick.js';
 
-test('every leg has its own limit: distance / 5 m/s + 25 s, from the pad H, then from the previous drop', () => {
+test('every leg has its own limit: distance / 5 m/s + 35 s, from the pad H, then from the previous drop', () => {
   const cfg = withPickedParcels(kota(), seq([0]));
   const legs = legsOf(cfg.mission);
   assert.equal(legs.length, 6);
   assert.deepEqual(legs.map((l) => l.kind), ['pickup', 'drop', 'pickup', 'drop', 'pickup', 'drop']);
   const [p1, p2] = cfg.mission.parcels;
-  assert.equal(legs[0].limit_s, Math.ceil(Math.hypot(p1.pickup.x, p1.pickup.z) / 5 + 25));
+  assert.equal(legs[0].limit_s, Math.ceil(Math.hypot(p1.pickup.x, p1.pickup.z) / 5 + 35));
   assert.equal(legs[2].limit_s, legLimitS(p1.drop, p2.pickup));
-  assert.equal(legLimitS({ x: 0, z: 0 }, { x: 0, z: 0 }), 25);
+  assert.equal(legLimitS({ x: 0, z: 0 }, { x: 0, z: 0 }), 35);
 });
 
 test('leg points: on time 0.8 plus a bonus for the time left, late at most 0.6, not reached 0', () => {

@@ -68,7 +68,7 @@ def parcels_of(mission: dict) -> list[dict]:
 
 # ---- Countdowns: one per leg (to the pickup, then pickup -> drop), same as src/parcelpick.js ----
 LEG_SPEED = 5  # m/s the limit assumes
-LEG_EXTRA_S = 25  # s on top: climb, descend, gripper
+LEG_EXTRA_S = 35  # s on top: climb to a safe height, descend, gripper
 
 
 def leg_limit_s(a: dict, b: dict) -> int:

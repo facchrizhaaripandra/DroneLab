@@ -46,7 +46,7 @@ export function parcelsOf(mission) {
 
 // ---- Countdowns: one per leg (to the pickup, then pickup -> drop), separate for every parcel ----
 export const LEG_SPEED = 5;     // m/s the limit assumes
-export const LEG_EXTRA_S = 25;  // s on top: climb, descend, gripper
+export const LEG_EXTRA_S = 35;  // s on top: climb to a safe height, descend, gripper
 export const HOT_S = 10;        // s: the countdown turns red
 
 export const legLimitS = (from, to) => Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / LEG_SPEED + LEG_EXTRA_S);
