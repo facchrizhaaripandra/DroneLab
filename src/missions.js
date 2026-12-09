@@ -12,6 +12,7 @@ import { STEP } from './config.js';
 import { visibleObjects } from './vision.js';
 import { makeAgri, sprayStep, agriSummary, refill } from './agri.js';
 import { markedVictim, markedDefects, inspectionState } from './scoring.js';
+import { Grabber } from './grab.js';
 
 const FIRE_H = 15;      // m, heat reaches this high above a fire zone
 const BURN_RATE = 0.12; // damage per second inside a fire zone (about 8 s to wreck the camera)
@@ -42,6 +43,7 @@ export class MissionRun {
     this.hover = 0;
     this.carrying = false;
     this.delivered = false;
+    this.grab = new Grabber();  // M4: automatic gripper manoeuvre after P (main.js and headless.js step it)
     this.inNoFly = false;
     this.seenCollisions = 0;
     this.seenRings = 0;
@@ -130,8 +132,8 @@ export class MissionRun {
       const t = this.carrying ? m.drop : m.pickup;
       const d = Math.round(Math.hypot(sim.pos[0] - t.x, sim.pos[2] - t.z));
       this.progress = this.delivered ? 1 : this.carrying ? 0.5 : 0;
-      this.text = this.carrying ? `Antar paket ke zona hijau: ${d} m (tekan P rendah di zona)`
-        : `Ambil paket di titik kuning: ${d} m (tekan P rendah di titik)`;
+      this.text = this.grab.active ? this.grab.text : this.carrying ? `Antar paket ke zona hijau: ${d} m (tekan P di bawah 3 m)`
+        : `Ambil paket di titik kuning: ${d} m (tekan P di bawah 3 m)`;
       if (z) this.text += ' | ZONA TERLARANG';
     }
     else if (id === 'm1_sar') this._stepSar(dt, sim, landedHome);
@@ -295,23 +297,51 @@ export class MissionRun {
     return null;
   }
 
-  // P key. Returns a message for the toast, or null when this mission has no pickup.
-  pickupDrop(sim) {
-    if (this.def.id !== 'm4_delivery' || this.done) return null;
+  // Why P cannot be used now, or null when it can (M4 only).
+  _pickupDropRefusal(sim) {
     const m = this.config.mission;
     if (sim.mode !== 'flying' || sim.pos[1] > NEAR_ALT) return 'Terbang rendah (di bawah 3 m) dulu';
     if (!this.carrying) {
       if (Math.hypot(sim.pos[0] - m.pickup.x, sim.pos[2] - m.pickup.z) > m.pickup.r + ZONE_MARGIN) return 'Terlalu jauh dari titik ambil';
+    } else if (Math.hypot(sim.pos[0] - m.drop.x, sim.pos[2] - m.drop.z) > m.drop.r + ZONE_MARGIN) return 'Terlalu jauh dari zona antar';
+    return null;
+  }
+
+  // The claws have closed on the parcel / let it go: the pickup or drop event, at this pose.
+  _commitPickupDrop(sim) {
+    if (!this.carrying) {
       this.carrying = true;
       this.record('pickup', sim);
       return 'Paket diambil';
     }
-    if (Math.hypot(sim.pos[0] - m.drop.x, sim.pos[2] - m.drop.z) > m.drop.r + ZONE_MARGIN) return 'Terlalu jauh dari zona antar';
     this.carrying = false;
     this.delivered = true;
     this.record('drop', sim);
     this._finish('completed');
     return 'Paket dilepas';
+  }
+
+  // P key and the pickup()/drop() commands: checks the rule (below 3 m and in the zone), then the drone comes
+  // down by itself and the gripper closes or opens (grab.js). The event is recorded when the claws are done.
+  // Returns a message for the toast, or null when this mission has no pickup.
+  beginPickupDrop(sim) {
+    if (this.def.id !== 'm4_delivery' || this.done) return null;
+    if (this.grab.active) return 'Capit sedang bekerja';
+    const no = this._pickupDropRefusal(sim);
+    if (no) return no;
+    const m = this.config.mission, pick = !this.carrying;
+    const tx = pick ? m.pickup.x : sim.pos[0], tz = pick ? m.pickup.z : sim.pos[2];
+    const g = sim.ground ? sim.ground(tx, tz) : 0;
+    const ok = this.grab.start(sim, pick ? 'pickup' : 'drop', tx, tz, g,
+      (s) => this.onNotice(this._commitPickupDrop(s)), (msg) => this.onNotice(msg));
+    if (!ok) return 'Capit belum bisa dipakai';
+    return pick ? 'Turun ke paket, capit terbuka' : 'Turun ke zona, paket diletakkan';
+  }
+
+  // Instant pickup/drop without the manoeuvre (unit tests, the mock server). Same rule, same events.
+  pickupDrop(sim) {
+    if (this.def.id !== 'm4_delivery' || this.done) return null;
+    return this._pickupDropRefusal(sim) || this._commitPickupDrop(sim);
   }
 
   // Pause menu "Akhiri dan lihat skor": the pilot ends the run on purpose (counts as completed).

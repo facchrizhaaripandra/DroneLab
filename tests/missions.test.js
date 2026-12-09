@@ -29,6 +29,7 @@ test('mission configs are deterministic and M4 spots are clear of buildings', ()
       assert.ok(!buildings.some((b) => Math.abs(b.x - p.x) < b.w / 2 + 3 && Math.abs(b.z - p.z) < b.d / 2 + 3));
     }
     assert.ok(Math.hypot(m.pickup.x - m.drop.x, m.pickup.z - m.drop.z) >= 30);
+    assert.deepEqual(m.noFly, [], "no no-fly zones in generated worlds");
   }
   assert.equal(makeMissionConfig('rintangan', 42).rings.length, 1);
   assert.equal(makeMissionConfig('latihan_terbang', 42).rings.length, 0);
@@ -139,7 +140,9 @@ test('M4: a worse drop, no-fly time and collisions all lower the score', () => {
   const m = cfg.mission;
   const good = deliver(cfg, { dropAt: [m.drop.x, m.drop.z] }).run.result(80).score;
   const offDrop = deliver(cfg, { dropAt: [m.drop.x + 3.5, m.drop.z] }).run.result(80).score;
-  const noFly = deliver(cfg, { dropAt: [m.drop.x, m.drop.z], noFlyS: 3 }).run.result(80).score;
+  // the generated worlds have no no-fly zones any more, but the scorer still counts one if a world has it
+  const zoned = { ...cfg, mission: { ...m, noFly: [{ min: [m.drop.x - 40, m.drop.z - 40], max: [m.drop.x - 28, m.drop.z - 28] }] } };
+  const noFly = deliver(zoned, { dropAt: [m.drop.x, m.drop.z], noFlyS: 3 }).run.result(80).score;
   const hits = deliver(cfg, { dropAt: [m.drop.x, m.drop.z], collisions: 2 }).run.result(80).score;
   assert.ok(offDrop < good && noFly < good && hits < good, [good, offDrop, noFly, hits].join(','));
 });

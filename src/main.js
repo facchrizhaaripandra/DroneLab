@@ -11,6 +11,7 @@ const GIMBAL_RATE = 45; // derajat per detik, kecepatan gimbal drone konsumen (s
 import { buildWorld } from "./world.js";
 import { makeMissionConfig, normalizeConfig } from "./worldconfig.js";
 import { createDrone } from "./drone.js";
+import { createCargo } from "./cargo.js";
 import { FollowCamera } from "./camera.js";
 import { createInput } from "./input.js";
 import { Autopilot } from "./autopilot.js";
@@ -86,6 +87,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft shadow edges instead of jagged ones
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // filmic highlights: the sky and white roofs no longer clip
 renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true; // the water level inside the M3 spray tanks
 document.getElementById("app").appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -112,6 +114,8 @@ let physics = new AabbPhysics(); // replaced by Rapier as soon as it has loaded 
 physics.setStatic(world.colliders);
 let sim = new Flight();
 const drone = createDrone(scene);
+drone.setSprayDetail(aq.effective(settings.graphics).renderScale);
+const cargo = createCargo(scene, drone); // M4: gripper, parcel and pallet
 let worldWater = makeWater(); // air di dunia yang sedang dimuat (water.js)
 newSim();
 // Hanya saat npm run dev: akses simulasi dari konsol browser untuk uji coba (window.__dronelab.sim).
@@ -145,6 +149,7 @@ const gateway = createGateway(GATEWAY_URL);
 // ---- settings: save, then apply to input, graphics and hints ----
 function applyGraphics() {
   world.setShadows(aq.effective(settings.graphics).shadows);
+  drone.setSprayDetail(aq.effective(settings.graphics).renderScale); // fewer spray droplets at lower quality
   hud.setScale(settings.graphics.hudScale);
   layout();
 }
@@ -170,6 +175,7 @@ const commander = new Commander({
     }),
   battery: () => (session ? session.battery.level : 100),
   setGimbal: (deg) => drone.setGimbalPitch(deg),
+  grab: () => (session && session.run ? session.run.grab : null),
   act(name, arg) {
     if (name === "pickup" || name === "drop") {
       const run = session && session.run;
@@ -179,7 +185,7 @@ const commander = new Commander({
         return "pickup: paket sudah dibawa";
       if (name === "drop" && !run.carrying)
         return "drop: tidak sedang membawa paket";
-      return run.pickupDrop(sim);
+      return run.beginPickupDrop(sim); // the command waits until the gripper is done (commander.js)
     }
     const msg = doAction(name, arg);
     return msg ? `${name}: ${msg}` : null;
@@ -429,6 +435,12 @@ function loadWorld(cfg) {
   drone.pipCamera.updateProjectionMatrix();
   setThermal(false);
   drone.setSpray(false);
+  // M3: the spray drone (side tanks, rear boom) only where there is a field to spray
+  drone.setSprayKit(!!(config.mission && config.mission.field && config.mission.dose));
+  drone.setSprayWind(config.wind);
+  drone.setTank(1);
+  // M4: the gripper drone, the parcel on its pallet at the pickup point
+  cargo.setMission(config.mission, chase.ground);
   drone.setGimbalPitch(-10, true);
   drone.setZoom(1, true);
   drone.setGimbalRoll(0, true);
@@ -878,7 +890,7 @@ events.on("input", (e) => {
       drone.setZoom(ZOOM.presets.find((p) => p > z + 0.01) || ZOOM.presets[0]);
     else drone.setZoom(z * (e.name === "zoom_in" ? 1.12 : 1 / 1.12));
   } else if (e.name === "pickup_drop") {
-    const msg = session.run && session.run.pickupDrop(sim);
+    const msg = session.run && session.run.beginPickupDrop(sim); // the drone comes down and grips by itself
     toast(msg || "Tidak ada paket di mode ini");
   } else if (e.name === "add_object") {
     if (session.kind !== "freeroam") {
@@ -1000,7 +1012,9 @@ function frame(now) {
       if (commander.state === "running") commander.step(STEP, sim);
       else if (commander.state === "paused") {
         /* step mode: hold still until the next Langkah */
-      } else if (autopilot.active) autopilot.step(sim);
+      } else if (session.run && session.run.grab.active)
+        session.run.grab.step(STEP, sim); // M4 gripper after P: a few seconds, the sticks wait
+      else if (autopilot.active) autopilot.step(sim);
       else sim.applyAction(input.action); // single entry point for every input source
       sim.step(STEP, physics);
       world.update(sim.pos);
@@ -1063,6 +1077,7 @@ function frame(now) {
   // Render with interpolation between the last two physics states.
   const alpha = acc / STEP;
   drone.update(sim, alpha, drawDt);
+  if (cargo.visible) cargo.update(drawDt, session && session.run);
   if (state === "menu")
     orbitCamera(now / 1000); // main menu backdrop: a slow orbit around the drone
   else
@@ -1207,6 +1222,7 @@ function updateHud(now) {
       progress: run ? run.progress : 0,
       rings: world.rings,
       marks: session.marks,
+      run: run || null, // minimap: next goal, spray coverage, parcel state
       deviceLabel:
         input.device === "gamepad"
           ? `Controller (${input.padType === "ps" ? "PlayStation" : "Xbox"})`
@@ -1231,7 +1247,8 @@ function updateHud(now) {
   if (run) {
     if (run.spraying && sim.mode !== "flying") run.setSpray(false, sim); // landed or crashed: the nozzle closes
     drone.setSpray(run.spraying);
-    if (run.spraying) drone.setSprayWidth(swathWidth(sim.pos[1]));
+    drone.setSprayWidth(swathWidth(sim.pos[1]));
+    if (run.agri) drone.setTank(run.agri.tank / run.agri.m.dose.capacity);
     if (run.agri && run.agri.total !== lastDose && now - lastPaint > 500) {
       lastDose = run.agri.total;
       lastPaint = now;

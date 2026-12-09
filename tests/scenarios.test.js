@@ -197,11 +197,8 @@ test('M4: titik ambil dan antar bebas dan terjangkau, zona terlarang tidak menut
       const x = p.x + Math.cos(k / 12 * 6.283) * (p.r + 1.5), z = p.z + Math.sin(k / 12 * 6.283) * (p.r + 1.5);
       assert.ok(!hits(s.colliders, x, g + 2, z, 0.5), `${name}: cakram penuh benda di (${x.toFixed(1)}, ${z.toFixed(1)})`);
     }
-    for (const nf of m.noFly) assert.ok(!(p.x > nf.min[0] - p.r && p.x < nf.max[0] + p.r && p.z > nf.min[1] - p.r && p.z < nf.max[1] + p.r), `${name} masuk zona terlarang`);
   }
-  // garis lurus ambil -> antar memotong paling sedikit satu zona terlarang
-  const cross = (r) => { let hit = false; for (let t = 0; t <= 1; t += 0.01) { const x = m.pickup.x + (m.drop.x - m.pickup.x) * t, z = m.pickup.z + (m.drop.z - m.pickup.z) * t; if (x > r.min[0] && x < r.max[0] && z > r.min[1] && z < r.max[1]) hit = true; } return hit; };
-  assert.ok(m.noFly.some(cross), 'zona terlarang harus menghalangi jalan lurus');
+  assert.deepEqual(m.noFly, [], 'tidak ada zona terlarang lagi');
   const d = Math.hypot(m.drop.x - m.pickup.x, m.drop.z - m.pickup.z);
   assert.ok(d > 60 && d < 260, `jarak ambil-antar ${d.toFixed(0)} m`);
 });

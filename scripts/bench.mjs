@@ -61,3 +61,19 @@ for (const [id, variant] of [['m1_sar', 'hutan'], ['m2_foto', 'hotel'], ['m3_agr
     for (let i = 0; i < N; i++) { f.step(STEP, []); run.step(STEP, f, 100, 0, 0); }
   });
 }
+
+// M3 spray droplets: once per drawn frame (not per physics step), full budget, spraying with wind.
+{
+  const { SprayPool } = await import('../src/spray.js');
+  const pool = new SprayPool();
+  const s = { on: true, nozzles: new Float32Array([-0.23, 4.8, 0.4, 0, 4.8, 0.4, 0.23, 4.8, 0.4]), count: 3, axis: [1, 0], alt: 5, swath: 4, vel: [2, 0, 0], wind: { speed: 3, dir: 70 }, ground: () => 0 };
+  const F = 20000;
+  for (let i = 0; i < 300; i++) pool.step(1 / 60, s); // fill the pool first
+  globalThis.gc?.();
+  const h0 = process.memoryUsage().heapUsed, t0 = performance.now();
+  for (let i = 0; i < F; i++) pool.step(1 / 60, s);
+  const ms = performance.now() - t0;
+  globalThis.gc?.();
+  const grow = (process.memoryUsage().heapUsed - h0) / 1024;
+  console.log(`${'SprayPool.step (2400 droplets)'.padEnd(34)} ${((ms * 1000) / F).toFixed(1)} us/frame   heap ${grow >= 0 ? '+' : ''}${grow.toFixed(0)} KB  (${pool.alive} alive)`);
+}

@@ -8,9 +8,10 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap180 = (a) => ((a + 180) % 360 + 360) % 360 - 180;
 const CMD_TIMEOUT = 120;   // s per command, so a stuck goto cannot hang the script
 const MAX_FREE_OPS = 500;  // jumps and counters resolved in one step (guards against runaway programs)
-const INSTANT = new Set(['look', 'photo', 'record', 'spray', 'pickup', 'drop', 'mark', 'speed']);
+const INSTANT = new Set(['look', 'photo', 'record', 'spray', 'mark', 'speed']);
 
-// ctx: { autopilot, detect(label)->bool, battery()->percent, act(name, arg)->message|null, setGimbal(deg) }
+// ctx: { autopilot, detect(label)->bool, battery()->percent, act(name, arg)->message|null, setGimbal(deg),
+//        grab()->Grabber|null (M4: pickup()/drop() wait while the gripper manoeuvre of grab.js runs) }
 export class Commander {
   constructor(ctx) {
     this.ctx = ctx;
@@ -123,6 +124,21 @@ export class Commander {
         if (msg) this._log(msg);
       }
       return true;
+    }
+
+    if (c.name === 'pickup' || c.name === 'drop') {
+      const g = this.ctx.grab ? this.ctx.grab() : null;
+      if (!c.started) {
+        c.started = true;
+        const msg = this.ctx.act(c.name);
+        if (msg) this._log(msg);
+      }
+      if (!g || !g.active) return true; // refused (message logged), done, or no manoeuvre in this world
+      g.step(dt, sim);
+      if (!g.active) return true; // finished in this step (the drop also ends the mission)
+      const ga = g.a; // the gripper decided this step's action
+      a.yaw = ga.yaw; a.climb = ga.climb; a.strafe = ga.strafe; a.forward = ga.forward;
+      return false;
     }
 
     if (c.name === 'takeoff') {
