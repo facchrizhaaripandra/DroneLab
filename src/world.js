@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { events } from './events.js';
 import { makeDefaultConfig } from './worldconfig.js';
 import { createPaddies } from './paddy.js';
+import { createDeliveryMarkers } from './beacon.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createFireField } from './fire.js';
 import { createSky, createBackdrop, HAZE } from './sky.js';
@@ -440,19 +441,12 @@ export function buildWorld(scene, config) {
     return { mesh, index, x: g.x, y: g.y, z: g.z, passed: false };
   });
 
-  // Mission markers (flat discs + a thin beacon) and no-fly zones (translucent red boxes).
+  // Mission markers: a light beam at the next target only (beacon.js), and no-fly zones (translucent red boxes).
+  let delivery = null;
   if (config.mission && config.mission.pickup) {
     const m = config.mission;
-    const disc = (spot, color) => {
-      const d = new THREE.Mesh(new THREE.CircleGeometry(spot.r, 32), new THREE.MeshBasicMaterial({ color }));
-      const g = real ? groundAt(spot.x, spot.z) : 0;
-      d.rotation.x = -Math.PI / 2; d.position.set(spot.x, 0.06 + g, spot.z);
-      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 14, 8), new THREE.MeshBasicMaterial({ color }));
-      beacon.position.set(spot.x + spot.r - 0.3, 7 + g, spot.z); // at the rim: the parcel and the gripper work in the middle
-      root.add(d, beacon);
-    };
-    disc(m.pickup, 0xf5b700);
-    disc(m.drop, 0x2ea66b);
+    delivery = createDeliveryMarkers(m, real ? groundAt : () => 0);
+    root.add(delivery.group);
     const zoneMat = new THREE.MeshBasicMaterial({ color: 0xd64545, transparent: true, opacity: 0.25, depthWrite: false });
     for (const z of m.noFly) {
       const w = z.max[0] - z.min[0], d = z.max[1] - z.min[1];
@@ -544,6 +538,9 @@ export function buildWorld(scene, config) {
     },
     // Shadows on/off (graphics setting). Only the sun casts shadows, so this is one flag.
     setShadows(on) { sun.castShadow = on; },
+    // M4 markers follow the parcel: pickup beam until it is picked up, then the drop beam. Once per drawn frame.
+    updateMarkers(t, pos, run) { if (delivery) delivery.update(t, pos, run); },
+    delivery,
     // Keeps the limited shadow area centered on the drone. The center snaps to whole shadow-map texels (in the
     // light's own plane): moving by fractions of a texel made every shadow edge shimmer while flying.
     followLight(px, pz) {

@@ -1088,6 +1088,7 @@ function frame(now) {
     );
   world.followLight(drone.group.position.x, drone.group.position.z);
   world.tick(now / 1000, camera.position);
+  world.updateMarkers(now / 1000, drone.group.position, session && session.run);
   // Mode "Kamera depan drone": layar penuh = gambar kamera drone (sama dengan popup), popup disembunyikan.
   const fpv =
     (state === "play" || state === "paused") && chase.mode.id === "fpv";
