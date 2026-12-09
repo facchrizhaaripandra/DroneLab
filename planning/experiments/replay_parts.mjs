@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // B8/B9: checks planner B's script parts with the simulator's own parser and flies them headless.
 //   node planning/experiments/replay_parts.mjs <dunia> <bagian1.dsl> [bagian2.dsl ...] [--wind kecepatan,arah]
-// <dunia>: m3_agri__sawah, m3_agri__lahan, m4_delivery__kota, m4_delivery__acak (backend/worlds).
+// <dunia>: m3_agri__sawah, m3_agri__lahan, m4_delivery__kota, m4_delivery__acak (backend/worlds), or the
+// path of a world file of the same shape ending in .json (test worlds, e.g. with an extra noFly zone).
 // Prints JSON: parse result of every part, the official result of every part, and for M3 the
 // combined dose score of all parts flown one after another (the simulator runs `scripts` in
 // sequence in one mission: "Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya").
@@ -21,7 +22,9 @@ import { agriSummary } from '../../src/agri.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export function replayParts(worldName, parts, wind = null) {
-  const world = JSON.parse(fs.readFileSync(path.join(ROOT, 'backend', 'worlds', `${worldName}.json`), 'utf8'));
+  const file = worldName.endsWith('.json') ? path.resolve(worldName)
+    : path.join(ROOT, 'backend', 'worlds', `${worldName}.json`);
+  const world = JSON.parse(fs.readFileSync(file, 'utf8'));
   const scene = world.config.scene
     ? JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'scenes', world.config.scene, 'scene.json'), 'utf8'))
     : null;

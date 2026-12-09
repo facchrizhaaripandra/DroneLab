@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 
 from dronelab_planner.core.geometry import segment_hits_rect
+from dronelab_planner.core.metrics import grab_seconds
 from dronelab_planner.core.planner import Plan, Problem, ProblemError, Waypoint, make_wp
 
 DEFAULT_RESERVE = 5.0      # cadangan baterai (%) sisa setelah satu paket + pulang (ASUMSI)
@@ -74,11 +75,20 @@ class RoutingInstance:
         self._EL = [(self._dkey[1 + 2 * i, 2 + 2 * i] + 2.0 * h)
                     * ((r0 + p["drain_kg"] * self.kg[i] * mul) / self.speed)
                     + 2.0 * h * r0 / self.speed
+                    + self._grab_energy(p, mul, self.kg[i])
                     for i in range(self.n)]
         self._climb = self.alt / self.speed * r0     # energi naik = turun (muatan 0)
         assert len(self._D) == k
 
     # ---- persiapan ----------------------------------------------------------
+    @staticmethod
+    def _grab_energy(p: dict[str, Any], mul: float, kg: float) -> float:
+        """Baterai manuver capit (melayang) di ambil (tanpa muatan) dan antar (bermuatan); sama
+        dengan `core.metrics.simulate`. Nol bila simulator tanpa capit (`grab_enabled`)."""
+        idle = float(p["drain_idle"]) * mul
+        return (idle * grab_seconds("pickup")
+                + (idle + float(p["drain_kg"]) * kg * mul) * grab_seconds("drop"))
+
     def _check_points(self) -> None:
         """Titik ambil/antar tidak boleh berada di dalam zona noFly."""
         for i, (x, z) in enumerate(self.key_pts):

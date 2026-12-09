@@ -1,6 +1,7 @@
 import pytest
 from dronelab_planner.core.metrics import (
     GOTO_OVERHEAD_S,
+    GRAB_S,
     TURN_S_PER_180,
     assign_times,
     compute_metrics,
@@ -54,7 +55,8 @@ def test_count_turns_zigzag():
     assert count_turns([make_wp(0, 0, 5), make_wp(0, 5, 5), make_wp(0, 9, 5)]) == 0  # lurus
 
 
-def test_energy_model_with_payload(delivery_problem):
+def test_energy_model_with_payload(delivery_problem, monkeypatch):
+    monkeypatch.setenv("DRONELAB_SIM_GRAB", "0")          # angka persis tanpa manuver capit
     params = {**delivery_problem.params(), "speed": 4}
     wps = [make_wp(0, 0, 10, "takeoff"),                  # naik 10 m = 2.5 s, 0.13 %/s
            make_wp(40, 0, 10, "pickup", 1.5),             # 10 s, 0.13 %/s
@@ -63,6 +65,24 @@ def test_energy_model_with_payload(delivery_problem):
     assert 100 - sim["final_battery"] == pytest.approx(0.325 + 1.3 + 2.05)
     params["drain_mul"] = 2
     assert 100 - simulate(params, (0, 0), wps)["final_battery"] == pytest.approx(2 * 3.675)
+
+
+def test_grab_manoeuvre_time_and_energy(delivery_problem, monkeypatch):
+    """Capit otomatis (src/grab.js): pickup/drop menambah waktu, dan baterai seperti melayang."""
+    params = {**delivery_problem.params(), "speed": 4}
+    wps = [make_wp(0, 0, 10, "takeoff"), make_wp(40, 0, 10, "pickup", 1.5),
+           make_wp(80, 0, 10, "drop")]
+    monkeypatch.setenv("DRONELAB_SIM_GRAB", "0")
+    t0, s0 = assign_times(wps, speed=4), simulate(params, (0, 0), wps)
+    monkeypatch.setenv("DRONELAB_SIM_GRAB", "1")
+    t1, s1 = assign_times(wps, speed=4), simulate(params, (0, 0), wps)
+    gp, gd = GRAB_S["pickup"], GRAB_S["drop"]
+    assert t1[1]["t"] - t0[1]["t"] == pytest.approx(gp)       # event pickup setelah capit
+    assert t1[2]["t"] - t0[2]["t"] == pytest.approx(gp + gd)
+    assert s1["total_time"] - s0["total_time"] == pytest.approx(gp + gd)
+    idle, kg = params["drain_idle"] * params["drain_mul"], params["drain_kg"] * 1.5
+    assert s0["final_battery"] - s1["final_battery"] == pytest.approx(
+        idle * gp + (idle + kg * params["drain_mul"]) * gd)
 
 
 def test_no_drain_on_ground(spray_problem):
