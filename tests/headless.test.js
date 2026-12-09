@@ -10,13 +10,14 @@ import { normalizeConfig, makeMissionConfig } from '../src/worldconfig.js';
 const script = (name) => fs.readFileSync(new URL(`../examples/scripts/${name}.dsl`, import.meta.url), 'utf8');
 const world = (id) => JSON.parse(fs.readFileSync(new URL(`../backend/worlds/${id}.json`, import.meta.url), 'utf8'));
 
-test('M4 kota: the example script picks up, delivers and scores full marks', () => {
+test('M4 kota: the example script picks up and delivers inside both countdowns', () => {
   const { out } = replay('m4_delivery__kota', script('m4_kota'));
   assert.equal(out.ok, true);
   assert.equal(out.script_state, 'done');
   assert.equal(out.ended_by_player, false); // the drop finished the mission, not the end of the script
   assert.equal(out.result.completed, true);
-  assert.equal(out.result.score, 100);
+  assert.match(out.result.breakdown.find((r) => r.name === 'Ketepatan waktu').note, /tepat waktu 2 dari 2 kaki/);
+  assert.ok(out.result.score >= 95, `score ${out.result.score}`);
   assert.deepEqual(out.log.filter((e) => e.type === 'pickup' || e.type === 'drop').map((e) => e.type), ['pickup', 'drop']);
 });
 

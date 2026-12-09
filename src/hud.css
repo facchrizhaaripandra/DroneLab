@@ -50,6 +50,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05090c; }
 #goal .bar i { display: block; height: 100%; width: 0; background: var(--signal); transition: width 0.3s; }
 #goal .meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--steel); }
 #goal .meta #g-mode { color: var(--ink); font-weight: 600; }
+#goal .cd { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding: 4px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); font-size: 14px; color: var(--steel); }
+#goal .cd[hidden] { display: none; }
+#goal .cd b { font-size: 20px; color: var(--ink); }
+#goal .cd.hot, #goal .cd.late { background: rgba(255, 90, 78, 0.18); }
+#goal .cd.hot b, #goal .cd.late b, #goal .cd.late span { color: var(--bad); }
+#goal .cd.hot b { animation: cd-pulse 1s steps(2) infinite; }
+@keyframes cd-pulse { 50% { opacity: 0.55; } }
 
 #status { left: 966px; top: 36px; width: 250px; height: 132px; }
 #status .row { height: 23px; font-size: 15px; font-weight: 600; }

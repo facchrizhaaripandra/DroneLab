@@ -113,5 +113,56 @@ test('score: accuracy per parcel, full marks only when all three are delivered',
   const part = scoreFromEvents('m4_delivery', cfg, two, { ...fin, reason: 'timeout' });
   const acc2 = part.breakdown.find((b) => b.name === 'Ketepatan');
   assert.ok(Math.abs(acc2.points - acc.max * 2 / 3) < 0.11);
-  assert.equal(part.breakdown.find((b) => b.name === 'Waktu').points, 0);
+  assert.match(part.breakdown.find((b) => b.name === 'Ketepatan waktu').note, /dari 6 kaki/); // the third drop leg is missing
+});
+
+import { legsOf, legTimes, legFactor, legLimitS } from '../src/parcelpick.js';
+
+test('every leg has its own limit: distance / 5 m/s + 25 s, from the pad H, then from the previous drop', () => {
+  const cfg = withPickedParcels(kota(), seq([0]));
+  const legs = legsOf(cfg.mission);
+  assert.equal(legs.length, 6);
+  assert.deepEqual(legs.map((l) => l.kind), ['pickup', 'drop', 'pickup', 'drop', 'pickup', 'drop']);
+  const [p1, p2] = cfg.mission.parcels;
+  assert.equal(legs[0].limit_s, Math.ceil(Math.hypot(p1.pickup.x, p1.pickup.z) / 5 + 25));
+  assert.equal(legs[2].limit_s, legLimitS(p1.drop, p2.pickup));
+  assert.equal(legLimitS({ x: 0, z: 0 }, { x: 0, z: 0 }), 25);
+});
+
+test('leg points: on time 0.8 plus a bonus for the time left, late at most 0.6, not reached 0', () => {
+  assert.equal(legFactor(0, 50), 1);
+  assert.equal(legFactor(50, 50), 0.8);
+  assert.equal(legFactor(25, 50), 0.9);
+  assert.equal(legFactor(60, 50), 0.6 * 0.8);
+  assert.equal(legFactor(100, 50), 0);
+  assert.equal(legFactor(null, 50), 0);
+});
+
+test('leg times come from the log, matched by parcel id or in order for old logs', () => {
+  const legs = [{ parcel: 1, kind: 'pickup', limit_s: 30 }, { parcel: 1, kind: 'drop', limit_s: 40 }, { parcel: 2, kind: 'pickup', limit_s: 30 }];
+  const log = [{ t_ms: 2000, type: 'takeoff' }, { t_ms: 12000, type: 'pickup', parcel: 1 }, { t_ms: 50000, type: 'drop', parcel: 1 }];
+  assert.deepEqual(legTimes(legs, log).map((l) => l.dur_s), [10, 38, null]);
+  const old = [{ t_ms: 0, type: 'takeoff' }, { t_ms: 5000, type: 'pickup' }, { t_ms: 9000, type: 'drop' }];
+  assert.deepEqual(legTimes(legs, old).map((l) => l.dur_s), [5, 4, null]);
+});
+
+test('the run counts down each leg separately and says on time or late at every pickup and drop', () => {
+  const cfg = withPickedParcels(kota(), seq([0]));
+  const run = new MissionRun('m4_delivery', cfg);
+  const sim = { pos: [0, 2, 0], mode: 'flying', yaw: 0 };
+  assert.equal(run.leg, null); // not before takeoff
+  run.step(0.1, sim, 100, 0, 0);
+  const [p1] = cfg.mission.parcels, limit = run.leg.limit_s;
+  assert.equal(run.leg.kind, 'pickup');
+  for (let i = 0; i < 100; i++) run.step(0.1, sim, 100, 0, 0); // 10 s
+  assert.ok(Math.abs(run.leg.left_s - (limit - 10)) < 0.2);
+  assert.match(run.pickupDrop({ ...sim, pos: [p1.pickup.x, 2, p1.pickup.z] }), /tepat waktu, sisa \d+ s/);
+  assert.equal(run.leg.kind, 'drop');
+  assert.ok(run.leg.left_s > run.leg.limit_s - 0.01); // a fresh countdown for the next leg
+  for (let i = 0; i < (run.leg.limit_s + 5) * 10; i++) run.step(0.1, sim, 100, 0, 0);
+  assert.ok(run.leg.left_s < 0);
+  assert.match(run.pickupDrop({ ...sim, pos: [p1.drop.x, (p1.drop.y || 0) + 2, p1.drop.z] }), /terlambat [45] s/);
+  assert.equal(run.done, false); // late does not end the mission
+  const res = scoreFromEvents('m4_delivery', cfg, run.log, { reason: 'timeout', t_ms: run.tMs, battery: 60 });
+  assert.match(res.breakdown.find((b) => b.name === 'Ketepatan waktu').note, /tepat waktu 1 dari 6 kaki, terlambat [45] s, sisa \d+ s/);
 });

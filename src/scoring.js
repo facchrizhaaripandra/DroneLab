@@ -5,7 +5,7 @@
 import { getMission, gradeOf } from './catalog.js';
 import { project, inFrame, bearing, angDiff } from './camera-model.js';
 import { makeAgri, refill, sprayStep, agriSummary } from './agri.js';
-import { parcelsOf } from './parcelpick.js';
+import { parcelsOf, legsOf, legTimes, legFactor } from './parcelpick.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -319,7 +319,12 @@ function scoreM4(ctx) {
     : `jatuh ${sum.toFixed(1)} m dari pusat zona`;
   add('accuracy', 'Ketepatan', n ? acc / n : 0, accText);
   add('cargo', 'Kondisi barang', (1 - collisions / 3) * half, `${collisions} tabrakan`);
-  add('time', 'Waktu', all ? timeFactor(fin.t_ms, def.par_time_s) : 0, `acuan ${def.par_time_s} s`);
+  // Countdowns: every leg (to the pickup, then to the drop) has its own limit; late legs lose points, time left is a bonus.
+  const legs = legTimes(legsOf(m), log);
+  const ok = legs.filter((l) => l.dur_s !== null && l.dur_s <= l.limit_s), late = legs.filter((l) => l.dur_s !== null && l.dur_s > l.limit_s);
+  const left = ok.reduce((a, l) => a + l.limit_s - l.dur_s, 0), over = late.reduce((a, l) => a + l.dur_s - l.limit_s, 0);
+  const timeText = `tepat waktu ${ok.length} dari ${legs.length} kaki` + (late.length ? `, terlambat ${Math.round(over)} s` : '') + (ok.length ? `, sisa ${Math.round(left)} s` : '');
+  add('time', 'Ketepatan waktu', legs.length ? legs.reduce((a, l) => a + legFactor(l.dur_s, l.limit_s), 0) / legs.length : 0, timeText);
   add('battery', 'Baterai tersisa', Math.min(1, fin.battery / 60) * half, `${Math.round(fin.battery)}% tersisa`);
   add('zones', 'Kepatuhan zona', (1 - noFlyMs / 5000) * half, `${(noFlyMs / 1000).toFixed(1)} s di zona terlarang`);
   return { completed };

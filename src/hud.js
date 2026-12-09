@@ -3,6 +3,7 @@
 
 // Rect (stage px) where the drone camera is rendered under the transparent PIP panel.
 import { createMinimap } from './minimap.js';
+import { HOT_S } from './parcelpick.js';
 
 export const PIP_VIEW = { x: 954, y: 468, w: 254, h: 140 };
 
@@ -32,6 +33,7 @@ export function createHud(root, config) {
       <div class="row"><span>Baling</span><span id="t-dmg" class="dmg"></span></div></div>
     <div id="goal" class="panel"><h1 id="g-title">Latihan terbang</h1>
       <div class="big" id="g-main"></div><div class="bar"><i id="g-bar"></i></div>
+      <div id="g-cd" class="cd mono" hidden><span id="g-cd-l"></span><b id="g-cd-t"></b></div>
       <div class="meta mono"><span id="g-time"></span><span id="g-hit"></span><span id="g-mode"></span></div></div>
     <div id="status" class="panel"><h2>Status</h2>
       <div class="row"><span>Gateway</span><span id="s-gw" class="muted">...</span></div>
@@ -54,7 +56,7 @@ export function createHud(root, config) {
   const $ = (id) => root.querySelector('#' + id);
   const el = {
     alt: $('t-alt'), spd: $('t-spd'), bat: $('t-bat'), wind: $('t-wind'), warrow: $('t-wa'), dmg: $('t-dmg'), main: $('g-main'), bar: $('g-bar'),
-    time: $('g-time'), hit: $('g-hit'), mode: $('g-mode'), ctl: $('s-ctl'), fps: $('s-fps'),
+    time: $('g-time'), cd: $('g-cd'), cdL: $('g-cd-l'), cdT: $('g-cd-t'), hit: $('g-hit'), mode: $('g-mode'), ctl: $('s-ctl'), fps: $('s-fps'),
     title: $('g-title'), gw: $('s-gw'), ai: $('s-ai'), side: $('side'), sideRows: $('side-rows'),
     hint: $('hint'), toast: $('toast'), hold: $('hold'), dbg: $('dbg'), badges: $('badges'), zoomtag: $('zoomtag'), zoomfs: $('zoomfs'), altwarn: $('altwarn'), firewarn: $('firewarn'), waterwarn: $('waterwarn'), flash: $('flash'),
   };
@@ -203,6 +205,16 @@ export function createHud(root, config) {
       el.main.style.fontSize = s.goalText.length > 70 ? '15px' : s.goalText.length > 40 ? '18px' : '';
       el.bar.style.width = `${s.progress * 100}%`;
       put(el.time, `Waktu ${fmtTime(s.flightTime)}`);
+      // M4 countdown of the current leg: red in the last 10 s, then counts up how late it is.
+      const leg = s.run && s.run.leg;
+      el.cd.hidden = !leg;
+      if (leg) {
+        const late = leg.left_s < 0, sec = late ? Math.floor(-leg.left_s) : Math.ceil(leg.left_s);
+        put(el.cdL, late ? 'Terlambat' : leg.kind === 'pickup' ? 'Sisa waktu ke titik ambil' : 'Sisa waktu ke zona antar');
+        put(el.cdT, `${late ? '+' : ''}${fmtTime(Math.max(0, sec))}`);
+        const c = late ? 'cd mono late' : leg.left_s <= HOT_S ? 'cd mono hot' : 'cd mono';
+        if (el.cd.className !== c) el.cd.className = c;
+      }
       put(el.hit, `Tabrakan ${s.collisions}`);
       if (t.mode !== lastMode) { lastMode = t.mode; el.mode.textContent = MODE_LABEL[t.mode] || t.mode; }
       put(el.ctl, s.deviceLabel);

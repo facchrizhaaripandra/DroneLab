@@ -68,6 +68,11 @@ def test_a_restarted_gateway_can_finish_the_run(settings):
         result = finish(after, run["run_id"])
         fresh = start(after)
         play(after, fresh)
-        assert result == finish(after, fresh["run_id"])
+        again = finish(after, fresh["run_id"])
+
+        def same(r):  # the time row depends on where this run's parcels were drawn
+            return [row for row in r["breakdown"] if row["name"] != "Ketepatan waktu"]
+
+        assert same(result) == same(again) and result["completed"] == again["completed"]
         # takeoff, pickup and drop of 3 parcels, one frame
         assert len(after.app.state.repo.get_log(run["run_id"])) == 1 + 6 + 1

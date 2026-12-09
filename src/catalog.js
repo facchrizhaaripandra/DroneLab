@@ -18,7 +18,7 @@ export const MISSIONS = [
     desc: 'Semprot lahan merata (tahan G), hindari rumah dan sungai. Tangki terbatas: isi ulang otomatis saat mendarat di H.',
     weights: { coverage: 40, waste: 20, efficiency: 20, envelope: 10, tank: 10 }, gugur: ['efficiency', 'tank'] },
   { id: 'm4_delivery', tier: 'utama', title: 'Pengiriman barang', par_time_s: 300, available: true, variants: ['kota', 'acak'],
-    desc: 'Antar tiga paket satu per satu: ambil di titik kuning, antar ke zona hijau. Tekan P rendah di atas titik: drone turun otomatis dan capit menjepit atau melepas paket.',
+    desc: 'Antar tiga paket satu per satu sebelum hitung mundur tiap kaki habis: ambil di titik kuning, antar ke zona hijau. Tekan P rendah di atas titik: drone turun otomatis dan capit menjepit atau melepas paket.',
     weights: { accuracy: 30, cargo: 20, time: 20, battery: 15, zones: 15 }, gugur: [] },
   { id: 'm5_inspeksi', tier: 'utama', title: 'Inspeksi bangunan', par_time_s: 300, available: true, variants: ['gedung', 'jembatan', 'gedung-acak', 'jembatan-acak'],
     desc: 'Foto semua sisi struktur dari jarak 3 sampai 8 m, foto (F) dan tandai (M) tiap cacat. Hasilnya laporan inspeksi.',

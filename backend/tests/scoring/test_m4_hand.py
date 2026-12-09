@@ -1,11 +1,14 @@
 """M4 delivery, calculated by hand.
 
-Weights: accuracy 30, cargo 20, time 20, battery 15, zones 15. Par time 300 s.
+Weights: accuracy 30, cargo 20, time 20, battery 15, zones 15.
   accuracy = 1 - (drop distance - 1) / 7        cargo   = 1 - collisions / 3
-  time     = 2 - seconds / 300 (only if dropped) battery = min(1, battery / 60)
-  zones    = 1 - ms in no-fly / 5000
-Without a drop, cargo, battery and zones are halved. The total is rounded half up.
-Base run: drop at the centre, 100 s, battery 80, no collision -> 30+20+20+15+15 = 100.
+  battery  = min(1, battery / 60)                zones   = 1 - ms in no-fly / 5000
+  time     = mean over the legs (H -> pickup, pickup -> drop) of
+             on time: 0.8 + 0.2 * left / limit   late: 0.6 * (1 - late / limit)   not reached: 0
+  limit    = ceil(distance / 5 + 25) s: H -> pickup (0 m) 25 s, pickup -> drop (50 m) 35 s
+Without a drop, cargo, battery and zones are halved. Points are rounded to 0.1, the total half up.
+Base run: takeoff 0 s, pickup 15 s (10 s left: 0.88), drop 40 s (10 s left: 0.857)
+  -> time 20 * 0.8686 = 17.4; 30 + 20 + 17.4 + 15 + 15 = 97.4 -> 97.
 """
 
 import pytest
@@ -14,8 +17,13 @@ from helpers import event, finish, points, run
 CONFIG = {"mission": {"pickup": {"x": 0, "z": 0, "r": 3}, "drop": {"x": 50, "z": 0, "r": 4}}}
 
 
-def drop(distance=0.0, t=99_000):
+def drop(distance=0.0, t=40_000):
     return event(t, "drop", pos=(50 + distance, 2, 0))
+
+
+def flown(distance=0.0, drop_t=40_000):
+    """Takeoff at 0 s, pickup at 15 s, drop at drop_t."""
+    return [event(0, "takeoff"), event(15_000, "pickup"), drop(distance, drop_t)]
 
 
 def collisions(n):
@@ -26,23 +34,23 @@ NOFLY = [event(1000, "zone_enter", kind="nofly"), event(3500, "zone_exit", kind=
 
 CASES = [
     # name, log, finish, expected score
-    ("base", [drop()], finish(100_000), 100),
-    # accuracy 1 - 3.5/7 = 0.5 -> 15; 15+20+20+15+15 = 85
-    ("drop 4.5 m", [drop(4.5)], finish(100_000), 85),
-    # accuracy 1 - 7/7 = 0; 70
-    ("drop 8 m", [drop(8)], finish(100_000), 70),
-    # time 2 - 450/300 = 0.5 -> 10; 90
-    ("450 s", [drop()], finish(450_000), 90),
-    # time 0; 80
-    ("600 s", [drop()], finish(600_000), 80),
-    # battery 30/60 = 0.5 -> 7.5; 92.5 -> 93
-    ("battery 30", [drop()], finish(100_000, battery=30), 93),
-    # cargo 2/3 -> 13.3; 93.3 -> 93
-    ("1 collision", [drop(), *collisions(1)], finish(100_000), 93),
-    # cargo 0; 80
-    ("3 collisions", [drop(), *collisions(3)], finish(100_000), 80),
-    # zones 1 - 2500/5000 = 0.5 -> 7.5; 92.5 -> 93
-    ("2.5 s in no-fly", [drop(), *NOFLY], finish(100_000), 93),
+    ("base", flown(), finish(100_000), 97),
+    # accuracy 1 - 3.5/7 = 0.5 -> 15; 82.4
+    ("drop 4.5 m", flown(4.5), finish(100_000), 82),
+    # accuracy 0; 67.4
+    ("drop 8 m", flown(8), finish(100_000), 67),
+    # drop leg 55 s, 20 s late: 0.6 * (1 - 20/35) = 0.257; time (0.88 + 0.257) / 2 -> 11.4; 91.4
+    ("drop 20 s late", flown(drop_t=70_000), finish(100_000), 91),
+    # drop leg 70 s = twice its limit: 0; time 0.88 / 2 -> 8.8; 88.8
+    ("drop 35 s late", flown(drop_t=85_000), finish(100_000), 89),
+    # battery 30/60 = 0.5 -> 7.5; 89.9
+    ("battery 30", flown(), finish(100_000, battery=30), 90),
+    # cargo 2/3 -> 13.3; 90.7
+    ("1 collision", [*flown(), *collisions(1)], finish(100_000), 91),
+    # cargo 0; 77.4
+    ("3 collisions", [*flown(), *collisions(3)], finish(100_000), 77),
+    # zones 1 - 2500/5000 = 0.5 -> 7.5; 89.9
+    ("2.5 s in no-fly", [*flown(), *NOFLY], finish(100_000), 90),
     # no drop: accuracy 0, cargo 20*0.5=10, time 0, battery 7.5, zones 7.5 -> 25
     ("no delivery, battery empty", [], finish(100_000, battery=60, reason="battery"), 25),
 ]
@@ -54,7 +62,7 @@ def test_m4_hand(name, log, fin, score):
 
 
 def test_grades_and_breakdown():
-    gold = run("m4_delivery", CONFIG, [drop()], finish(100_000))
+    gold = run("m4_delivery", CONFIG, flown(), finish(100_000))
     assert gold["grade"] == "gold" and gold["completed"] is True
     assert [row["max"] for row in gold["breakdown"]] == [30, 20, 20, 15, 15]
     assert points(gold)["Ketepatan"] == 30
@@ -62,7 +70,7 @@ def test_grades_and_breakdown():
 
 
 def test_entry_order_does_not_change_the_score():
-    log = [drop(), *collisions(2), *NOFLY]
+    log = [*flown(), *collisions(2), *NOFLY]
     a = run("m4_delivery", CONFIG, log, finish(100_000))
     b = run("m4_delivery", CONFIG, list(reversed(log)), finish(100_000))
     assert a == b

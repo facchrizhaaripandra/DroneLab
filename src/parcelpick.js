@@ -43,3 +43,48 @@ export function parcelsOf(mission) {
   if (Array.isArray(mission.parcels) && mission.parcels.length) return mission.parcels;
   return mission.pickup && mission.drop ? [{ id: 1, pickup: mission.pickup, drop: mission.drop }] : [];
 }
+
+// ---- Countdowns: one per leg (to the pickup, then pickup -> drop), separate for every parcel ----
+export const LEG_SPEED = 5;     // m/s the limit assumes
+export const LEG_EXTRA_S = 25;  // s on top: climb, descend, gripper
+export const HOT_S = 10;        // s: the countdown turns red
+
+export const legLimitS = (from, to) => Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / LEG_SPEED + LEG_EXTRA_S);
+
+// The legs in order: to pickup k (from the pad H, then from the previous drop), then to drop k.
+export function legsOf(mission) {
+  const out = [];
+  let from = { x: 0, z: 0 };
+  for (const p of parcelsOf(mission)) {
+    out.push({ parcel: p.id, kind: 'pickup', to: p.pickup, limit_s: legLimitS(from, p.pickup) });
+    out.push({ parcel: p.id, kind: 'drop', to: p.drop, limit_s: legLimitS(p.pickup, p.drop) });
+    from = p.drop;
+  }
+  return out;
+}
+
+// How long each leg took, from the event log. A leg starts at takeoff or at the previous pickup/drop and ends at its
+// own event (matched by parcel id; logs without ids: the n-th event of that kind). Unfinished legs: dur_s null.
+export function legTimes(legs, log) {
+  const take = log.find((e) => e.type === 'takeoff');
+  let start = take ? take.t_ms : 0;
+  const seen = { pickup: 0, drop: 0 };
+  return legs.map((leg) => {
+    if (start === null) return { ...leg, dur_s: null };
+    const n = seen[leg.kind]++;
+    const list = log.filter((e) => e.type === leg.kind);
+    const e = list.find((x) => x.parcel === leg.parcel) || (list[n] && list[n].parcel === undefined ? list[n] : null);
+    if (!e) { start = null; return { ...leg, dur_s: null }; }
+    const dur = (e.t_ms - start) / 1000;
+    start = e.t_ms;
+    return { ...leg, dur_s: dur };
+  });
+}
+
+// Points of one leg (0..1): on time 0.8 plus up to 0.2 for the time left; late at most 0.6, down to 0 when it
+// took twice its limit; not reached 0.
+export function legFactor(dur, limit) {
+  if (dur === null || dur === undefined) return 0;
+  if (dur <= limit) return 0.8 + 0.2 * (limit - dur) / limit;
+  return 0.6 * Math.max(0, 1 - (dur - limit) / limit);
+}

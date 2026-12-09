@@ -96,13 +96,13 @@ test('rintangan completes when the goal ring is passed', () => {
   assert.equal(run.reason, 'completed');
 });
 
-function deliver(cfg, { dropAt, noFlyS = 0, collisions = 0, tS = 100 }) {
+function deliver(cfg, { dropAt, noFlyS = 0, collisions = 0, tS = 20 }) { // tS: run time at the drop, inside both countdowns
   const events = [];
   const run = new MissionRun('m4_delivery', cfg, (t) => events.push(t));
   const m = cfg.mission;
   const s = fake({ pos: [m.pickup.x, 1.5, m.pickup.z] });
   run.step(1 / 60, s, 100, 0, 0);
-  assert.equal(run.pickupDrop(s), 'Paket diambil');
+  assert.match(run.pickupDrop(s), /^Paket diambil \(tepat waktu, sisa \d+ s\)$/);
   assert.equal(run.payloadKg, m.payload_kg);
   if (noFlyS) {
     const z = m.noFly[0];

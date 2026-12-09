@@ -13,7 +13,7 @@ import { visibleObjects } from './vision.js';
 import { makeAgri, sprayStep, agriSummary, refill } from './agri.js';
 import { markedVictim, markedDefects, inspectionState } from './scoring.js';
 import { Grabber } from './grab.js';
-import { parcelsOf } from './parcelpick.js';
+import { parcelsOf, legsOf } from './parcelpick.js';
 
 const FIRE_H = 15;      // m, heat reaches this high above a fire zone
 const BURN_RATE = 0.12; // damage per second inside a fire zone (about 8 s to wreck the camera)
@@ -46,6 +46,8 @@ export class MissionRun {
     this.delivered = false;     // M4: all parcels delivered
     this.parcels = parcelsOf(config.mission); // M4: flown in order, one at a time
     this.parcelIndex = 0;       // M4: the parcel being fetched or carried (= parcels.length when all are delivered)
+    this.legs = this.def.id === 'm4_delivery' ? legsOf(config.mission) : []; // M4: one countdown per leg
+    this.legStart = 0;          // M4: run time (s) the current leg began (takeoff, then each pickup/drop)
     this.grab = new Grabber();  // M4: automatic gripper manoeuvre after P (main.js and headless.js step it)
     this.inNoFly = false;
     this.seenCollisions = 0;
@@ -92,6 +94,7 @@ export class MissionRun {
       if (sim.mode === 'landed') return;
       this.started = true;
       this.record('takeoff', sim);
+      this.legStart = this.t;
     }
     this.t += dt;
 
@@ -318,21 +321,37 @@ export class MissionRun {
   // M4: the parcel being fetched or carried, null when all are delivered.
   get parcel() { return this.parcels[this.parcelIndex] || null; }
 
+  // M4: the running countdown { kind, to, limit_s, left_s } (left_s < 0 = late), null before takeoff and after the last drop.
+  get leg() {
+    if (!this.started || this.done || !this.parcel) return null;
+    const l = this.legs[2 * this.parcelIndex + (this.carrying ? 1 : 0)];
+    return l ? { kind: l.kind, to: l.to, limit_s: l.limit_s, left_s: l.limit_s - (this.t - this.legStart) } : null;
+  }
+
+  // Ends the current leg: "tepat waktu, sisa 12 s" or "terlambat 5 s" for the toast.
+  _endLeg() {
+    const l = this.leg;
+    this.legStart = this.t;
+    if (!l) return '';
+    const left = Math.round(l.left_s);
+    return left >= 0 ? ` (tepat waktu, sisa ${left} s)` : ` (terlambat ${-left} s)`;
+  }
+
   // The claws have closed on the parcel / let it go: the pickup or drop event, at this pose.
   _commitPickupDrop(sim) {
-    const n = this.parcels.length, id = this.parcel.id;
+    const n = this.parcels.length, id = this.parcel.id, timing = this._endLeg();
     if (!this.carrying) {
       this.carrying = true;
       this.record('pickup', sim, { parcel: id });
-      return n > 1 ? `Paket ${id} diambil` : 'Paket diambil';
+      return (n > 1 ? `Paket ${id} diambil` : 'Paket diambil') + timing;
     }
     this.carrying = false;
     this.record('drop', sim, { parcel: id });
     this.parcelIndex++;
-    if (this.parcelIndex < n) return `Paket ${id} diantar, ${n - this.parcelIndex} lagi`;
+    if (this.parcelIndex < n) return `Paket ${id} diantar${timing}, ${n - this.parcelIndex} lagi`;
     this.delivered = true;
     this._finish('completed');
-    return n > 1 ? 'Semua paket diantar' : 'Paket dilepas';
+    return (n > 1 ? 'Semua paket diantar' : 'Paket dilepas') + timing;
   }
 
   // P key and the pickup()/drop() commands: checks the rule (below 3 m and in the zone), then the drone comes

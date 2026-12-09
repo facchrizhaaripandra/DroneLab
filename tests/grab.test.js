@@ -90,7 +90,7 @@ test('M4: P only starts the manoeuvre; the pickup is recorded when the claws clo
   assert.equal(run.beginPickupDrop(sim), 'Capit sedang bekerja');
   for (let t = 0; t < 10 && run.grab.active; t += DT) { run.grab.step(DT, sim); sim.step(DT, []); run.step(DT, sim, 100, 0, 0); }
   assert.equal(run.carrying, true);
-  assert.ok(events.includes('pickup') && notices.includes('Paket diambil'));
+  assert.ok(events.includes('pickup') && notices.some((n) => /^Paket diambil \(tepat waktu/.test(n)));
   const pick = run.log.find((e) => e.type === 'pickup');
   assert.ok(Math.hypot(pick.pose.pos[0] - m.pickup.x, pick.pose.pos[2] - m.pickup.z) < 0.4, 'recorded over the parcel');
 
@@ -125,5 +125,7 @@ test('M4 script: pickup() and drop() wait for the gripper, then the next command
   const pick = out.log.find((e) => e.type === 'pickup');
   assert.ok(pick.pose.pos[1] - g(p.x, p.z) < 0.4, `gripped low (${(pick.pose.pos[1] - g(p.x, p.z)).toFixed(2)} m)`);
   assert.ok(out.messages.some((m) => /OK {2}pickup\(\)/.test(m.text)));
-  assert.equal(out.result.score, 100);
+  // both legs inside their countdowns; the last points of the time row are the bonus for time left
+  assert.match(out.result.breakdown.find((r) => r.name === 'Ketepatan waktu').note, /tepat waktu 2 dari 2 kaki/);
+  assert.ok(out.result.score >= 95, `score ${out.result.score}`);
 });

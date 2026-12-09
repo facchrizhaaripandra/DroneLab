@@ -2,9 +2,9 @@
 
 import math
 
-from app.parcelpick import parcels_of
-from app.scoring.base import Scorer, ScoringContext, register, time_factor, zone_ms
-from app.scoring.jsmath import clamp01, js_fixed, js_num, js_round
+from app.parcelpick import leg_factor, leg_times, legs_of, parcels_of
+from app.scoring.base import Scorer, ScoringContext, register, zone_ms
+from app.scoring.jsmath import clamp01, js_fixed, js_round
 
 
 @register
@@ -45,12 +45,20 @@ class DeliveryScorer(Scorer):
             acc_text = f"jatuh {js_fixed(total, 1)} m dari pusat zona"
         ctx.add("accuracy", "Ketepatan", acc / n if n else 0, acc_text)
         ctx.add("cargo", "Kondisi barang", (1 - collisions / 3) * half, f"{collisions} tabrakan")
-        ctx.add(
-            "time",
-            "Waktu",
-            time_factor(fin["t_ms"], ctx.par_time_s) if every else 0,
-            f"acuan {js_num(ctx.par_time_s)} s",
-        )
+        # Countdowns: every leg has its own limit; late legs lose points, time left is a bonus.
+        legs = leg_times(legs_of(m), ctx.log)
+        done = [g for g in legs if g["dur_s"] is not None]
+        ok = [g for g in done if g["dur_s"] <= g["limit_s"]]
+        late = [g for g in done if g["dur_s"] > g["limit_s"]]
+        left = sum(g["limit_s"] - g["dur_s"] for g in ok)
+        over = sum(g["dur_s"] - g["limit_s"] for g in late)
+        time_text = f"tepat waktu {len(ok)} dari {len(legs)} kaki"
+        if late:
+            time_text += f", terlambat {js_round(over)} s"
+        if ok:
+            time_text += f", sisa {js_round(left)} s"
+        factor = sum(leg_factor(g["dur_s"], g["limit_s"]) for g in legs) / len(legs) if legs else 0
+        ctx.add("time", "Ketepatan waktu", factor, time_text)
         ctx.add(
             "battery",
             "Baterai tersisa",
