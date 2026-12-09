@@ -217,16 +217,32 @@ function groundMaterial() {
   return m;
 }
 
+// Moves (x, y, z) to the nearest point whose position across the light (the shadow map's two axes) is a whole
+// number of texels; along the light it stays. dir: unit vector toward the sun.
+export function snapToTexels(x, y, z, dir, texel) {
+  const [fx, fy, fz] = dir;
+  let rx = fz, rz = -fx; // right = up x dir, horizontal
+  const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx; // up = dir x right
+  const a = x * rx + z * rz, b = x * ux + y * uy + z * uz;
+  const da = Math.round(a / texel) * texel - a, db = Math.round(b / texel) * texel - b;
+  return [x + rx * da + ux * db, y + uy * db, z + rz * da + uz * db];
+}
+
 export function buildWorld(scene, config) {
   const real = config.realScene || null; // realistic Blender scene: { root, colliders, groundAt } (see realworld.js)
   scene.background = skyTexture();
-  scene.fog = real ? new THREE.Fog(HAZE, 300, 1700) : new THREE.Fog(HAZE, 140, 420);
+  // The city (citylook.js, baked AO) is lit by the sky itself: reflections in the glass, softer fill, warmer sun.
+  const soft = !!real && real.look === 'city';
+  scene.fog = soft ? new THREE.Fog(HAZE, 260, 1500) : real ? new THREE.Fog(HAZE, 300, 1700) : new THREE.Fog(HAZE, 140, 420);
+  scene.environment = soft ? skyTexture() : null;
+  scene.environmentIntensity = 0.85;
   const root = new THREE.Group(); // everything of this world lives here, so dispose() can remove it
   scene.add(root);
 
   // Realistic scenes use PBR materials from Blender: they need more light than the flat-colored world.
-  root.add(new THREE.HemisphereLight(0xdfefff, 0x6b7f5c, real ? 1.7 : 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, real ? 2.6 : 1.4);
+  root.add(new THREE.HemisphereLight(0xdfefff, soft ? 0x5d6650 : 0x6b7f5c, soft ? 0.45 : real ? 1.7 : 0.9));
+  const sun = new THREE.DirectionalLight(soft ? 0xfff1dc : 0xffffff, soft ? 3.2 : real ? 2.6 : 1.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; // no acne on the large flat faces
@@ -528,11 +544,13 @@ export function buildWorld(scene, config) {
     },
     // Shadows on/off (graphics setting). Only the sun casts shadows, so this is one flag.
     setShadows(on) { sun.castShadow = on; },
-    // Keeps the limited shadow area centered on the drone.
+    // Keeps the limited shadow area centered on the drone. The center snaps to whole shadow-map texels (in the
+    // light's own plane): moving by fractions of a texel made every shadow edge shimmer while flying.
     followLight(px, pz) {
       const gy = real ? groundAt(px, pz) : 0;
-      sun.position.set(px + sunDir[0] * 80, gy + sunDir[1] * 80, pz + sunDir[2] * 80);
-      sun.target.position.set(px, gy, pz);
+      const c = snapToTexels(px, gy, pz, sunDir, (sc.right - sc.left) / sun.shadow.mapSize.x);
+      sun.position.set(c[0] + sunDir[0] * 80, c[1] + sunDir[1] * 80, c[2] + sunDir[2] * 80);
+      sun.target.position.set(c[0], c[1], c[2]);
     },
   };
   // Sumber api peta realistis (meta.fires dari scene.json), lalu dibangun sekali.

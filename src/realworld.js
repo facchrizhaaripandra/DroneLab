@@ -3,9 +3,37 @@
 // and AABB colliders, already in simulator coordinates with the spawn pad at (0, 0, 0).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { sceneFromMeta } from './terrain.js';
+import { applyCityLook } from './citylook.js';
 
 const BASE = '/scenes';
+let gltfLoader = null;
+function loader() { // Draco-compressed meshes (the city); the decoder (public/draco/) loads only when a file needs it
+  if (gltfLoader) return gltfLoader;
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('/draco/');
+  gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+  return gltfLoader;
+}
+
+// Optional extras.json next to scene.glb (scripts/blender/s6_city_b.py): baked AO, instanced props, cables.
+async function loadExtras(id, tag) {
+  let spec = null;
+  try {
+    const r = await fetch(`${BASE}/${id}/extras.json`, { cache: 'no-cache' });
+    if (r.ok && /json/.test(r.headers.get('content-type') || '')) spec = await r.json();
+  } catch { /* no extras */ }
+  if (!spec) return null;
+  const url = (f) => `${BASE}/${id}/${f}${tag ? `?v=${encodeURIComponent(tag)}` : ''}`;
+  const json = (f) => (f ? fetch(url(f)).then((r) => r.json()) : null);
+  const [ao, props, place, cables] = await Promise.all([
+    spec.ao ? new THREE.TextureLoader().loadAsync(url(spec.ao)) : null,
+    spec.props ? loader().loadAsync(url(spec.props)) : null,
+    json(spec.place), json(spec.cables),
+  ]);
+  return { look: spec.look || '', ao, props, place, cables };
+}
 let indexCache = null;
 const cache = new Map(); // id -> { meta, gltf }: only the last scene, so "Ulangi" is instant without holding every scene
 
@@ -32,10 +60,11 @@ export async function loadScene(id, onProgress = () => {}) {
   } catch { /* tanpa server yang menjawab HEAD: anggap model sama */ }
   const old = cache.get(id);
   if (old && old.glbTag === glbTag) { old.meta = meta; return old; }
-  const gltf = await new GLTFLoader().loadAsync(`${BASE}/${id}/scene.glb${glbTag ? `?v=${encodeURIComponent(glbTag)}` : ''}`, (e) => {
+  const gltf = await loader().loadAsync(`${BASE}/${id}/scene.glb${glbTag ? `?v=${encodeURIComponent(glbTag)}` : ''}`, (e) => {
     if (e.total) onProgress(e.loaded / e.total);
   });
-  const entry = { meta, gltf, glbTag };
+  const extras = await loadExtras(id, glbTag);
+  const entry = { meta, gltf, glbTag, extras };
   cache.clear();
   cache.set(id, entry);
   return entry;
@@ -73,9 +102,10 @@ export function instanceRepeats(root, min = 4) {
 }
 
 // Turns a loaded scene into the pieces buildWorld() and Flight need.
-export function prepareScene({ meta, gltf }) {
+export function prepareScene({ meta, gltf, extras }) {
   const root = gltf.scene;
   root.position.set(0, 0, 0);
+  if (extras) applyCityLook(root, extras);
   instanceRepeats(root);
   root.position.set(meta.offset[0], meta.offset[1], meta.offset[2]); // spawn pad -> (0, 0, 0)
   root.traverse((o) => {
@@ -86,7 +116,7 @@ export function prepareScene({ meta, gltf }) {
     o.castShadow = !see && !/decal|weathering|marking|water/.test(o.name);
     for (const m of mats) if (m && m.transparent) m.depthWrite = false; // decals and glass over walls
   });
-  return { root, ...sceneFromMeta(meta) };
+  return { root, ...sceneFromMeta(meta), look: extras ? extras.look : '' };
 }
 
 // Freeroam config for a realistic scene: no generated buildings, the scene supplies everything.
