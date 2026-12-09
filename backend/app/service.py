@@ -5,6 +5,7 @@ import asyncio
 from app.config import Settings
 from app.db.repo import Repo
 from app.errors import ApiError
+from app.fieldpick import with_picked_field
 from app.mission.engine import run_engine
 from app.scoring import score_run
 from app.scoring.m5_inspection import inspection_report
@@ -33,16 +34,17 @@ class RunService:
             world = self.repo.get_world(mission_id, mission["variants"][0])
         if world is None:
             raise ApiError(404, "unknown_world", "Dunia untuk misi ini belum ada")
+        config = with_picked_field(world["config"])  # M3 sawah: a new target petak for every run
         run_id = self.repo.create_run(
             mission_id,
             world["variant"],
             player,
             world["seed"],
-            world["config"],
+            config,
             world["limits"],
             mission,
         )
-        return {"run_id": run_id, "seed": world["seed"], "config": world["config"]}
+        return {"run_id": run_id, "seed": world["seed"], "config": config}
 
     def add_event(self, run_id: str, event: dict) -> None:
         finished = self.repo.run_status(run_id)

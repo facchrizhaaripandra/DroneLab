@@ -3,6 +3,7 @@
 import { MISSIONS, scoreFromEvents } from './missions.js';
 import { inspectionReport } from './scoring.js';
 import { makeRunConfig } from './scenarios.js';
+import { withPickedField } from './fieldpick.js';
 
 const TIMEOUT_MS = 1500;      // gateway calls
 const AI_TIMEOUT_MS = 2000;   // detect, decide (SHARED section 5)
@@ -52,7 +53,7 @@ export function createStubGateway() {
     async startRun({ mission_id, variant }) {
       const seed = 42;
       const run_id = `local_${++n}`;
-      const config = makeRunConfig(mission_id, seed, variant);
+      const config = withPickedField(makeRunConfig(mission_id, seed, variant)); // M3 sawah: petak target acak per run
       runs.set(run_id, { mission_id, config, log: [] });
       lastId = run_id;
       return { api_version: '1', run_id, seed, config };

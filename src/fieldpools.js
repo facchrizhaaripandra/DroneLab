@@ -1,0 +1,30 @@
+// Dibuat oleh scripts/field_pool.mjs dari daftar petak scene.json. Jangan diubah tangan.
+// Calon area semprot M3 per peta: 1 petak atau 2 petak berdampingan (lihat fieldpick.js).
+export const FIELD_POOLS = {
+ "s5_sawah": [
+  {"paddies":1,"field":{"min":[-44,-112],"max":[-16,-84],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[52,-112],"max":[80,-84],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[83,-112],"max":[111,-84],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[-74,-82],"max":[-46,-54],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[-44,-82],"max":[-16,-54],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":1,"field":{"min":[-14,-82],"max":[14,-54],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":1,"field":{"min":[16,-82],"max":[44,-54],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[-74,-52],"max":[-46,-24],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[-44,-52],"max":[-16,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":1,"field":{"min":[-14,-52],"max":[14,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":1,"field":{"min":[16,-52],"max":[44,-24],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":1,"field":{"min":[52,-52],"max":[80,-24],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":2,"field":{"min":[-44,-112],"max":[-16,-54],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[52,-112],"max":[112,-84],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":2,"field":{"min":[-74,-82],"max":[-16,-54],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[-74,-82],"max":[-46,-24],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":2,"field":{"min":[-44,-82],"max":[14,-54],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[-44,-82],"max":[-16,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[-14,-82],"max":[44,-54],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[-14,-82],"max":[14,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[16,-82],"max":[44,-24],"cell":2,"y":0.8},"noSpray":[]},
+  {"paddies":2,"field":{"min":[-74,-52],"max":[-16,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[-44,-52],"max":[14,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+  {"paddies":2,"field":{"min":[-14,-52],"max":[44,-24],"cell":2,"y":0.8},"noSpray":[{"min":[-18,-57],"max":[-12,-49],"kind":"house"}]},
+ ],
+};

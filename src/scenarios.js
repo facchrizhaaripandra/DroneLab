@@ -3,6 +3,7 @@
 // (makeMissionConfig), ditambah `scene` (id peta di public/scenes) dan `scenario` (judul, ringkasan cerita).
 // Varian prosedural lama tetap ada: namanya berakhiran "-acak" (atau "acak", "lahan" untuk M3 lama).
 import { SCENARIOS } from './scenarios-data.js';
+import { FIELD_POOLS } from './fieldpools.js';
 import { makeDefaultConfig, makeMissionConfig } from './worldconfig.js';
 export { SCENARIOS };
 
@@ -41,6 +42,8 @@ export function makeScenarioConfig(entry, seed = 42) {
   }
   const cfg = { ...c, buildings: [], obstacles: [], rings: [], trees: [], solids: [], scene: entry.scene, scenario: { title: entry.title, brief: entry.brief }, mission };
   if (entry.wind) cfg.wind = { ...entry.wind };
+  // M3 sawah: calon area semprot; tiap run memilih satu (fieldpick.js). field di atas = bawaan untuk skrip dan tes.
+  if (mission.field && FIELD_POOLS[entry.scene]) mission.fieldPool = JSON.parse(JSON.stringify(FIELD_POOLS[entry.scene]));
   return cfg;
 }
 
