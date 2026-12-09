@@ -235,7 +235,19 @@ export function makeMissionConfig(id, seed = 42, variant) {
     let drop = freeSpot(r, c.buildings, 55, 80, 5);
     for (let i = 0; i < 50 && Math.hypot(drop.x - pickup.x, drop.z - pickup.z) < 40; i++) drop = freeSpot(r, c.buildings, 55, 80, 5);
     // No no-fly zones any more (only the route around buildings): the list stays, empty, for the scorer and the planner.
-    c.mission = { pickup: { ...pickup, r: 3 }, drop: { ...drop, r: 4 }, noFly: [], payload_kg: 1.5 };
+    // Three parcels per run (parcelpick.js): candidates around the pad, depots near, drop places further out.
+    const spread = (n, minR, maxR, gap) => { // n free spots at least `gap` apart (fewer tries left: closer is fine)
+      const out = [];
+      for (let t = 0; out.length < n && t < 400; t++) {
+        const s = freeSpot(r, c.buildings, minR, maxR, 5);
+        if (t < 300 && out.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < gap)) continue;
+        out.push({ x: round2(s.x), z: round2(s.z) });
+      }
+      return out;
+    };
+    const pickups = spread(3, 20, 45, 15).map((s, i) => ({ id: `depo_${i + 1}`, name: `Depo ${'ABC'[i]}`, ...s, r: 3 }));
+    const drops = spread(8, 50, 88, 18).map((s, i) => ({ id: `tujuan_${i + 1}`, name: `Tujuan ${i + 1}`, ...s, r: 4 }));
+    c.mission = { pickup: { ...pickup, r: 3 }, drop: { ...drop, r: 4 }, noFly: [], payload_kg: 1.5, spotPool: { minLeg: 35, maxLeg: 150, pickups, drops } };
   } else if (id === 'm1_sar') m1(c, r, variant || 'gedung');
   else if (id === 'm2_foto') m2(c, r, variant || 'hotel');
   else if (id === 'm3_agri') m3(c, r);

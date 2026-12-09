@@ -1,8 +1,8 @@
 """M4 delivery, calculated by hand.
 
-Weights: accuracy 30, cargo 20, time 20, battery 15, zones 15. Par time 180 s.
+Weights: accuracy 30, cargo 20, time 20, battery 15, zones 15. Par time 300 s.
   accuracy = 1 - (drop distance - 1) / 7        cargo   = 1 - collisions / 3
-  time     = 2 - seconds / 180 (only if dropped) battery = min(1, battery / 60)
+  time     = 2 - seconds / 300 (only if dropped) battery = min(1, battery / 60)
   zones    = 1 - ms in no-fly / 5000
 Without a drop, cargo, battery and zones are halved. The total is rounded half up.
 Base run: drop at the centre, 100 s, battery 80, no collision -> 30+20+20+15+15 = 100.
@@ -31,10 +31,10 @@ CASES = [
     ("drop 4.5 m", [drop(4.5)], finish(100_000), 85),
     # accuracy 1 - 7/7 = 0; 70
     ("drop 8 m", [drop(8)], finish(100_000), 70),
-    # time 2 - 270/180 = 0.5 -> 10; 90
-    ("270 s", [drop()], finish(270_000), 90),
+    # time 2 - 450/300 = 0.5 -> 10; 90
+    ("450 s", [drop()], finish(450_000), 90),
     # time 0; 80
-    ("360 s", [drop()], finish(360_000), 80),
+    ("600 s", [drop()], finish(600_000), 80),
     # battery 30/60 = 0.5 -> 7.5; 92.5 -> 93
     ("battery 30", [drop()], finish(100_000, battery=30), 93),
     # cargo 2/3 -> 13.3; 93.3 -> 93

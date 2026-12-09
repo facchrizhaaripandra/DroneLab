@@ -1,6 +1,7 @@
 // M4 visuals (concept B): a gripper under the drone, the parcel and its pallet. Visual only: the rule,
 // the manoeuvre and the events are in missions.js and grab.js; this follows them every drawn frame.
 import * as THREE from 'three';
+import { parcelsOf } from './parcelpick.js';
 import { DRONE_SCALE } from './drone.js';
 
 const CLEARANCE = 0.166;                 // model units, ground to body centre (as in drone.js)
@@ -66,15 +67,20 @@ export function createCargo(scene, drone) {
   const parcel = buildParcel(), pallet = buildPallet();
   parcel.visible = pallet.visible = false;
   scene.add(parcel, pallet);
-  let mission = null, groundFn = null;
+  let mission = null, groundFn = null, spot = null; // spot = pickup of the parcel on the pallet
   let state = 'pallet'; // pallet | held | falling | delivered
-  let fallV = 0;
+  let fallV = 0, floorY = 0;
+  let lastRun = null;
+  const left = []; // delivered parcels stay where they landed until a new run
   const tmp = new THREE.Vector3(), q = new THREE.Quaternion();
   const gAt = (x, z) => (groundFn ? groundFn(x, z) : 0);
 
   const setClaw = (open) => { for (const a of grip.arms) a.rotation.x = open * OPEN_RAD; };
-  const toPallet = () => {
-    const p = mission.pickup, g = gAt(p.x, p.z);
+  const spotY = (p) => (p.y !== undefined ? p.y : gAt(p.x, p.z));
+  const clearLeft = () => { for (const m of left.splice(0)) scene.remove(m); };
+  const toPallet = (p = parcelsOf(mission)[0].pickup) => {
+    spot = p;
+    const g = spotY(p);
     pallet.position.set(p.x, g, p.z);
     if (parcel.parent !== scene) scene.add(parcel);
     parcel.position.set(p.x, g + PALLET_H, p.z);
@@ -87,6 +93,7 @@ export function createCargo(scene, drone) {
     setMission(m, ground) {
       mission = m && m.pickup && m.drop ? m : null;
       groundFn = ground || null;
+      clearLeft(); lastRun = null;
       grip.kit.visible = pallet.visible = parcel.visible = !!mission;
       setClaw(1);
       if (mission) toPallet();
@@ -95,6 +102,11 @@ export function createCargo(scene, drone) {
     // Once per drawn frame, after drone.update(). run = the MissionRun (carrying, delivered, grab).
     update(dt, run) {
       if (!mission || !run) return;
+      if (run !== lastRun) { // a new run in the same world: back to the first pallet, nothing left lying around
+        lastRun = run; clearLeft(); setClaw(1);
+        if (parcel.parent !== scene) scene.add(parcel);
+        toPallet();
+      }
       const grab = run.grab;
       setClaw(grab && grab.active ? grab.claw : run.carrying ? 0 : 1);
       if (run.carrying && state !== 'held') { // the claws have closed: the parcel goes with the drone
@@ -104,7 +116,7 @@ export function createCargo(scene, drone) {
         // start from where it stood, so it rises the last few cm with the claws instead of jumping
         parcel.position.set(0, 0, 0);
         drone.group.updateWorldMatrix(true, false);
-        tmp.set(mission.pickup.x, gAt(mission.pickup.x, mission.pickup.z) + PALLET_H, mission.pickup.z);
+        tmp.set(spot.x, spotY(spot) + PALLET_H, spot.z);
         drone.group.worldToLocal(tmp);
         parcel.position.y = tmp.y;
       }
@@ -119,17 +131,23 @@ export function createCargo(scene, drone) {
           parcel.position.copy(tmp);
           parcel.quaternion.copy(q);
           state = 'falling'; fallV = 0;
+          // lands on the ground, or on the roof of a raised drop spot (helipad) when it falls inside it
+          floorY = gAt(tmp.x, tmp.z);
+          for (const p of parcelsOf(mission)) if (p.drop.y !== undefined && Math.hypot(tmp.x - p.drop.x, tmp.z - p.drop.z) < p.drop.r + 2) floorY = Math.max(floorY, p.drop.y);
         }
       }
       if (state === 'falling') {
-        const g = gAt(parcel.position.x, parcel.position.z);
+        const g = floorY;
         fallV += G * dt;
         parcel.position.y -= fallV * dt;
         // settles flat as it lands
         parcel.rotation.x *= 0.85; parcel.rotation.z *= 0.85;
         if (parcel.position.y <= g) { parcel.position.y = g; parcel.rotation.set(0, parcel.rotation.y, 0); state = 'delivered'; }
       }
-      if (!run.carrying && !run.delivered && state !== 'pallet') toPallet(); // a new run in the same world
+      if (state === 'delivered' && run.parcel && !run.carrying) { // the next parcel waits on its own pallet
+        const copy = parcel.clone(); scene.add(copy); left.push(copy);
+        toPallet(run.parcel.pickup);
+      }
     },
   };
 }

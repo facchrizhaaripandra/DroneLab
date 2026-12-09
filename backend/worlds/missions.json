@@ -76,9 +76,9 @@
  {
   "id": "m4_delivery",
   "title": "Pengiriman barang",
-  "desc": "Ambil paket di titik kuning, antar ke zona hijau. Tekan P rendah di atas titik: drone turun otomatis dan capit menjepit atau melepas paket.",
+  "desc": "Antar tiga paket satu per satu: ambil di titik kuning, antar ke zona hijau. Tekan P rendah di atas titik: drone turun otomatis dan capit menjepit atau melepas paket.",
   "scorer": "delivery",
-  "par_time_s": 180,
+  "par_time_s": 300,
   "variants": [
    "kota",
    "acak"

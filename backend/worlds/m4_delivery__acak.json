@@ -209,7 +209,92 @@
     "r": 4
    },
    "noFly": [],
-   "payload_kg": 1.5
+   "payload_kg": 1.5,
+   "spotPool": {
+    "minLeg": 35,
+    "maxLeg": 150,
+    "pickups": [
+     {
+      "id": "depo_1",
+      "name": "Depo A",
+      "x": -26.86,
+      "z": -30.6,
+      "r": 3
+     },
+     {
+      "id": "depo_2",
+      "name": "Depo B",
+      "x": -34.75,
+      "z": -16.56,
+      "r": 3
+     },
+     {
+      "id": "depo_3",
+      "name": "Depo C",
+      "x": -13.88,
+      "z": -41.67,
+      "r": 3
+     }
+    ],
+    "drops": [
+     {
+      "id": "tujuan_1",
+      "name": "Tujuan 1",
+      "x": -74.52,
+      "z": 23.37,
+      "r": 4
+     },
+     {
+      "id": "tujuan_2",
+      "name": "Tujuan 2",
+      "x": 29.31,
+      "z": -69.81,
+      "r": 4
+     },
+     {
+      "id": "tujuan_3",
+      "name": "Tujuan 3",
+      "x": 1.97,
+      "z": 75.34,
+      "r": 4
+     },
+     {
+      "id": "tujuan_4",
+      "name": "Tujuan 4",
+      "x": 11.88,
+      "z": -81.18,
+      "r": 4
+     },
+     {
+      "id": "tujuan_5",
+      "name": "Tujuan 5",
+      "x": 26.49,
+      "z": 78.89,
+      "r": 4
+     },
+     {
+      "id": "tujuan_6",
+      "name": "Tujuan 6",
+      "x": -16.06,
+      "z": -53.37,
+      "r": 4
+     },
+     {
+      "id": "tujuan_7",
+      "name": "Tujuan 7",
+      "x": 81.74,
+      "z": 26.67,
+      "r": 4
+     },
+     {
+      "id": "tujuan_8",
+      "name": "Tujuan 8",
+      "x": 44.87,
+      "z": -27.34,
+      "r": 4
+     }
+    ]
+   }
   }
  }
 }

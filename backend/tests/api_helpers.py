@@ -4,6 +4,8 @@ import json
 import time
 from pathlib import Path
 
+from app.parcelpick import parcels_of
+
 WORLDS = Path(__file__).resolve().parents[1] / "worlds"
 
 
@@ -36,12 +38,13 @@ def _pose(point: dict) -> dict:
 
 
 def delivery_events(config: dict) -> list[dict]:
-    m = config["mission"]
-    return [
-        {"t_ms": 0, "type": "takeoff", "pose": _pose({"x": 0, "z": 0})},
-        {"t_ms": 40_000, "type": "pickup", "pose": _pose(m["pickup"])},
-        {"t_ms": 90_000, "type": "drop", "pose": _pose(m["drop"])},
-    ]
+    """Every parcel of the run picked up and dropped in its zone, in order (60 s for all)."""
+    events = [{"t_ms": 0, "type": "takeoff", "pose": _pose({"x": 0, "z": 0})}]
+    for i, p in enumerate(parcels_of(config["mission"])):
+        t = 10_000 + i * 20_000
+        for dt, kind in ((0, "pickup"), (10_000, "drop")):
+            events.append({"t_ms": t + dt, "type": kind, "pose": _pose(p[kind]), "parcel": p["id"]})
+    return events
 
 
 def frame(t_ms, pos, vel=(0, 0, 0), **extra) -> dict:

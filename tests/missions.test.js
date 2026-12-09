@@ -161,9 +161,15 @@ test('gateway: unreachable -> stub works end to end; reachable -> real; failure 
   const down = createGateway('http://x', { fetchImpl: async () => { throw new Error('down'); } });
   assert.equal(await down.check(), 'stub');
   const { run_id, config } = await down.startRun({ mission_id: 'm4_delivery' });
-  assert.ok(config.mission.pickup);
-  const cfg = makeMissionConfig('m4_delivery', 42);
-  const { run } = deliver(cfg, { dropAt: [cfg.mission.drop.x, cfg.mission.drop.z] });
+  assert.equal(config.mission.parcels.length, 3); // the stub draws three parcels, like the real gateway
+  const run = new MissionRun('m4_delivery', config);
+  const s = fake({ pos: [0, 1.5, 0] });
+  run.step(1 / 60, s, 100, 0, 0);
+  for (const p of config.mission.parcels) {
+    s.pos = [p.pickup.x, 1.5, p.pickup.z]; run.pickupDrop(s);
+    s.pos = [p.drop.x, (p.drop.y || 0) + 1.5, p.drop.z]; run.pickupDrop(s);
+  }
+  assert.equal(run.reason, 'completed');
   for (const e of run.log) await down.event(run_id, e);
   const res = await down.finish(run_id, { t_ms: 100000, battery: 80, reason: 'completed' });
   assert.ok(res.score > 50 && res.breakdown.length === 5);

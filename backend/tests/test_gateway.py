@@ -47,6 +47,16 @@ def test_every_variant_returns_its_exported_world(client, mission_id, variant):
         assert {k: v for k, v in mission.items() if k not in drop} == rest
         others = {k: v for k, v in exported.items() if k != "mission"}
         assert {k: v for k, v in run["config"].items() if k != "mission"} == others
+    elif exported.get("mission", {}).get("spotPool"):  # M4: three parcels drawn from the pool
+        mission, spots = run["config"]["mission"], exported["mission"]["spotPool"]
+        assert "spotPool" not in mission and len(mission["parcels"]) == 3
+        for p in mission["parcels"]:
+            assert p["pickup"] in spots["pickups"] and p["drop"] in spots["drops"]
+        drop = ("spotPool", "parcels", "pickup", "drop")
+        rest = {k: v for k, v in exported["mission"].items() if k not in drop}
+        assert {k: v for k, v in mission.items() if k not in drop} == rest
+        others = {k: v for k, v in exported.items() if k != "mission"}
+        assert {k: v for k, v in run["config"].items() if k != "mission"} == others
     else:
         assert run["config"] == exported
 

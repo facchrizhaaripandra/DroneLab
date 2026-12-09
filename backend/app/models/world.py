@@ -120,10 +120,31 @@ class AgriMission(Open):
 
 
 # ---- M4 ----
+class Place(Zone):
+    id: str
+
+
+class Parcel(Open):
+    id: int
+    pickup: Zone
+    drop: Zone
+
+
+class SpotPool(Open):
+    """Candidates for the three parcels of a run (src/parcelpick.js, app/parcelpick.py)."""
+
+    minLeg: Positive
+    maxLeg: Positive
+    pickups: list[Place] = Field(min_length=1, max_length=MAX_ITEMS)
+    drops: list[Place] = Field(min_length=3, max_length=MAX_ITEMS)
+
+
 class DeliveryMission(Open):
     pickup: Zone
     drop: Zone
     noFly: list[Rect] = Field(default=[], max_length=MAX_ITEMS)
+    parcels: list[Parcel] = Field(default=[], max_length=MAX_ITEMS)
+    spotPool: SpotPool | None = None
 
 
 # ---- M5 ----

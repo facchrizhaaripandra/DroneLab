@@ -69,4 +69,5 @@ def test_a_restarted_gateway_can_finish_the_run(settings):
         fresh = start(after)
         play(after, fresh)
         assert result == finish(after, fresh["run_id"])
-        assert len(after.app.state.repo.get_log(run["run_id"])) == 4
+        # takeoff, pickup and drop of 3 parcels, one frame
+        assert len(after.app.state.repo.get_log(run["run_id"])) == 1 + 6 + 1

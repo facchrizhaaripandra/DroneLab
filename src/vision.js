@@ -5,6 +5,7 @@
 // (person, fire, smoke, landmark, defect) use the real camera model, with smoke blocking the view
 // (and, in realistic scenes, walls: wallBlocks).
 import { visibleList } from './camera-model.js';
+import { parcelsOf } from './parcelpick.js';
 
 const DEG = Math.PI / 180;
 export const VIEW = { range: 60, halfFov: 40 }; // m, degrees
@@ -92,7 +93,7 @@ export function canSee(label, pos, yaw, config, extra = [], opts = {}) {
     case 'building': return any(config.buildings);
     case 'obstacle': return any(config.obstacles) || any(extra);
     case 'target': return any(config.rings.filter((r) => !r.passed));
-    case 'dropzone': return !!(config.mission && config.mission.drop && inView(pos, yaw, config.mission.drop.x, config.mission.drop.z));
+    case 'dropzone': return parcelsOf(config.mission).some(({ drop: d }) => inView(pos, yaw, d.x, d.z));
     default:
       return visibleObjects({ pos, yaw, pitch: opts.pitch ?? -10, zoom: opts.zoom || 1 }, config, opts).some((v) => v.label === label);
   }

@@ -13,6 +13,7 @@ import { visibleObjects } from './vision.js';
 import { makeAgri, sprayStep, agriSummary, refill } from './agri.js';
 import { markedVictim, markedDefects, inspectionState } from './scoring.js';
 import { Grabber } from './grab.js';
+import { parcelsOf } from './parcelpick.js';
 
 const FIRE_H = 15;      // m, heat reaches this high above a fire zone
 const BURN_RATE = 0.12; // damage per second inside a fire zone (about 8 s to wreck the camera)
@@ -42,7 +43,9 @@ export class MissionRun {
     this.phase = 0;
     this.hover = 0;
     this.carrying = false;
-    this.delivered = false;
+    this.delivered = false;     // M4: all parcels delivered
+    this.parcels = parcelsOf(config.mission); // M4: flown in order, one at a time
+    this.parcelIndex = 0;       // M4: the parcel being fetched or carried (= parcels.length when all are delivered)
     this.grab = new Grabber();  // M4: automatic gripper manoeuvre after P (main.js and headless.js step it)
     this.inNoFly = false;
     this.seenCollisions = 0;
@@ -129,11 +132,15 @@ export class MissionRun {
       let z = false;
       for (let i = 0; i < m.noFly.length; i++) if (inRect(sim.pos[0], sim.pos[2], m.noFly[i])) z = true;
       if (z !== this.inNoFly) { this.inNoFly = z; this.record(z ? 'zone_enter' : 'zone_exit', sim, { kind: 'nofly' }); }
-      const t = this.carrying ? m.drop : m.pickup;
-      const d = Math.round(Math.hypot(sim.pos[0] - t.x, sim.pos[2] - t.z));
-      this.progress = this.delivered ? 1 : this.carrying ? 0.5 : 0;
-      this.text = this.grab.active ? this.grab.text : this.carrying ? `Antar paket ke zona hijau: ${d} m (tekan P di bawah 3 m)`
-        : `Ambil paket di titik kuning: ${d} m (tekan P di bawah 3 m)`;
+      const n = this.parcels.length, p = this.parcel;
+      this.progress = n ? (2 * this.parcelIndex + (this.carrying ? 1 : 0)) / (2 * n) : 0;
+      if (p) {
+        const t = this.carrying ? p.drop : p.pickup;
+        const d = Math.round(Math.hypot(sim.pos[0] - t.x, sim.pos[2] - t.z));
+        const tag = n > 1 ? `Paket ${this.parcelIndex + 1}/${n}: ` : '';
+        this.text = this.grab.active ? this.grab.text : this.carrying ? `${tag}antar ke ${t.name || 'zona hijau'}: ${d} m (tekan P di bawah 3 m)`
+          : `${tag}ambil di ${t.name || 'titik kuning'}: ${d} m (tekan P di bawah 3 m)`;
+      }
       if (z) this.text += ' | ZONA TERLARANG';
     }
     else if (id === 'm1_sar') this._stepSar(dt, sim, landedHome);
@@ -299,26 +306,33 @@ export class MissionRun {
 
   // Why P cannot be used now, or null when it can (M4 only).
   _pickupDropRefusal(sim) {
-    const m = this.config.mission;
-    if (sim.mode !== 'flying' || sim.pos[1] > NEAR_ALT) return 'Terbang rendah (di bawah 3 m) dulu';
-    if (!this.carrying) {
-      if (Math.hypot(sim.pos[0] - m.pickup.x, sim.pos[2] - m.pickup.z) > m.pickup.r + ZONE_MARGIN) return 'Terlalu jauh dari titik ambil';
-    } else if (Math.hypot(sim.pos[0] - m.drop.x, sim.pos[2] - m.drop.z) > m.drop.r + ZONE_MARGIN) return 'Terlalu jauh dari zona antar';
+    const p = this.parcel;
+    if (!p) return 'Semua paket sudah diantar';
+    const t = this.carrying ? p.drop : p.pickup;
+    // Height above the spot itself: a drop place can be a roof (helipad), y = its surface.
+    if (sim.mode !== 'flying' || sim.pos[1] - (t.y || 0) > NEAR_ALT) return 'Terbang rendah (di bawah 3 m) dulu';
+    if (Math.hypot(sim.pos[0] - t.x, sim.pos[2] - t.z) > t.r + ZONE_MARGIN) return this.carrying ? 'Terlalu jauh dari zona antar' : 'Terlalu jauh dari titik ambil';
     return null;
   }
 
+  // M4: the parcel being fetched or carried, null when all are delivered.
+  get parcel() { return this.parcels[this.parcelIndex] || null; }
+
   // The claws have closed on the parcel / let it go: the pickup or drop event, at this pose.
   _commitPickupDrop(sim) {
+    const n = this.parcels.length, id = this.parcel.id;
     if (!this.carrying) {
       this.carrying = true;
-      this.record('pickup', sim);
-      return 'Paket diambil';
+      this.record('pickup', sim, { parcel: id });
+      return n > 1 ? `Paket ${id} diambil` : 'Paket diambil';
     }
     this.carrying = false;
+    this.record('drop', sim, { parcel: id });
+    this.parcelIndex++;
+    if (this.parcelIndex < n) return `Paket ${id} diantar, ${n - this.parcelIndex} lagi`;
     this.delivered = true;
-    this.record('drop', sim);
     this._finish('completed');
-    return 'Paket dilepas';
+    return n > 1 ? 'Semua paket diantar' : 'Paket dilepas';
   }
 
   // P key and the pickup()/drop() commands: checks the rule (below 3 m and in the zone), then the drone comes
@@ -329,9 +343,9 @@ export class MissionRun {
     if (this.grab.active) return 'Capit sedang bekerja';
     const no = this._pickupDropRefusal(sim);
     if (no) return no;
-    const m = this.config.mission, pick = !this.carrying;
-    const tx = pick ? m.pickup.x : sim.pos[0], tz = pick ? m.pickup.z : sim.pos[2];
-    const g = sim.ground ? sim.ground(tx, tz) : 0;
+    const p = this.parcel, pick = !this.carrying, t = pick ? p.pickup : p.drop;
+    const tx = pick ? t.x : sim.pos[0], tz = pick ? t.z : sim.pos[2];
+    const g = Math.max(sim.ground ? sim.ground(tx, tz) : 0, t.y || 0); // roof spots: their own surface
     const ok = this.grab.start(sim, pick ? 'pickup' : 'drop', tx, tz, g,
       (s) => this.onNotice(this._commitPickupDrop(s)), (msg) => this.onNotice(msg));
     if (!ok) return 'Capit belum bisa dipakai';

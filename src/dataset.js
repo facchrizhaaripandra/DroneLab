@@ -4,6 +4,7 @@
 // - makeZip: a ZIP writer (stored, no compression) so the browser can save the whole dataset as one file.
 // The images are rendered by exporter.js (needs Three.js and a browser).
 import { worldObjects } from './vision.js';
+import { parcelsOf } from './parcelpick.js';
 
 export const CLASSES = ['person', 'fire', 'smoke', 'landmark', 'dropzone', 'defect', 'building', 'obstacle', 'target'];
 export const SIZE = { w: 640, h: 360 }; // SHARED section 4: JPEG, 640 px wide, 16:9
@@ -29,7 +30,7 @@ export function datasetObjects(config) {
   for (const b of [...config.obstacles, ...(config.trees || [])]) out.push({ label: 'obstacle', x: b.x, y: b.h / 2, z: b.z, half: [b.w / 2, b.h / 2, b.d / 2], range: 80 });
   for (const g of config.rings) out.push({ label: 'target', x: g.x, y: g.y, z: g.z, half: [2.6, 2.6, 0.3], range: 100 });
   const mm = config.mission;
-  if (mm && mm.drop) out.push({ label: 'dropzone', x: mm.drop.x, y: 0.1, z: mm.drop.z, half: [mm.drop.r, 0.1, mm.drop.r], range: 100 });
+  for (const { drop: d } of parcelsOf(mm)) out.push({ label: 'dropzone', x: d.x, y: (d.y || 0) + 0.1, z: d.z, half: [d.r, 0.1, d.r], range: 100 });
   return out;
 }
 

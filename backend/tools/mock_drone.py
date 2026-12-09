@@ -20,6 +20,7 @@ sys.path.insert(0, str(BACKEND))
 import httpx  # noqa: E402
 from websockets.asyncio.client import connect  # noqa: E402
 
+from app.parcelpick import parcels_of  # noqa: E402
 from app.scoring.camera import ASPECT, TAN, bearing, in_frame, project  # noqa: E402
 
 SPEED = 8.0  # m/s in the mission area
@@ -236,13 +237,19 @@ def fly_agri(pilot: Pilot, config: dict) -> None:
 
 
 def fly_delivery(pilot: Pilot, config: dict) -> None:
-    m = config["mission"]
-    pilot.fly([m["pickup"]["x"], 2, m["pickup"]["z"]])
-    pilot.event("pickup")
-    pilot.fly([m["pickup"]["x"], 35, m["pickup"]["z"]])
-    pilot.fly([m["drop"]["x"], 35, m["drop"]["z"]], TRANSIT)
-    pilot.fly([m["drop"]["x"], 2, m["drop"]["z"]])
-    pilot.event("drop")  # the mission ends at the drop, like in the simulator
+    """Every parcel in order at 50 m (above the roofs); roof spots are reached 2 m above them."""
+    cruise = 50
+    parcels = parcels_of(config["mission"])
+    for i, p in enumerate(parcels):
+        for kind in ("pickup", "drop"):
+            s = p[kind]
+            low = s.get("y", 0) + 2
+            pilot.fly([s["x"], cruise, s["z"]], TRANSIT)
+            pilot.fly([s["x"], low, s["z"]])
+            pilot.event(kind, parcel=p["id"])
+            if i < len(parcels) - 1 or kind == "pickup":
+                pilot.fly([s["x"], cruise, s["z"]])
+    # the mission ends at the last drop, like in the simulator
 
 
 def fly_inspection(pilot: Pilot, config: dict) -> None:

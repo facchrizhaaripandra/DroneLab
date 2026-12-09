@@ -7,6 +7,7 @@ from app.db.repo import Repo
 from app.errors import ApiError
 from app.fieldpick import with_picked_field
 from app.mission.engine import run_engine
+from app.parcelpick import with_picked_parcels
 from app.scoring import score_run
 from app.scoring.m5_inspection import inspection_report
 from app.telemetry import TelemetryHub
@@ -34,7 +35,8 @@ class RunService:
             world = self.repo.get_world(mission_id, mission["variants"][0])
         if world is None:
             raise ApiError(404, "unknown_world", "Dunia untuk misi ini belum ada")
-        config = with_picked_field(world["config"])  # M3 sawah: a new target petak for every run
+        # M3 sawah: a new target petak, M4: three new parcels for every run
+        config = with_picked_parcels(with_picked_field(world["config"]))
         run_id = self.repo.create_run(
             mission_id,
             world["variant"],

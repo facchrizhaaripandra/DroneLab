@@ -24,12 +24,18 @@ test('full M4 run over HTTP: official score from the mock, AI ok, local and LLM 
   assert.equal(gw.official, true);
   const run = new MissionRun('m4_delivery', config, (t, e) => gw.event(run_id, e));
   const m = config.mission;
-  const sim = { mode: 'flying', pos: [m.pickup.x, 1.5, m.pickup.z], vel: [0, 0, 0], yaw: 0, collisionCount: 0 };
+  assert.equal(m.parcels.length, 3); // drawn by the server for this run
+  assert.equal(m.spotPool, undefined);
+  const sim = { mode: 'flying', pos: [0, 1.5, 0], vel: [0, 0, 0], yaw: 0, collisionCount: 0 };
   run.step(1 / 60, sim, 100, 0, 0);
-  run.pickupDrop(sim);
-  sim.pos = [m.drop.x, 1.5, m.drop.z];
-  run.t = 90; run.step(1 / 60, sim, 100, 0, 0);
-  run.pickupDrop(sim);
+  for (const p of m.parcels) {
+    sim.pos = [p.pickup.x, 1.5, p.pickup.z];
+    run.pickupDrop(sim);
+    sim.pos = [p.drop.x, (p.drop.y || 0) + 1.5, p.drop.z];
+    run.t += 30; run.step(1 / 60, sim, 100, 0, 0);
+    run.pickupDrop(sim);
+  }
+  assert.equal(run.reason, 'completed');
   await new Promise((r) => setTimeout(r, 50)); // events are fire-and-forget
   const res = await gw.finish(run_id, { t_ms: 90000, battery: 80, reason: 'completed' });
   assert.ok(res.score >= 85, `score ${res.score}`);

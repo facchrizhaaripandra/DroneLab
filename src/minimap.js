@@ -3,6 +3,7 @@
 // each update shows a 296 px window of it centred on the drone, then draws what changes on top:
 // spray coverage, flight trail, pickup/drop icons, rings, marks, the route to the next goal and the drone.
 // The canvas is 296 px and is shown at 148 CSS px, so every size here is twice its on-screen size.
+import { parcelsOf } from './parcelpick.js';
 
 const VIEW = 296, C = VIEW / 2, S = 0.67 * 2; // px per metre
 const HEAD = 36;                               // header strip: "next goal"
@@ -45,8 +46,10 @@ export function mapTarget(run, cfg, rings, pos, out = {}) {
   const spot = (label, s, kind) => { out.label = label; out.x = s.x; out.z = s.z; out.kind = kind; out.area = null; out.dist = Math.hypot(px - s.x, pz - s.z); return out; };
   const area = (label, r, kind) => { out.label = label; out.kind = kind; out.area = r; out.dist = nearestInRect(r, px, pz, out); return out; };
   if (id === 'm4_delivery') {
-    if (run.delivered) return home('Pulang ke H');
-    return run.carrying ? spot('Antar ke zona hijau', m.drop, 'drop') : spot('Ambil paket', m.pickup, 'pickup');
+    const p = run.parcel !== undefined ? run.parcel : { pickup: m.pickup, drop: m.drop };
+    if (run.delivered || !p) return home('Pulang ke H');
+    const n = run.parcels ? run.parcels.length : 1, tag = n > 1 ? ` (paket ${run.parcelIndex + 1}/${n})` : '';
+    return run.carrying ? spot(`Antar ke ${p.drop.name || 'zona hijau'}${tag}`, p.drop, 'drop') : spot(`Ambil di ${p.pickup.name || 'titik kuning'}${tag}`, p.pickup, 'pickup');
   }
   if (id === 'm3_agri') {
     const a = run.agri, cov = run.sum ? run.sum.coverage : 0;
@@ -260,11 +263,15 @@ export function createMinimap(canvas) {
       for (let i = 0; i < s.marks.length; i++) { g.beginPath(); g.arc(toX(s.marks[i].x), toZ(s.marks[i].z), 5, 0, TAU); g.fill(); g.stroke(); }
     }
     iconHome(g, toX(0), toZ(0), 11);
-    if (mission && mission.pickup && mission.drop) {
-      const carried = run && (run.carrying || run.delivered);
-      if (carried) { g.globalAlpha = 0.4; iconPickup(g, toX(mission.pickup.x), toZ(mission.pickup.z), 8); g.globalAlpha = 1; }
-      else iconPickup(g, toX(mission.pickup.x), toZ(mission.pickup.z), 11);
-      iconDrop(g, toX(mission.drop.x), toZ(mission.drop.z), 11);
+    if (mission && mission.pickup && mission.drop) { // the current parcel bold, the delivered ones faint, later ones hidden
+      const list = parcelsOf(mission), at = run ? (run.parcelIndex ?? (run.delivered ? list.length : 0)) : 0;
+      list.forEach((p, i) => {
+        if (i > at) return;
+        const done = i < at, carried = done || (run && run.carrying);
+        g.globalAlpha = carried ? 0.4 : 1; iconPickup(g, toX(p.pickup.x), toZ(p.pickup.z), carried ? 8 : 11);
+        g.globalAlpha = done ? 0.4 : 1; iconDrop(g, toX(p.drop.x), toZ(p.drop.z), done ? 8 : 11);
+        g.globalAlpha = 1;
+      });
     }
 
     // drone position on the panel: centred, off-centre near the world edge, always kept inside

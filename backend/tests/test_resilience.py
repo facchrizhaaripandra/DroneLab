@@ -166,10 +166,12 @@ def test_command_with_a_run_gets_the_world_of_that_run(settings):
     ctx = seen[0]["context"]
     stored = world_file("m4_delivery", "acak")
     assert ctx["mission_id"] == "m4_delivery" and ctx["variant"] == "acak"
-    assert ctx["world"] == {
-        k: stored[k] for k in ("mission_id", "variant", "seed", "limits", "config")
+    assert {k: ctx["world"][k] for k in ("mission_id", "variant", "seed", "limits")} == {
+        k: stored[k] for k in ("mission_id", "variant", "seed", "limits")
     }
-    assert ctx["world"]["config"] == run["config"]  # the same world the simulator flies in
+    # the same world the simulator flies in, with the parcels drawn for this run (not the pool)
+    assert ctx["world"]["config"] == run["config"]
+    assert "spotPool" not in ctx["world"]["config"]["mission"]
 
 
 def test_command_with_a_custom_world_gets_it_from_the_database(settings):

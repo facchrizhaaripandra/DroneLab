@@ -13,6 +13,7 @@ import { MISSIONS, scoreFromEvents } from '../src/missions.js';
 import { inspectionReport } from '../src/scoring.js';
 import { makeRunConfig } from '../src/scenarios.js';
 import { withPickedField } from '../src/fieldpick.js';
+import { withPickedParcels, parcelsOf } from '../src/parcelpick.js';
 import { parseNatural } from '../src/nlparse.js';
 
 // ---- minimal WebSocket server side (no dependencies) ----
@@ -99,7 +100,7 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner 
       const seed = 42, run_id = `r_${++n}`;
       const def = MISSIONS.find((m) => m.id === body.mission_id);
       const variant = def.variants ? (def.variants.includes(body.variant) ? body.variant : def.variants[0]) : undefined;
-      const config = withPickedField(makeRunConfig(body.mission_id, seed, variant)); // M3 sawah: petak target acak per run
+      const config = withPickedParcels(withPickedField(makeRunConfig(body.mission_id, seed, variant))); // M3 sawah: petak acak, M4: 3 paket acak per run
       runs.set(run_id, { mission_id: body.mission_id, variant, player: body.player || 'anon', config, log: [] });
       return send(res, 200, { run_id, seed, config });
     }
@@ -164,7 +165,7 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner 
 }
 
 // A stand-in for the planner (role B): a fixed pattern per mission, enough to try the editor button.
-// M4: up to 35 m, pickup, drop (no detour around no-fly zones). M3: spray rows across the field at 6 m.
+// M4: up to 50 m, then pickup and drop for every parcel in order (no detour around no-fly zones). M3: spray rows across the field at 6 m.
 export function mockPlan(scenario, config) {
   const m = config && config.mission;
   const r1 = (v) => Math.round(v * 10) / 10;
@@ -173,12 +174,15 @@ export function mockPlan(scenario, config) {
   const lines = [];
   const warnings = [];
   if (scenario === 'm4_delivery' && m && m.pickup && m.drop) {
-    lines.push('takeoff(35);');
-    for (const [t, act] of [[m.pickup, 'pickup'], [m.drop, 'drop']]) {
-      lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, 35);`, `goto(${r1(t.x)}, ${r1(t.z)}, 2);`, `${act}();`);
-      wp(t.x, 35, t.z, 8); wp(t.x, 2, t.z, 2, act === 'drop' ? 'drop' : 'hover');
-      if (act === 'pickup') { lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, 35);`); wp(t.x, 35, t.z, 3); }
-    }
+    const cruise = 50; // above the tallest roofs of the city (45 m)
+    lines.push(`takeoff(${cruise});`);
+    const legs = parcelsOf(m).flatMap((p) => [[p.pickup, 'pickup'], [p.drop, 'drop']]);
+    legs.forEach(([t, act], i) => {
+      const low = (t.y || 0) + 2; // roof spots (helipad): 2 m above their own surface
+      lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, ${cruise});`, `goto(${r1(t.x)}, ${r1(t.z)}, ${r1(low)});`, `${act}();`);
+      wp(t.x, cruise, t.z, 8); wp(t.x, low, t.z, 2, act === 'drop' ? 'drop' : 'hover');
+      if (i < legs.length - 1) { lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, ${cruise});`); wp(t.x, cruise, t.z, 3); }
+    });
     warnings.push('planner contoh: rute lurus, zona larangan terbang tidak dihindari');
   } else if (scenario === 'm3_agri' && m && m.field) {
     const f = m.field, w = 4.8; // swath at 6 m (0.8 x 6)

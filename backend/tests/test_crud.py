@@ -10,6 +10,7 @@ SQUARE = {"minX": -100, "maxX": 100, "minZ": -100, "maxZ": 100}
 
 def custom_world(variant="uji", mission_id="m4_delivery"):
     config = world_file("m4_delivery", "acak")["config"]
+    del config["mission"]["spotPool"]  # fixed parcels: a run gets this config unchanged
     return {"mission_id": mission_id, "variant": variant, "limits": SQUARE, "config": config}
 
 

@@ -2,15 +2,19 @@
 // next (pickup = amber, drop = green). Near the target the beam fades so it does not hide the landing spot; once the
 // parcel is picked up or delivered the beam collapses into the ground and the ring fades out.
 import * as THREE from 'three';
+import { parcelsOf } from './parcelpick.js';
 
 export const BEACON_COLORS = { pickup: 0xffb21a, drop: 0x2fe08a };
 const BEAM_H = 120;     // m: above the tallest roofs (45 m), visible from anywhere on the map
 const GROW_S = 0.6;     // s: beam rising when a target appears
 const COLLAPSE_S = 0.9; // s: beam sinking and ring fading when it is done
 
-// What each marker should show for the current run. run = MissionRun (carrying, delivered) or null (no mission yet).
-export function markerTargets(run) {
-  if (run && run.delivered) return { pickup: 'done', drop: 'done' };
+// What the markers of parcel i should show. run = MissionRun (parcelIndex, carrying) or null (no mission yet).
+// Parcels are flown in order: earlier ones are done, later ones wait hidden, only the next target is lit.
+export function markerTargets(run, i = 0) {
+  const at = run ? (run.parcelIndex ?? (run.delivered ? Infinity : 0)) : 0;
+  if (i < at) return { pickup: 'done', drop: 'done' };
+  if (i > at) return { pickup: 'hidden', drop: 'hidden' };
   if (run && run.carrying) return { pickup: 'done', drop: 'active' };
   return { pickup: 'active', drop: 'hidden' };
 }
@@ -76,6 +80,7 @@ export function createBeacon(kind, spot, y) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
   for (const m of [beam, core, ring]) { m.frustumCulled = false; m.renderOrder = 2; }
   group.add(beam, core, ring);
+  group.visible = false; // until the first update() says what to show
   let state = 'hidden', since = 0, lastT = 0;
   const marker = {
     kind, group,
@@ -98,19 +103,27 @@ export function createBeacon(kind, spot, y) {
   return marker;
 }
 
-// Both markers of an M4 mission. groundAt(x, z) gives the surface height.
+// The markers of every parcel of an M4 mission. groundAt(x, z) gives the surface height; roof spots carry their own y.
 export function createDeliveryMarkers(mission, groundAt = () => 0) {
   const group = new THREE.Group();
   group.name = 'delivery_markers';
-  const pickup = createBeacon('pickup', mission.pickup, groundAt(mission.pickup.x, mission.pickup.z));
-  const drop = createBeacon('drop', mission.drop, groundAt(mission.drop.x, mission.drop.z));
-  group.add(pickup.group, drop.group);
+  const at = (s) => (s.y !== undefined ? s.y : groundAt(s.x, s.z));
+  const pairs = parcelsOf(mission).map((p) => {
+    const pickup = createBeacon('pickup', p.pickup, at(p.pickup)), drop = createBeacon('drop', p.drop, at(p.drop));
+    pickup.group.name += `_${p.id}`; drop.group.name += `_${p.id}`;
+    group.add(pickup.group, drop.group);
+    return { pickup, drop };
+  });
   return {
-    group, pickup, drop,
+    group, pairs,
+    get pickup() { return pairs[0] && pairs[0].pickup; },
+    get drop() { return pairs[0] && pairs[0].drop; },
     update(t, pos, run) {
-      const want = markerTargets(run);
-      pickup.setState(want.pickup, t); drop.setState(want.drop, t);
-      pickup.update(t, pos); drop.update(t, pos);
+      pairs.forEach((pr, i) => {
+        const want = markerTargets(run, i);
+        pr.pickup.setState(want.pickup, t); pr.drop.setState(want.drop, t);
+        pr.pickup.update(t, pos); pr.drop.update(t, pos);
+      });
     },
   };
 }

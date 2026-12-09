@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { project, bearing } from '../src/camera-model.js';
 import { scoreFromEvents } from '../src/scoring.js';
 import { buildExport } from './export_worlds.mjs';
+import { withPickedParcels, parcelsOf } from '../src/parcelpick.js';
 
 const CASES_PER_MISSION = 24;
 const REASONS = ['completed', 'completed', 'completed', 'timeout', 'battery', 'crashed', 'drowned', 'out_of_area'];
@@ -118,11 +119,20 @@ const GENERATORS = {
     }
   },
   m4_delivery(r, c, log, tMax) {
-    const m = c.mission;
-    log.push({ t_ms: int(r, 0, tMax / 2), type: 'pickup', pose: pose([m.pickup.x, 2, m.pickup.z]) });
-    if (r() < 0.75) {
-      const d = between(r, 0, 10), a = between(r, 0, 360) * DEG;
-      log.push({ t_ms: int(r, tMax / 2, tMax), type: 'drop', pose: pose([m.drop.x + Math.sin(a) * d, 2, m.drop.z - Math.cos(a) * d]) });
+    // Three drawn parcels like a real run (the pool left out); every 4th case keeps the single pickup/drop of old runs.
+    const m = c.mission, old = r() < 0.25;
+    if (m.spotPool && !old) Object.assign(m, withPickedParcels(c, r).mission);
+    delete m.spotPool;
+    const list = parcelsOf(m), ids = r() < 0.8; // logs from before the parcel ids: drops are matched in order
+    let t = int(r, 0, tMax / 8);
+    for (const p of list) {
+      log.push({ t_ms: t, type: 'pickup', pose: pose([p.pickup.x, 2, p.pickup.z]), ...(ids ? { parcel: p.id } : {}) });
+      t += int(r, 1000, tMax / (2 * list.length));
+      if (r() < 0.85) {
+        const d = between(r, 0, 10), a = between(r, 0, 360) * DEG;
+        log.push({ t_ms: t, type: 'drop', pose: pose([p.drop.x + Math.sin(a) * d, 2, p.drop.z - Math.cos(a) * d]), ...(ids ? { parcel: p.id } : {}) });
+      } else break;
+      t += int(r, 1000, tMax / (2 * list.length));
     }
     zones(r, log, 'nofly', tMax);
   },

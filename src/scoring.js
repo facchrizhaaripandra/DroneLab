@@ -5,6 +5,7 @@
 import { getMission, gradeOf } from './catalog.js';
 import { project, inFrame, bearing, angDiff } from './camera-model.js';
 import { makeAgri, refill, sprayStep, agriSummary } from './agri.js';
+import { parcelsOf } from './parcelpick.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -302,14 +303,23 @@ function scoreM4(ctx) {
   const { config, log, fin, add, def } = ctx;
   const m = config.mission, completed = fin.reason === 'completed';
   const collisions = log.filter((e) => e.type === 'collision').length;
-  const drop = log.find((e) => e.type === 'drop');
-  let dist = Infinity;
-  if (drop) dist = Math.hypot(drop.pose.pos[0] - m.drop.x, drop.pose.pos[2] - m.drop.z);
+  // Each parcel: the drop event with its id (older logs without ids: the drops in order) against its own zone.
+  const parcels = parcelsOf(m), drops = log.filter((e) => e.type === 'drop');
+  let acc = 0, sum = 0, got = 0;
+  parcels.forEach((p, i) => {
+    const d = drops.find((e) => e.parcel === p.id) || (drops[i] && drops[i].parcel === undefined ? drops[i] : null);
+    if (!d) return;
+    const dist = Math.hypot(d.pose.pos[0] - p.drop.x, d.pose.pos[2] - p.drop.z);
+    acc += clamp01(1 - (dist - 1) / 7); sum += dist; got++;
+  });
+  const n = parcels.length, all = n > 0 && got === n;
   const noFlyMs = zoneMs(log, 'nofly', fin.t_ms);
-  const half = drop ? 1 : 0.5; // "gugur": without a delivery the other components are halved
-  add('accuracy', 'Ketepatan', drop ? 1 - (dist - 1) / 7 : 0, drop ? `jatuh ${dist.toFixed(1)} m dari pusat zona` : 'paket belum dijatuhkan');
+  const half = all ? 1 : 0.5; // "gugur": until every parcel is delivered the other components are halved
+  const accText = !got ? 'paket belum dijatuhkan' : n > 1 ? `${got}/${n} paket, rata-rata ${(sum / got).toFixed(1)} m dari pusat zona`
+    : `jatuh ${sum.toFixed(1)} m dari pusat zona`;
+  add('accuracy', 'Ketepatan', n ? acc / n : 0, accText);
   add('cargo', 'Kondisi barang', (1 - collisions / 3) * half, `${collisions} tabrakan`);
-  add('time', 'Waktu', drop ? timeFactor(fin.t_ms, def.par_time_s) : 0, `acuan ${def.par_time_s} s`);
+  add('time', 'Waktu', all ? timeFactor(fin.t_ms, def.par_time_s) : 0, `acuan ${def.par_time_s} s`);
   add('battery', 'Baterai tersisa', Math.min(1, fin.battery / 60) * half, `${Math.round(fin.battery)}% tersisa`);
   add('zones', 'Kepatuhan zona', (1 - noFlyMs / 5000) * half, `${(noFlyMs / 1000).toFixed(1)} s di zona terlarang`);
   return { completed };

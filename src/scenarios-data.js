@@ -403,7 +403,27 @@ export const SCENARIOS = {
     "r": 4
    },
    "noFly": [],
-   "payload_kg": 1.5
+   "payload_kg": 1.5,
+   "spotPool": {
+    "minLeg": 60,
+    "maxLeg": 230,
+    "pickups": [
+     {"id": "depo_gudang", "name": "Depo gudang logistik", "x": 0, "z": 0, "r": 3},
+     {"id": "depo_rs", "name": "Depo dekat rumah sakit", "x": -275, "z": -171, "r": 3},
+     {"id": "depo_selatan", "name": "Depo selatan", "x": 0, "z": -169, "r": 3}
+    ],
+    "drops": [
+     {"id": "rumah_sakit", "name": "Rumah sakit", "x": -284, "z": -245, "r": 4},
+     {"id": "sekolah", "name": "Lapangan sekolah", "x": -279, "z": 28, "r": 4},
+     {"id": "taman", "name": "Taman kota", "x": -156, "z": -206, "r": 3},
+     {"id": "klinik", "name": "Klinik", "x": -57, "z": -125, "r": 4},
+     {"id": "helipad", "name": "Helipad atap kantor", "x": -97, "z": -170, "r": 4, "y": 40},
+     {"id": "pasar", "name": "Depan pasar", "x": -97, "z": -124, "r": 4},
+     {"id": "kantor_utara", "name": "Kantor utara", "x": -215, "z": 12, "r": 4},
+     {"id": "kantor_barat", "name": "Kantor barat", "x": -295, "z": -75, "r": 4},
+     {"id": "kantor_timur", "name": "Kantor timur", "x": 30, "z": -125, "r": 4}
+    ]
+   }
   }
  },
  "m5_inspeksi:gedung": {
