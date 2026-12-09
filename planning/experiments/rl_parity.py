@@ -16,6 +16,7 @@ Toleransi (usulan docs/rl.md): cakupan <= 5 poin persen, waktu <= 10%, pelanggar
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import random
 import re
@@ -35,6 +36,7 @@ from dronelab_planner.core.metrics import compute_metrics  # noqa: E402
 from dronelab_planner.core.planner import Plan, Problem  # noqa: E402
 from dronelab_planner.coverage.sweep import build_sweep_plan  # noqa: E402
 from dronelab_planner.integration.adapter import plan_to_script  # noqa: E402
+from dronelab_planner.integration.contract import worlds_dir  # noqa: E402
 from dronelab_planner.rl.env_coverage import CoverageEnv, best_config  # noqa: E402
 from dronelab_planner.rl.env_delivery import DeliveryEnv  # noqa: E402
 from dronelab_planner.rl.worlds import gateway_problem  # noqa: E402
@@ -51,7 +53,26 @@ def _without(problem: Problem, kind: str) -> Problem:
     return Problem.from_dict(d)
 
 
-def _replay(world: str, scripts: list[str], out: Path, name: str) -> dict[str, Any]:
+# Zona noFly uji di peta kota, tepat di jalur lurus ambil -> antar (zona pertama kota sebelum A
+# menghapus noFly M4). Kasus pelanggaran noFly tidak bergantung pada isi backend/worlds.
+TEST_NOFLY = {"min": [-60, -72], "max": [-36, -48]}
+
+
+def nofly_test_world() -> dict[str, Any]:
+    """Isi berkas dunia kota + satu zona noFly uji (bentuk sama dengan backend/worlds/*.json)."""
+    stored = json.loads((worlds_dir() / "m4_delivery__kota.json").read_text(encoding="utf-8"))
+    stored = copy.deepcopy(stored)
+    stored["config"]["mission"]["noFly"] = [TEST_NOFLY]
+    return stored
+
+
+def _replay(world: str | dict[str, Any], scripts: list[str], out: Path,
+            name: str) -> dict[str, Any]:
+    """`world`: nama dunia di backend/worlds, atau isi berkas dunia (ditulis ke `out`)."""
+    if isinstance(world, dict):
+        wf = out / f"{name}_dunia.json"
+        wf.write_text(json.dumps(world), encoding="utf-8")
+        world = str(wf)
     files = []
     for i, s in enumerate(scripts):
         f = out / f"{name}_{i + 1}.dsl"
@@ -130,9 +151,11 @@ def cases() -> list[tuple[str, str, str, Problem, Plan, Any]]:
         env = DeliveryEnv(prob)
         out.append((f"{var}: urutan klasik", f"m4_delivery__{var}", "delivery", prob,
                     pre.postprocess(env.plan([0])), pre))
-    prob, pre = gateway_problem("m4_delivery", "kota")
+    test_world = nofly_test_world()
+    prob, pre = gateway_problem("m4_delivery", "kota", stored=test_world)
+    assert prob.to_dict()["zones"].get("no_fly"), "dunia uji harus punya zona noFly"
     bad_route = RoutingInstance(_without(prob, "no_fly")).build_plan([0], {"method": "lurus"})
-    out.append(("kota: rute menembus noFly", "m4_delivery__kota", "delivery", prob,
+    out.append(("kota (+ zona noFly uji): rute menembus noFly", test_world, "delivery", prob,
                 pre.postprocess(bad_route), pre))
     return out
 

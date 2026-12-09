@@ -129,7 +129,7 @@ def test_parity_tool_runs_one_case(tmp_path):
     sys.path.insert(0, str(REPO / "planning" / "experiments"))
     import rl_parity
 
-    case = next(c for c in rl_parity.cases() if c[0] == "kota: rute menembus noFly")
+    case = next(c for c in rl_parity.cases() if c[0].endswith("rute menembus noFly"))
     name, world, kind, prob, plan, pre = case
     from dronelab_planner.integration.adapter import plan_to_script
 

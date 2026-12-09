@@ -11,12 +11,15 @@ Model (dari keterangan pemilik simulator):
 - dosis per sel = flow / (lebar * kecepatan)  [L/m2, satuan masih asumsi]
 
 ASUMSI (lihat docs/asumsi.md): jalur dimulai dari tanah di depot (y=0); kecepatan
-konstan sama dengan `speed`; takeoff/pickup/drop/refill dianggap instan.
+konstan sama dengan `speed`; takeoff/refill dianggap instan. pickup/drop memakan waktu manuver
+capit (`GRAB_S`) bila simulator di repo punya capit otomatis (`grab_enabled`).
 """
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -44,6 +47,26 @@ LAND_SPEED = 1.5
 # dipas dari replay headless (experiments/rl_parity.py, docs/rl.md): galat waktu <= 5%
 GOTO_OVERHEAD_S = 0.35       # detik per waypoint yang berpindah tempat
 TURN_S_PER_180 = 2.5         # detik per 180 derajat perubahan arah mendatar
+# M4: pickup()/drop() memicu manuver capit otomatis (src/grab.js, dari branch Peran A
+# feature/visual-semprot-paket): dari 1,5 m turun ke ~0,2 m, menjepit/melepas (0,45 s), pickup naik
+# lagi. Skrip menunggu manuver selesai. Diukur dari replay headless pada rute yang sama dengan dan
+# tanpa capit (docs/asumsi.md butir 51).
+GRAB_S = {"pickup": 3.06, "drop": 2.72}
+_REPO_SRC = Path(__file__).resolve().parents[3] / "src"
+
+
+def grab_enabled() -> bool:
+    """Apakah waktu manuver capit dihitung. Env `DRONELAB_SIM_GRAB` = 1/0 memaksa; tanpa itu
+    mengikuti simulator di repo (`src/grab.js` ada), dan aktif bila planner dipakai tanpa src/."""
+    env = os.environ.get("DRONELAB_SIM_GRAB")
+    if env in ("0", "1"):
+        return env == "1"
+    return (_REPO_SRC / "grab.js").is_file() or not _REPO_SRC.is_dir()
+
+
+def grab_seconds(action: Any) -> float:
+    """Detik manuver capit untuk aksi waypoint (0 untuk aksi lain atau tanpa capit)."""
+    return GRAB_S.get(action, 0.0) if action in GRAB_S and grab_enabled() else 0.0
 
 
 class _Clock:
@@ -161,6 +184,7 @@ def assign_times(wps: Sequence[Waypoint], speed: float,
         t += clock.step(prev, cur, w.get("action"), v)
         if w.get("action") == "hover":
             t += float(w.get("arg") or 0.0)
+        t += grab_seconds(w.get("action"))          # event pickup/drop dicatat setelah capit
         nw: Waypoint = dict(w)  # type: ignore[assignment]
         nw["t"] = t
         out.append(nw)
@@ -223,6 +247,12 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
         distance += d
 
         action = w.get("action")
+        gs = grab_seconds(action)
+        if gs:                                      # manuver capit: dihitung seperti melayang
+            use = (params["drain_idle"] + params["drain_kg"] * payload) * mul * gs
+            battery -= use
+            drained += use
+            t += gs
         if action == "spray":
             on = str(w.get("arg", "on")).lower() == "on"
             if on and not spraying:
