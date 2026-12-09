@@ -40,17 +40,20 @@ def test_every_variant_returns_its_exported_world(client, mission_id, variant):
     if pool:  # M3 sawah: the run gets one target from the pool, the rest of the world as exported
         mission = run["config"]["mission"]
         assert "fieldPool" not in mission
-        assert {"paddies": 1, "field": mission["field"], "noSpray": mission["noSpray"]} in pool or             {"paddies": 2, "field": mission["field"], "noSpray": mission["noSpray"]} in pool
-        rest = {k: v for k, v in exported["mission"].items() if k not in ("fieldPool", "field", "noSpray")}
-        assert {k: v for k, v in mission.items() if k not in ("field", "noSpray")} == rest
-        assert {k: v for k, v in run["config"].items() if k != "mission"} == {k: v for k, v in exported.items() if k != "mission"}
+        picked = (mission["field"], mission["noSpray"])
+        assert picked in [(c["field"], c["noSpray"]) for c in pool]
+        drop = ("fieldPool", "field", "noSpray")
+        rest = {k: v for k, v in exported["mission"].items() if k not in drop}
+        assert {k: v for k, v in mission.items() if k not in drop} == rest
+        others = {k: v for k, v in exported.items() if k != "mission"}
+        assert {k: v for k, v in run["config"].items() if k != "mission"} == others
     else:
         assert run["config"] == exported
 
 
 def test_m3_sawah_target_changes_between_runs_and_is_scored_from_the_run(client):
-    fields = {str(start(client, "m3_agri", "sawah")["config"]["mission"]["field"]) for _ in range(12)}
-    assert len(fields) > 1, "petak target harus acak per run"
+    field = lambda: start(client, "m3_agri", "sawah")["config"]["mission"]["field"]  # noqa: E731
+    assert len({str(field()) for _ in range(12)}) > 1, "petak target harus acak per run"
     run = start(client, "m3_agri", "sawah")
     stored = client.get(f"/api/v1/runs/{run['run_id']}").json()
     assert stored["config"]["mission"]["field"] == run["config"]["mission"]["field"]

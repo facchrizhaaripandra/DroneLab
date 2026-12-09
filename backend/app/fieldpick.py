@@ -1,6 +1,7 @@
 """M3 sawah: the spray target is 1 petak or 2 neighbouring petak, picked anew for every run.
 
-The world file lists the candidates in config.mission.fieldPool (src/fieldpools.js, built from scene.json).
+The world file lists the candidates in config.mission.fieldPool (src/fieldpools.js, built from
+scene.json).
 The run stores the config with the picked field, so the score uses the target the pilot saw.
 Same rule as pickField() / withPickedField() in src/fieldpick.js.
 """
@@ -20,7 +21,7 @@ def pick_field(pool: list[dict], rnd: Callable[[], float] = random.random) -> di
 
 
 def with_picked_field(config: dict, rnd: Callable[[], float] = random.random) -> dict:
-    """A copy of the config with its own target; the pool itself is left out. Other configs are returned as they are."""
+    """The config with its own target, without the pool. Other configs come back unchanged."""
     mission = config.get("mission") if isinstance(config, dict) else None
     pool = mission.get("fieldPool") if isinstance(mission, dict) else None
     if not pool:
