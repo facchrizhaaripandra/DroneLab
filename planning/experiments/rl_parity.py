@@ -9,9 +9,14 @@ Kasus: urutan klasik, urutan lain (dibalik, acak), dan jalur yang sengaja melang
 (lajur menembus noSpray; rute M4 menembus noFly).
 
 Toleransi (usulan docs/rl.md): cakupan <= 5 poin persen, waktu <= 10%, pelanggaran zona identik
-(ada/tidak). Tanpa angin (replay headless tidak berangin).
+(ada/tidak).
 
-    python experiments/rl_parity.py [--out folder] [--json hasil.json]
+    python experiments/rl_parity.py [--out folder] [--json hasil.json]   # tanpa angin (R3)
+    python experiments/rl_parity.py --wind --seeds 5 [--jobs 6]          # dengan angin (R10-3)
+
+`--wind`: M3 saja. Petak sawah hasil undian dan lahan tetap (dunia `wind_parity.py`), angin
+1,5 m/s ke 0°, 3 m/s ke 90°, 4,5 m/s ke 225°. `params.wind` dikirim seperti simulator (planner tahu
+angin), dan replay terbang dengan angin yang sama (`replay_parts.mjs --wind`).
 """
 from __future__ import annotations
 
@@ -30,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 PLANNING = HERE.parent
 REPO = PLANNING.parent
 sys.path.insert(0, str(PLANNING))
+sys.path.insert(0, str(HERE))
 
 import numpy as np  # noqa: E402
 from dronelab_planner.core.metrics import compute_metrics  # noqa: E402
@@ -67,7 +73,7 @@ def nofly_test_world() -> dict[str, Any]:
 
 
 def _replay(world: str | dict[str, Any], scripts: list[str], out: Path,
-            name: str) -> dict[str, Any]:
+            name: str, wind: tuple[float, ...] | None = None) -> dict[str, Any]:
     """`world`: nama dunia di backend/worlds, atau isi berkas dunia (ditulis ke `out`)."""
     if isinstance(world, dict):
         wf = out / f"{name}_dunia.json"
@@ -78,8 +84,9 @@ def _replay(world: str | dict[str, Any], scripts: list[str], out: Path,
         f = out / f"{name}_{i + 1}.dsl"
         f.write_text(s + "\n", encoding="utf-8")
         files.append(str(f))
-    p = subprocess.run(["node", str(HERE / "replay_parts.mjs"), world, *files], cwd=REPO,
-                       capture_output=True, text=True, check=False)
+    extra = ["--wind", ",".join(f"{v:g}" for v in wind)] if wind else []
+    p = subprocess.run(["node", str(HERE / "replay_parts.mjs"), world, *files, *extra], cwd=REPO,
+                       capture_output=True, text=True, encoding="utf-8", check=False)
     if p.returncode != 0:
         raise RuntimeError(f"replay {name} gagal: {p.stderr[-500:]}")
     return json.loads(p.stdout)
@@ -91,8 +98,10 @@ def _sim_summary(rp: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "errors": [p.get("parse_errors") or p.get("errors") for p in parts]}
     t = sum(p["sim_seconds"] - (0.0 if p["mission_completed"] else TAIL_S) for p in parts)
     out: dict[str, Any] = {"ok": True, "time": t, "collisions": sum(p["collisions"] for p in parts)}
-    if rp["combined"]:
-        c = rp["combined"]
+    if rp.get("parts_joined"):
+        # M3: semua bagian diterbangkan penuh satu per satu (tanpa jeda di H); jeda dibandingkan
+        # terpisah (`pad_s`: jeda yang tercatat di run tunggal, lihat `_pad_seconds`)
+        c = rp["parts_joined"]
         out.update(coverage=100.0 * c["coverage"], zone=c["nospray_l"] > 1e-6,
                    zone_amount=c["nospray_l"])
     else:
@@ -107,7 +116,8 @@ def _sim_summary(rp: dict[str, Any]) -> dict[str, Any]:
 def _env_summary(problem: Problem, plan: Plan, kind: str) -> dict[str, Any]:
     m = compute_metrics(problem, plan)
     # M4: misi simulator selesai saat drop berhasil, jadi bandingkan waktu sampai drop
-    out = {"time": m["time"] if kind == "spray" else m["time_to_last_drop"]}
+    # M3: waktu terbang tanpa jeda di H, sebanding dengan bagian yang diterbangkan satu per satu
+    out = {"time": m["time"] - m.get("pad_s", 0.0) if kind == "spray" else m["time_to_last_drop"]}
     if kind == "spray":
         cells = m["violations"].get("sprayed_nospray_cells", 0)
         out.update(coverage=m["coverage"], zone=cells > 0, zone_amount=cells)
@@ -160,13 +170,85 @@ def cases() -> list[tuple[str, str, str, Problem, Plan, Any]]:
     return out
 
 
-def run(out: Path) -> list[dict[str, Any]]:
+WINDS = ((1.5, 0.0), (3.0, 90.0), (4.5, 225.0))
+
+
+def wind_cases() -> list[tuple[str, Any, str, Problem, Plan, Any, tuple[float, float]]]:
+    """M3 berangin: (nama, dunia, kind, problem, rencana, prepared, angin)."""
+    from wind_parity import test_worlds
+
+    out = []
+    rnd = random.Random(0)
+    for sc, var, label, stored in test_worlds():
+        for wind in WINDS:
+            prob, pre = gateway_problem(sc, var, stored=stored,
+                                        wind={"speed": wind[0], "dir": wind[1]})
+            env = CoverageEnv(prob, best_config(prob, pre.options), pre.postprocess)
+            tag = f"{var} {label}, angin {wind[0]:g} m/s ke {wind[1]:g}°"
+            co = env.classical_order()
+            orders = [("urutan klasik", co)]
+            rev = [(i, not r) for i, r in reversed(co)]
+            masked = not all(env.approach_ok[i][r] or not any(env.approach_ok[i])
+                             for i, r in rev)
+            orders.append(("urutan dibalik" + (" (ditopeng)" if masked else ""), rev))
+            for k in range(2):
+                order = []
+                env.reset(seed=k)
+                while len(order) < len(env.lanes):
+                    a = rnd.choice([int(a) for a in np.flatnonzero(env.action_masks())])
+                    env.step(a)
+                    order.append((a // 2, bool(a % 2)))
+                orders.append((f"urutan acak {k}", order))
+            for name, order in orders:
+                out.append((f"{tag}: {name}", stored, "spray", prob, env.plan(order), pre, wind))
+    return out
+
+
+SEED_STEP = 7.3    # seed hembusan ke-k = k x SEED_STEP (k = 0 sama dengan replay biasa)
+
+
+def _mean_sims(sims: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rata-rata beberapa seed hembusan: cakupan dan waktu rata-rata, zona bila ada seed yang
+    melanggar, tabrakan dijumlah. Cakupan tiap seed disimpan di `coverage_seeds`."""
+    if not all(s["ok"] for s in sims):
+        return next(s for s in sims if not s["ok"])
+    out = dict(sims[0])
+    out["time"] = sum(s["time"] for s in sims) / len(sims)
+    out["collisions"] = sum(s["collisions"] for s in sims)
+    if "coverage" in out:
+        out["coverage_seeds"] = [round(s["coverage"], 2) for s in sims]
+        out["coverage"] = sum(s["coverage"] for s in sims) / len(sims)
+        out["zone"] = any(s["zone"] for s in sims)
+        out["zone_amount"] = max(s["zone_amount"] for s in sims)
+    return out
+
+
+def run(out: Path, wind: bool = False, jobs: int = 1, seeds: int = 1) -> list[dict[str, Any]]:
+    """`seeds` > 1 (hanya dengan angin): simulator diterbangkan dengan sekian seed hembusan dan
+    model dibandingkan dengan rata-ratanya (browser mengundi hembusan per run; model menghitung
+    cakupan harapan, `simdose.gust_dose_factors`)."""
     out.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for k, (name, world, kind, prob, plan, pre) in enumerate(cases()):
+    todo = (wind_cases() if wind
+            else [(*c, None) for c in cases()])
+    prepared = []
+    for k, (name, world, kind, prob, plan, pre, w) in enumerate(todo):
         script = plan_to_script(plan, pre.bounds, pre.spray_speed, pre.transit_speed)
-        env = _env_summary(prob, plan, kind)
-        sim = _sim_summary(_replay(world, script["scripts"], out, f"kasus{k + 1}"))
+        prepared.append((k, name, world, kind, _env_summary(prob, plan, kind),
+                         script["scripts"], w))
+
+    def fly(item: tuple) -> dict[str, Any]:
+        k, _, world, _, _, scripts, w = item
+        if not w or seeds <= 1:
+            return _sim_summary(_replay(world, scripts, out, f"kasus{k + 1}", w))
+        return _mean_sims([_sim_summary(_replay(world, scripts, out, f"kasus{k + 1}",
+                                                (*w, s * SEED_STEP)))
+                           for s in range(seeds)])
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        sims = list(pool.map(fly, prepared))
+    rows = []
+    for (_, name, _, kind, env, _, _), sim in zip(prepared, sims, strict=True):
         row: dict[str, Any] = {"case": name, "kind": kind, "env": env, "sim": sim}
         if sim["ok"]:
             dt = abs(env["time"] - sim["time"]) / sim["time"]
@@ -209,8 +291,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(HERE / "results" / "rl_parity"))
     ap.add_argument("--json", default=None)
+    ap.add_argument("--wind", action="store_true", help="kasus M3 berangin (R10-3)")
+    ap.add_argument("--jobs", type=int, default=1, help="replay sejajar")
+    ap.add_argument("--seeds", type=int, default=1,
+                    help="dengan --wind: rata-rata sekian seed hembusan")
     args = ap.parse_args(argv)
-    rows = run(Path(args.out))
+    rows = run(Path(args.out).resolve(), args.wind, args.jobs, args.seeds)
     print(table(rows))
     if args.json:
         Path(args.json).write_text(json.dumps(rows, indent=2, ensure_ascii=False, default=float),

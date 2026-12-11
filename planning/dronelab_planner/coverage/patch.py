@@ -217,8 +217,10 @@ def plan_patch(problem: Problem, dose: np.ndarray, config: dict[str, Any] | None
                                   zone_pad=max(pad, 0.05), piece_overhead=PIECE_OVERHEAD)
                 plan = build_in_sorties(problem, cfg, lanes, fits or (lambda _: True))
                 pp = dict(p, speed=v)
+                # dosis rata-rata (tanpa sebaran hembusan): sebanding dengan `coverage_now` dari
+                # dosis nyata; ditambah sebaran, sel lama yang sudah tepat ikut dihukum
                 d = simulate_dose(problem.area, problem.rects("no_spray"), pp, plan.waypoints,
-                                  p.get("wind"), initial=dose)
+                                  p.get("wind"), initial=dose, gust=False)
                 length = compute_metrics(problem, plan)["total_distance"]
                 key = (d["empties"], -round(d["coverage"], 2), round(length, 1))
                 if best is None or key < best[0]:

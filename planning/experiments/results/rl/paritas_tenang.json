@@ -1,0 +1,321 @@
+[
+  {
+    "case": "sawah: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 321.66667805028925,
+      "coverage": 96.92307692307692,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 325.23,
+      "collisions": 0,
+      "coverage": 98.46153846153847,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.010956313838547393,
+    "zone_same": true,
+    "coverage_diff": -1.5384615384615472,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 324.9918482593502,
+      "coverage": 96.92307692307692,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 327.78,
+      "collisions": 0,
+      "coverage": 98.97435897435898,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.008506167980504506,
+    "zone_same": true,
+    "coverage_diff": -2.051282051282058,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 371.78828957718395,
+      "coverage": 96.92307692307692,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 369.75,
+      "collisions": 0,
+      "coverage": 98.97435897435898,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.0055126154893413,
+    "zone_same": true,
+    "coverage_diff": -2.051282051282058,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 384.02559111317015,
+      "coverage": 97.43589743589743,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 380.04,
+      "collisions": 0,
+      "coverage": 98.97435897435898,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.010487293740580281,
+    "zone_same": true,
+    "coverage_diff": -1.5384615384615472,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah: urutan acak 2",
+    "kind": "spray",
+    "env": {
+      "time": 383.7049829544753,
+      "coverage": 96.92307692307692,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 379.98,
+      "collisions": 0,
+      "coverage": 98.46153846153847,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.009803102675075816,
+    "zone_same": true,
+    "coverage_diff": -1.5384615384615472,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 140.94018998309468,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 148.78,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.052693977798799016,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 140.29407684586837,
+      "coverage": 94.11764705882354,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 146.4,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.041707125369751574,
+    "zone_same": true,
+    "coverage_diff": -5.882352941176464,
+    "pass": false,
+    "masked": true
+  },
+  {
+    "case": "lahan: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 141.43686237517161,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 148.27,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.046085773418954576,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 137.7076933480588,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 147.35,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.06543811776003527,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan: urutan acak 2",
+    "kind": "spray",
+    "env": {
+      "time": 156.72414304177622,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 163.0,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "time_rel": 0.038502189927753276,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan: lajur menembus noSpray",
+    "kind": "spray",
+    "env": {
+      "time": 159.6545543641279,
+      "coverage": 100.0,
+      "zone": true,
+      "zone_amount": 16
+    },
+    "sim": {
+      "ok": true,
+      "time": 164.45,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": true,
+      "zone_amount": 45.3333333333333
+    },
+    "time_rel": 0.0291605085793377,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "kota: urutan klasik",
+    "kind": "delivery",
+    "env": {
+      "time": 55.40196969310033,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 57.45,
+      "collisions": 0,
+      "zone": false,
+      "zone_amount": 0.0,
+      "score": 98,
+      "completed": true
+    },
+    "time_rel": 0.03564891743950698,
+    "zone_same": true,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "acak: urutan klasik",
+    "kind": "delivery",
+    "env": {
+      "time": 58.033701575773364,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 59.42,
+      "collisions": 0,
+      "zone": false,
+      "zone_amount": 0.0,
+      "score": 97,
+      "completed": true
+    },
+    "time_rel": 0.023330501922360112,
+    "zone_same": true,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "kota (+ zona noFly uji): rute menembus noFly",
+    "kind": "delivery",
+    "env": {
+      "time": 55.40196969310033,
+      "zone": true,
+      "zone_amount": 1
+    },
+    "sim": {
+      "ok": true,
+      "time": 57.45,
+      "collisions": 0,
+      "zone": true,
+      "zone_amount": 3.1,
+      "score": 89,
+      "completed": true
+    },
+    "time_rel": 0.03564891743950698,
+    "zone_same": true,
+    "pass": true,
+    "masked": false
+  }
+]

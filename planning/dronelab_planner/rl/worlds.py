@@ -6,6 +6,7 @@ import json
 import random
 from typing import Any
 
+from dronelab_planner.core.padservice import PAD_SERVICE
 from dronelab_planner.core.planner import Problem
 from dronelab_planner.integration.contract import (
     Prepared,
@@ -50,9 +51,21 @@ def _rect(x0: float, z0: float, x1: float, z1: float, **extra: Any) -> dict[str,
     return {"min": [x0, z0], "max": [x1, z1], **extra}
 
 
-def random_field(seed: int, cell: float = 2.0) -> Problem:
+def curriculum_wind(seed: int) -> dict[str, float] | None:
+    """Angin kurikulum latih M3 (R10-3), ber-seed dan terpisah dari undian lahan: 25 % tenang,
+    selebihnya 1–5 m/s (langkah 0,5) ke arah 0–355° (langkah 5°). Simulator mengundi angin
+    per run dalam rentang yang sama (src/agri.js) dan mengirimnya lewat `params.wind`."""
+    rng = random.Random(seed * 7919 + 17)
+    if rng.random() < 0.25:
+        return None
+    return {"speed": rng.randint(2, 10) / 2.0, "dir": 5.0 * rng.randint(0, 71)}
+
+
+def random_field(seed: int, cell: float = 2.0,
+                 wind: dict[str, float] | None = None) -> Problem:
     """Lahan persegi ber-seed (ukuran 16–40 x 12–32 m, 15–45 m dari H) dengan 0–2 zona noSpray,
-    semua tepi di garis grid sel seperti dunia simulator. Batas semprot = gateway."""
+    semua tepi di garis grid sel seperti dunia simulator. Batas semprot = gateway. `wind`
+    ({speed, dir}) masuk ke `constraints.wind` seperti `params.wind` di `/plan`."""
     rng = random.Random(seed)
     w = cell * rng.randint(8, 20)
     h = cell * rng.randint(6, 16)
@@ -69,9 +82,13 @@ def random_field(seed: int, cell: float = 2.0) -> Problem:
     mission: dict[str, Any] = {
         "scenario": "spray", "area": _rect(x0, z0, x0 + w, z0 + h),
         "constraints": {"cell": cell, "flow": 10.0, "tank_capacity": 200.0,
-                        "dose_lo": 0.4, "dose_hi": 1.2},          # sama dengan sawah/lahan
+                        "dose_lo": 0.4, "dose_hi": 1.2,           # sama dengan sawah/lahan
+                        "pad_service": dict(PAD_SERVICE)},        # R10: jeda di H, adapter M3
         "zones": {"no_spray": zones},
     }
+    if wind and wind.get("speed"):
+        mission["constraints"]["wind"] = {"speed": float(wind["speed"]),
+                                          "dir": float(wind.get("dir", 0.0))}
     apply_limits(mission, "spray", gateway_limits())
     return Problem.from_dict(mission)
 

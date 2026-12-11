@@ -158,3 +158,46 @@ RL hanya dipakai bila diminta dengan `params.planner = "rl"`.
 
 Perbaikan yang mungkin (belum dikerjakan): mempersempit selisih model dosis pada urutan non-boustrophedon,
 menambah dunia M4 banyak paket di simulator (permintaan ke A), dan menambah langkah latih delivery.
+
+## R10-3. Paritas dengan angin dan jeda di H (2026-12-12)
+
+Lingkungan latih M3 sekarang memakai aturan simulator 26707f2 (jeda di H, ganti baterai < 60 %,
+`core/padservice.py`) dan angin (`params.wind` → `constraints.wind`). Paritas diulang:
+
+- `python experiments/rl_parity.py`: tanpa angin, **semua jalur yang bisa dipilih RL lulus**
+  (sawah selisih waktu 1 %, lahan 2–7 %). Hasil: `experiments/results/rl/paritas_tenang.{md,json}`.
+- `python experiments/rl_parity.py --wind --seeds 5 --jobs 6`: petak sawah 01, 10, 14, 17 dan
+  lahan tetap × angin 1,5 m/s ke 0°, 3 m/s ke 90°, 4,5 m/s ke 225° × 4 urutan = 60 kasus, 53 bisa
+  dipilih RL; simulator diterbangkan dengan 5 seed hembusan dan model dibandingkan dengan
+  rata-ratanya. **53/53 lulus.** Cakupan: selisih rata-rata 0,3–1,0 poin per kecepatan angin,
+  terbesar 4,0. Waktu: semua ≤ 10 % (model 4–7 % lebih cepat, sama dengan lahan tanpa angin).
+  Zona noSpray identik, 0 tabrakan. Sebaran cakupan simulator antar-seed: rata-rata 1,2 poin,
+  terbesar 5,9. Hasil: `experiments/results/rl/paritas_angin.{md,json}`.
+
+Mengapa rata-rata seed: browser mengundi hembusan per run (`src/sky.js`: kekuatan 0,15–0,45 dan
+seed acak), jadi satu replay seed 0 hanya satu kemungkinan. Contoh lahan tetap, angin 3 m/s, urutan
+klasik: seed 0 memberi 80,9 %, 10 seed memberi 80,9–86,8 % (rata-rata 84,3 %); model 87,3 %.
+
+Yang diperbaiki agar lulus (urutan temuan):
+
+1. **Alat ukur** (`rl_parity.py`, `replay_parts.mjs`): waktu dibandingkan tanpa jeda di H (bagian
+   diterbangkan satu per satu, model dikurangi `pad_s`), cakupan dari semua bagian diterbangkan
+   penuh (`parts_joined`; run tunggal berhenti begitu cakupan ≥ 90 %), tangki diisi penuh di awal
+   tiap bagian pada log gabungan (event `refill` sekarang hanya membawa air yang sempat masuk).
+2. **Waktu melawan angin** (`core/metrics.py` `_Clock`): gerak mendatar melawan angin lebih lambat,
+   sama dengan model dosis (`simdose.upwind_speed`). Sebelumnya waktu model 7–9 % terlalu cepat
+   dalam angin (38/53 lulus → 49/53).
+3. **Hembusan** (`core/simdose.py` `gust_dose_factors`): sebagian hembusan lolos dari koreksi
+   kontroler (`src/flight.js`: 0,45 × hembusan × angin) dan mendorong drone sepanjang lajur, jadi
+   dosis lokal naik-turun sampai ±20 % pada 4,5 m/s. Model dosis rata-rata selalu lebih optimis:
+   sel di dekat batas lo/hi bisa keluar batas. Cakupan model sekarang **cakupan harapan**: rata-rata
+   bagian sel tepat dosis bila dosis dikali 9 kuantil faktor hembusan (kekuatan 0,3, rata-rata
+   browser). Tambalan (`coverage/patch.py`) tetap memakai dosis rata-rata agar sebanding dengan
+   dosis nyata. (49/53 → 52/53 seed 0 → 53/53 rata-rata 5 seed.)
+
+Dampak ke planner klasik (`random_worlds.py --only m3 --send-wind`, 24 petak sawah + lahan):
+angin 4,5 m/s ke 225° skor rata-rata sawah 84,1 → 85,7, angin 3 m/s ke 90° 91,8; semua selesai,
+0 tabrakan.
+
+Belum: pengamatan RL belum memuat angin dan baterai (`env_coverage.py`), jadi `rl_train.py` versi
+berangin belum bisa jalan.

@@ -42,6 +42,8 @@ export function replayParts(worldName, parts, wind = null) {
     : null;
   const config = headlessConfig(world, scene, wind);
   const out = { world: worldName, wind: config.wind, parts: [], combined: null };
+  const joined = []; // sample logs of the parts flown alone, in time order (dose of the WHOLE route)
+  let offset = 0;
   for (const [i, script] of parts.entries()) {
     const parsed = parse(script, { bounds: config.bounds });
     const row = { part: i + 1, parse_ok: parsed.ok, statements: parsed.count, parse_errors: parsed.errors };
@@ -60,9 +62,20 @@ export function replayParts(worldName, parts, wind = null) {
           collision_at: r.log.filter((e) => e.type === 'collision').map((e) => ({ t_ms: e.t_ms, pos: e.pose && e.pose.pos })),
           counts: { pickup: r.log.filter((e) => e.type === 'pickup').length, drop: r.log.filter((e) => e.type === 'drop').length },
         });
+        // each part flown alone starts with a full tank: a refill without `added` fills it up
+        joined.push({ t_ms: offset, type: 'refill', pose: { pos: [0, 0, 0] } });
+        for (const e of r.log) joined.push({ ...e, t_ms: e.t_ms + offset });
+        offset += Math.round(r.sim_seconds * 1000) + 1000;
       }
     }
     out.parts.push(row);
+  }
+  if (world.mission_id === 'm3_agri' && joined.length) {
+    // Every part flown in full, alone: the dose of the whole route (the one run below stops as soon
+    // as the coverage reaches 90 % on H, so it may skip the last part). For model parity (rl_parity.py).
+    const aj = replayAgri({ ...world.config, wind: config.wind }, joined);
+    const s = agriSummary(aj);
+    out.parts_joined = { coverage: s.coverage, nospray_l: s.noSprayDose, waste: s.waste, dose_grid: doseGrid(aj) };
   }
   if (world.mission_id === 'm3_agri' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
     const r = runHeadless(world.mission_id, config, parts);
@@ -91,12 +104,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   let wind = null;
   const wi = args.indexOf('--wind');
   if (wi >= 0) {
-    const [speed, dir] = (args.splice(wi, 2)[1] || '').split(',').map(Number);
+    // optional third number: gust seed (the browser draws one per run; headless default 0)
+    const [speed, dir, seed] = (args.splice(wi, 2)[1] || '').split(',').map(Number);
     if (!Number.isFinite(speed) || !Number.isFinite(dir)) {
-      console.error('--wind harus "kecepatan,arah", mis. 1.5,270');
+      console.error('--wind harus "kecepatan,arah[,seed]", mis. 1.5,270');
       process.exit(2);
     }
-    wind = { speed, dir };
+    wind = Number.isFinite(seed) ? { speed, dir, seed } : { speed, dir };
   }
   const [worldName, ...files] = args;
   if (!worldName || !files.length) {

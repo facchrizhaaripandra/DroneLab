@@ -43,7 +43,7 @@ from .geometry import (
 )
 from .padservice import pad_pause
 from .planner import Plan, Problem, Waypoint
-from .simdose import simulate_dose
+from .simdose import simulate_dose, upwind_speed
 
 EPS = 1e-9
 # kecepatan tegak simulator (src/config.js): naik/turun saat goto, takeoff(), land()
@@ -88,15 +88,21 @@ def rotate_seconds(w: Any) -> float:
 
 
 class _Clock:
-    """Penjumlah waktu terbang: gerak (`travel_time`) + biaya goto + biaya belok."""
+    """Penjumlah waktu terbang: gerak (`travel_time`) + biaya goto + biaya belok.
+    `wind` ({speed, dir}): gerak mendatar melawan angin lebih lambat (src/flight.js, sama dengan
+    model dosis `simdose.upwind_speed`)."""
 
-    def __init__(self) -> None:
+    def __init__(self, wind: dict[str, Any] | None = None) -> None:
         self.heading: float | None = None
+        self.wind = wind if wind and wind.get("speed") else None
 
     def step(self, a: tuple[float, float, float], b: tuple[float, float, float], action: Any,
              speed: float) -> float:
         if math.dist(a, b) <= EPS:
             return 0.0
+        horiz = math.hypot(b[0] - a[0], b[2] - a[2])
+        if self.wind is not None and horiz > EPS:
+            speed = upwind_speed(speed, (b[0] - a[0]) / horiz, (b[2] - a[2]) / horiz, self.wind)
         t = travel_time(a, b, action, speed) + GOTO_OVERHEAD_S
         if math.hypot(b[0] - a[0], b[2] - a[2]) > EPS:
             h = math.atan2(b[2] - a[2], b[0] - a[0])
@@ -250,7 +256,7 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
 
     transit = params.get("transit_speed")
     speeds = segment_speeds(wps, speed, float(transit) if transit is not None else None)
-    clock = _Clock()
+    clock = _Clock(params.get("wind"))
     for w, v in zip(wps, speeds, strict=True):
         if pending is not None:                     # lepas landas lagi: jeda di H dulu
             secs, swap = pad_pause(pending[0], capacity, pending[1], pad)

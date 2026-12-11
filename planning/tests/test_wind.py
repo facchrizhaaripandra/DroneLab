@@ -187,3 +187,18 @@ def test_spray_plan_warns_when_one_battery_is_not_enough():
     # 140 % terpakai tetapi baterai diganti di H: tidak pernah di bawah cadangan
     plan.metrics = {"energy": 140.0, "min_battery": 30.0}
     assert spray_battery_note(plan, None) is None
+
+
+def test_gust_spread_lowers_coverage_only_for_cells_near_the_dose_limits():
+    """R10-3: hembusan acak (src/flight.js) mengubah dosis lokal; cakupan model = cakupan harapan."""
+    import numpy as np
+    from dronelab_planner.core.simdose import DoseGrid, gust_dose_factors
+    g = DoseGrid([(0, 0), (8, 0), (8, 2), (0, 2)], 2.0, [], 0.4, 1.2)     # 4 sel, lo 1,6 hi 4,8
+    g.dose = np.array([[3.2], [3.0], [4.7], [1.65]])                       # 2 aman, 2 dekat batas
+    assert g.summary()["coverage"] == 100.0
+    assert gust_dose_factors(3.5, None) is None
+    calm = g.summary(gust_dose_factors(3.5, {"speed": 1.0, "dir": 0}))["coverage"]
+    windy = g.summary(gust_dose_factors(3.5, {"speed": 4.5, "dir": 0}))["coverage"]
+    assert 50.0 < windy < calm <= 100.0
+    f = gust_dose_factors(3.5, {"speed": 4.5, "dir": 0})
+    assert f.min() < 1.0 < f.max() and abs(float(np.median(f)) - 1.0) < 0.01
