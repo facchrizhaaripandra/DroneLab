@@ -111,7 +111,8 @@ class CoverageEnv:
         wps = [w for r in self.plan([(lane, rev)]).routes for w in r["waypoints"]]
         for i, w in enumerate(wps):
             if w.get("action") == "spray" and str(w.get("arg")) == "on":
-                prev = wps[i - 1]
+                # rotate (integration/heading.py) tidak memindahkan drone: lihat titik sebelumnya
+                prev = next(x for x in reversed(wps[:i]) if x.get("action") != "rotate")
                 nxt = next(x for x in wps[i + 1:] if x.get("action") == "spray")
                 ux, uz = nxt["x"] - w["x"], nxt["z"] - w["z"]
                 n = math.hypot(ux, uz)

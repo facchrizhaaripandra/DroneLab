@@ -32,6 +32,7 @@ from dronelab_planner.integration.adapter import (
     plan_to_script,
     solve_mission,
 )
+from dronelab_planner.integration.heading import align_heading
 from dronelab_planner.integration.obstacles import (
     Obstacles,
     avoid,
@@ -66,7 +67,7 @@ _DEFAULT_WORLDS = Path(__file__).resolve().parents[3] / "backend" / "worlds"
 _VARIANT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 # Aksi waypoint planner -> aksi kontrak (fly/spray/drop/capture/hover).
-_ACTION = {"pickup": "hover", "drop": "drop", "hover": "hover"}
+_ACTION = {"pickup": "hover", "drop": "drop", "hover": "hover", "rotate": "hover"}
 
 
 class PlanError(AdapterError):
@@ -384,6 +385,8 @@ def prepare_gateway(body: Any) -> Prepared:
         wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
         wps, _ = shorten_leads(wps, obs, inside)
         new, notes = avoid(wps, obs)
+        if kind == "spray":
+            new, _ = align_heading(new)        # lajur lurus: hadap arah lajur sebelum semprot
         out = Plan.from_routes([new], plan.metadata)
         out.metadata["obstacle_warnings"] = notes
         return out
@@ -419,11 +422,28 @@ def _try_rl(pre: Prepared) -> tuple[Plan | None, dict[str, Any] | None, str | No
     return None, None, f"Planner RL tidak dipakai ({result.get('why')}); memakai planner klasik."
 
 
+def delivery_warnings(plan: Plan, obs: Obstacles) -> list[str]:
+    """Kolom turun-naik tiap titik layanan, dan baterai bila paket tidak terjangkau. Rute tetap
+    dikirim utuh (simulator tidak mengisi baterai di H; keputusan bersama: rute + peringatan)."""
+    meta = plan.metadata
+    cruise = float(meta.get("cruise_altitude", 0.0))
+    spots = meta.get("service_points") or []
+    pts = [(s["name"], float(s["x"]), float(s["z"]), float(s["low"])) for s in spots]
+    out: list[str] = []
+    for (name, x, z, low), s in zip(pts, spots, strict=True):
+        out += check_points([(name, x, z, low)], obs, max(cruise, float(s["top"])))
+    short = meta.get("battery_short_at")
+    if short is not None:
+        out.append(f"Baterai diperkirakan tidak cukup mulai paket {short}; rute tetap dikirim "
+                   "utuh (simulator tidak mengisi ulang baterai di H).")
+    return out
+
+
 def plan_gateway(body: Any) -> dict[str, Any]:
     """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
     t0 = time.perf_counter()
     pre = prepare_gateway(body)
-    kind, config, mission, obs = pre.kind, pre.config, pre.mission, pre.obs
+    kind, mission, obs = pre.kind, pre.mission, pre.obs
     bounds, seed, warnings = pre.bounds, pre.seed, pre.warnings
     method, options, time_limit = pre.method, pre.options, pre.time_limit
     postprocess = pre.postprocess
@@ -437,11 +457,7 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         plan = _solve_with_limit(mission, method, options, time_limit, postprocess)
     warnings += plan.metadata.get("obstacle_warnings", [])
     if kind == "delivery":
-        cruise = float(plan.metadata.get("cruise_altitude", 0.0))
-        low = float(plan.metadata.get("service_altitude", cruise))
-        pts = [(name, float(p["x"]), float(p["z"]), low) for name, p in
-               (("pickup", config["mission"]["pickup"]), ("drop", config["mission"]["drop"]))]
-        warnings += check_points(pts, obs, cruise)
+        warnings += delivery_warnings(plan, obs)
     script = plan_to_script(plan, bounds, spray_speed, transit_speed)
     compute_ms = (time.perf_counter() - t0) * 1000.0
     return {

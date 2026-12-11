@@ -9,6 +9,10 @@ berkas dunia, `params.variant`, dan `params.limits` dengan `bounds` = limits ber
 Uji simulator `tests/planner-scripts.test.js` mem-`parse()` setiap skrip jawaban dengan batas
 editor dari `params.limits.bounds` permintaan pasangannya, jadi batas itu wajib ada (kota: titik
 antar z = -125, di luar batas bawaan 100).
+
+Sejak target diundi per run, `world` adalah config hasil undian yang disimpan gateway bersama run
+(params.run_id): sawah = calon petak pertama `fieldPool`, kota = tiga paket undian ber-seed 1
+(termasuk helipad atap). Undiannya ditiru `dronelab_planner.integration.picks`.
 """
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 from dronelab_planner.integration.contract import plan_gateway  # noqa: E402
+from dronelab_planner.integration.picks import field_candidates, parcel_world  # noqa: E402
 from replay_worlds import gateway_request  # noqa: E402
 
 OUT = HERE.parent / "docs" / "contoh_integrasi"
@@ -31,6 +36,10 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for scenario, variant in EXAMPLES:
         request = gateway_request(scenario, variant)
+        stored = {"config": request["world"]}
+        picked = (field_candidates(stored)[0] if scenario == "m3_agri"
+                  else parcel_world(stored, 1))
+        request["world"] = picked["config"]
         reply = plan_gateway(request)
         reply["stats"]["compute_ms"] = 0.0          # agar berkas tidak berubah tiap dibuat ulang
         stem = f"{scenario}_{variant}"

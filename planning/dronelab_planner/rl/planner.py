@@ -32,6 +32,10 @@ def plan_rl(mission: dict[str, Any], kind: str, options: dict[str, Any],
     except (OSError, ValueError, KeyError) as exc:
         raise RLUnavailable(f"bobot RL tidak bisa dimuat: {exc}") from exc
     problem = Problem.from_dict(mission)
+    if kind == "delivery" and problem.params().get("fixed_order"):
+        # RL pengiriman hanya memilih URUTAN paket; bila simulator menetapkan urutannya
+        # (paket diundi per run, diterbangkan berurutan) tidak ada yang bisa dipilih kebijakan.
+        raise RLUnavailable("urutan paket ditetapkan simulator (mission.parcels)")
     try:
         if kind == "spray":
             env: Any = CoverageEnv(problem, best_config(problem, options), postprocess)

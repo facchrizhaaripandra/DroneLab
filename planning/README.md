@@ -107,6 +107,21 @@ python experiments/analyze.py                                        # tabel (.m
 Hasil: `experiments/results/` (`coverage_results_*.csv`, `routing_results_ablasi.csv`, `tabel_*.md`, `ringkasan_*.csv`, `plots/grafik_*.png`).
 Analisis tertulis (kapan usulan unggul, keterbatasan): `docs/analisis_eksperimen.md`.
 
+## Target acak per run (main d7d31b9)
+Gateway dan simulator mengundi target tiap run dan mengirim config hasil undian ke `/plan`:
+M3 sawah memakai 1-2 petak dari 24 calon (`mission.fieldPool`), M4 tiga paket berurutan (`mission.parcels`,
+satu bisa di helipad atap `y = 40`). Planner membaca config itu apa adanya:
+- M4: paket diterbangkan menurut urutan daftar (`fixed_order`), baterai tidak diisi ulang di H
+  (rute tetap utuh + peringatan bila diperkirakan habis), dan titik atap didekati di atas atap
+  (`ROOF_CLEAR`) lalu dilayani di `y + 1,5 m`. RL pengiriman tidak dipakai (tidak ada urutan untuk dipilih).
+- M3: sebelum mendekati awal lajur, `rotate()` menghadapkan drone ke arah lajur
+  (`integration/heading.py`), dan titik ancang-ancang di bawah tajuk pohon tidak dipakai.
+```bash
+python experiments/random_worlds.py                 # 24 petak + lahan + 10 undian x 2 dunia M4, skor resmi
+python experiments/random_worlds.py --only m4 --m4-seeds 30
+```
+Hasil dan penjelasan: `docs/target_acak.md`.
+
 ## Jalur pembelajaran / RL (Tahap 6)
 Lingkungan latih tanpa pustaka RL (`dronelab_planner/rl/`): `CoverageEnv` (M3, urutan lajur) dan `DeliveryEnv`
 (M4, urutan paket), dunia dari `rl.worlds` (dunia uji `/plan` atau acak ber-seed). Kebijakan beku ada di

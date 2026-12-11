@@ -62,12 +62,13 @@ def official(run: dict[str, Any]) -> dict[str, Any]:
                    completed=all(p.get("ok") and not p.get("errors") for p in parts) and (
                        bool(parts[-1].get("mission_completed"))
                        or all(p.get("script_state") == "done" for p in parts)),
-                   model_coverage=run["stats"]["coverage_pct"] / 100)
+                   model_coverage=run["stats"]["coverage_pct"] / 100,
+                   run_score=c.get("score"))
     else:                                                   # M4 antar
         last = parts[-1]
         out.update(time_s=last.get("sim_seconds"), completed=bool(last.get("mission_completed")),
                    nofly_s=_note_number(last, "Kepatuhan zona"),
-                   drop_err_m=_note_number(last, "Ketepatan"))
+                   drop_err_m=_note_number(last, "Ketepatan"), run_score=last.get("score"))
     return out
 
 

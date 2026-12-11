@@ -45,6 +45,15 @@ class AdapterError(ValueError):
 # ---------------------------------------------------------------------------
 # config simulator -> misi perencana
 # ---------------------------------------------------------------------------
+def _spot(p: dict[str, Any]) -> dict[str, Any]:
+    """Titik ambil/antar {x, z, r[, y]}; `y` = tinggi permukaan titik (helipad atap), bawaan 0."""
+    out = {k: p[k] for k in ("x", "z", "r") if k in p}
+    y = p.get("y")
+    if isinstance(y, (int, float)) and not isinstance(y, bool) and y > 0:
+        out["y"] = float(y)
+    return out
+
+
 def config_to_mission(config: dict[str, Any]) -> dict[str, Any]:
     """Ubah `config` dunia simulator menjadi misi perencana.
 
@@ -79,9 +88,28 @@ def config_to_mission(config: dict[str, Any]) -> dict[str, Any]:
         return {"scenario": "spray", "area": {"min": field["min"], "max": field["max"]},
                 "constraints": constraints, "zones": zones}
 
+    parcels = mission.get("parcels")
+    if isinstance(parcels, list) and parcels:
+        # Paket hasil undian run (src/parcelpick.js): diterbangkan BERURUTAN satu per satu
+        # (satu capit, simulator menolak paket lain), dan baterai tidak diisi ulang di H.
+        nodes = []
+        for k, p in enumerate(parcels):
+            if not isinstance(p, dict) or not isinstance(p.get("pickup"), dict) \
+                    or not isinstance(p.get("drop"), dict):
+                raise AdapterError("bad_config", f"parcels[{k}] harus berisi pickup dan drop")
+            node = {"id": p.get("id", k + 1), "pickup": _spot(p["pickup"]),
+                    "drop": _spot(p["drop"])}
+            if "payload_kg" in mission:
+                node["payload_kg"] = mission["payload_kg"]
+            nodes.append(node)
+        constraints["fixed_order"] = True
+        constraints["battery_recharge_at_depot"] = False
+        return {"scenario": "delivery", "nodes": nodes, "constraints": constraints,
+                "zones": {"no_fly": [dict(z) for z in mission.get("noFly", [])]}}
+
     if "pickup" in mission and "drop" in mission:
-        node: dict[str, Any] = {"id": 1, "pickup": dict(mission["pickup"]),
-                                "drop": dict(mission["drop"])}
+        node: dict[str, Any] = {"id": 1, "pickup": _spot(mission["pickup"]),
+                                "drop": _spot(mission["drop"])}
         if "payload_kg" in mission:
             node["payload_kg"] = mission["payload_kg"]
         return {"scenario": "delivery", "nodes": [node], "constraints": constraints,
@@ -137,6 +165,8 @@ def _statements(wps: list[Waypoint], spray_speed: float | None = None,
             continue                          # otomatis saat mendarat di H
         elif act == "hover":
             out.append(("hover", f"hover({_num(w.get('arg') or 1)});"))
+        elif act == "rotate":
+            out.append(("rotate", f"rotate({_num(w.get('arg') or 0)});"))
         elif act == "return_home":
             out.append(("return_home", "return_home();"))
         else:
@@ -246,6 +276,7 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
     ("takeoff", re.compile(rf"^takeoff\(({_NUM})\);$")),
     ("land", re.compile(r"^land\(\);$")),
     ("hover", re.compile(rf"^hover\(({_NUM})\);$")),
+    ("rotate", re.compile(rf"^rotate\(({_NUM})\);$")),
     ("goto", re.compile(rf"^goto\(({_NUM}), ({_NUM})(?:, ({_NUM}))?\);$")),
     ("spray", re.compile(r'^spray\("(on|off)"\);$')),
     ("pickup", re.compile(r"^pickup\(\);$")),
@@ -279,6 +310,8 @@ def _check_range(name: str, args: tuple[Any, ...], line: str) -> None:
         raise AdapterError("bad_script", f"takeoff di luar 1-50 m: {line}")
     if name == "hover" and not 0.5 <= args[0] <= 60:
         raise AdapterError("bad_script", f"hover di luar 0,5-60 s: {line}")
+    if name == "rotate" and not -720 <= args[0] <= 720:
+        raise AdapterError("bad_script", f"rotate di luar -720..720 derajat: {line}")
     if name == "speed" and not 0.5 <= args[0] <= 8:
         raise AdapterError("bad_script", f"speed di luar 0,5-8 m/s: {line}")
     if name == "goto" and args[2] is not None and not 0 <= args[2] <= 50:

@@ -3,13 +3,13 @@
     {
       "id": 0,
       "x": 0.0,
-      "y": 4.5,
+      "y": 6.0,
       "z": 0.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "takeoff",
-        "t": 2.15
+        "t": 2.75
       }
     },
     {
@@ -26,9 +26,9 @@
     },
     {
       "id": 2,
-      "x": -1.875,
+      "x": -17.6,
       "y": 18.02,
-      "z": -28.0,
+      "z": -72.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
@@ -38,94 +38,120 @@
     },
     {
       "id": 3,
-      "x": -1.875,
-      "y": 4.5,
-      "z": -28.0,
+      "x": -17.6,
+      "y": 6.0,
+      "z": -72.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 10.52
+        "t": 24.28
       }
     },
     {
       "id": 4,
-      "x": -1.875,
-      "y": 4.5,
-      "z": -40.0,
+      "x": -17.6,
+      "y": 6.0,
+      "z": -72.0,
       "speed": 3.5,
-      "action": "fly",
+      "action": "hover",
       "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 14.35
+        "op": "rotate",
+        "arg": 13.7,
+        "t": 0.0
       }
     },
     {
       "id": 5,
-      "x": -1.875,
-      "y": 4.5,
-      "z": -68.0,
-      "speed": 3.5,
-      "action": "spray",
-      "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 22.7
-      }
-    },
-    {
-      "id": 6,
-      "x": -5.625,
-      "y": 4.5,
-      "z": -80.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 26.88
-      }
-    },
-    {
-      "id": 7,
-      "x": -5.625,
-      "y": 4.5,
-      "z": -68.0,
+      "x": -17.6,
+      "y": 6.0,
+      "z": -84.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "spray",
         "arg": "on",
-        "t": 32.92
+        "t": 28.25
       }
     },
     {
-      "id": 8,
-      "x": -5.625,
-      "y": 4.5,
-      "z": -40.0,
+      "id": 6,
+      "x": -17.6,
+      "y": 6.0,
+      "z": -112.0,
       "speed": 3.5,
       "action": "spray",
       "params": {
         "op": "spray",
         "arg": "off",
-        "t": 41.27
+        "t": 36.6
+      }
+    },
+    {
+      "id": 7,
+      "x": -22.56,
+      "y": 6.0,
+      "z": -124.0,
+      "speed": 3.5,
+      "action": "fly",
+      "params": {
+        "op": "goto",
+        "t": 40.97
+      }
+    },
+    {
+      "id": 8,
+      "x": -22.56,
+      "y": 6.0,
+      "z": -124.0,
+      "speed": 3.5,
+      "action": "hover",
+      "params": {
+        "op": "rotate",
+        "arg": -157.5,
+        "t": 0.0
       }
     },
     {
       "id": 9,
-      "x": -5.625,
-      "y": 18.02,
-      "z": -40.0,
+      "x": -22.56,
+      "y": 6.0,
+      "z": -112.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
-        "op": "goto",
-        "t": 0.0
+        "op": "spray",
+        "arg": "on",
+        "t": 46.93
       }
     },
     {
       "id": 10,
+      "x": -22.56,
+      "y": 6.0,
+      "z": -84.0,
+      "speed": 3.5,
+      "action": "spray",
+      "params": {
+        "op": "spray",
+        "arg": "off",
+        "t": 55.28
+      }
+    },
+    {
+      "id": 11,
+      "x": -22.56,
+      "y": 18.02,
+      "z": -84.0,
+      "speed": 3.5,
+      "action": "fly",
+      "params": {
+        "op": "goto",
+        "t": 0.0
+      }
+    },
+    {
+      "id": 12,
       "x": 0.0,
       "y": 18.02,
       "z": 0.0,
@@ -137,19 +163,19 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "x": 0.0,
-      "y": 4.5,
+      "y": 6.0,
       "z": 0.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 53.27
+        "t": 80.69
       }
     },
     {
-      "id": 12,
+      "id": 14,
       "x": 0.0,
       "y": 0.0,
       "z": 0.0,
@@ -157,23 +183,23 @@
       "action": "fly",
       "params": {
         "op": "land",
-        "t": 56.62
+        "t": 85.04
       }
     },
     {
-      "id": 13,
+      "id": 15,
       "x": 0.0,
-      "y": 4.5,
+      "y": 6.0,
       "z": 0.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "takeoff",
-        "t": 58.77
+        "t": 87.79
       }
     },
     {
-      "id": 14,
+      "id": 16,
       "x": 0.0,
       "y": 18.02,
       "z": 0.0,
@@ -185,211 +211,184 @@
       }
     },
     {
-      "id": 15,
-      "x": -9.375,
+      "id": 17,
+      "x": -27.52,
       "y": 18.02,
-      "z": -28.0,
+      "z": -72.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
         "t": 0.0
-      }
-    },
-    {
-      "id": 16,
-      "x": -9.375,
-      "y": 4.5,
-      "z": -28.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 69.91
-      }
-    },
-    {
-      "id": 17,
-      "x": -9.375,
-      "y": 4.5,
-      "z": -40.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 73.95
       }
     },
     {
       "id": 18,
-      "x": -9.375,
-      "y": 4.5,
-      "z": -68.0,
-      "speed": 3.5,
-      "action": "spray",
-      "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 82.3
-      }
-    },
-    {
-      "id": 19,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -80.0,
+      "x": -27.52,
+      "y": 6.0,
+      "z": -72.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 86.48
+        "t": 112.59
+      }
+    },
+    {
+      "id": 19,
+      "x": -27.52,
+      "y": 6.0,
+      "z": -72.0,
+      "speed": 3.5,
+      "action": "hover",
+      "params": {
+        "op": "rotate",
+        "arg": 20.9,
+        "t": 0.0
       }
     },
     {
       "id": 20,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -68.0,
+      "x": -27.52,
+      "y": 6.0,
+      "z": -84.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "spray",
         "arg": "on",
-        "t": 92.52
+        "t": 116.65
       }
     },
     {
       "id": 21,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -59.9,
+      "x": -27.52,
+      "y": 6.0,
+      "z": -112.0,
       "speed": 3.5,
       "action": "spray",
       "params": {
         "op": "spray",
         "arg": "off",
-        "t": 95.18
+        "t": 125.0
       }
     },
     {
       "id": 22,
-      "x": -13.125,
-      "y": 8.78,
-      "z": -59.9,
+      "x": -32.48,
+      "y": 6.0,
+      "z": -124.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 0.0
+        "t": 129.38
       }
     },
     {
       "id": 23,
-      "x": -13.125,
-      "y": 8.78,
-      "z": -46.1,
+      "x": -32.48,
+      "y": 6.0,
+      "z": -124.0,
       "speed": 3.5,
-      "action": "fly",
+      "action": "hover",
       "params": {
-        "op": "goto",
+        "op": "rotate",
+        "arg": -157.5,
         "t": 0.0
       }
     },
     {
       "id": 24,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -46.1,
+      "x": -32.48,
+      "y": 6.0,
+      "z": -112.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
-        "op": "goto",
-        "t": 0.0
+        "op": "spray",
+        "arg": "on",
+        "t": 135.34
       }
     },
     {
       "id": 25,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -46.1,
+      "x": -32.48,
+      "y": 6.0,
+      "z": -84.0,
       "speed": 3.5,
-      "action": "hover",
+      "action": "spray",
       "params": {
-        "op": "hover",
-        "arg": 1.0,
-        "t": 0.0
+        "op": "spray",
+        "arg": "off",
+        "t": 143.69
       }
     },
     {
       "id": 26,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -46.1,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 99.48
-      }
-    },
-    {
-      "id": 27,
-      "x": -13.125,
-      "y": 4.5,
-      "z": -40.0,
-      "speed": 3.5,
-      "action": "spray",
-      "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 101.57
-      }
-    },
-    {
-      "id": 28,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -28.0,
+      "x": -32.48,
+      "y": 18.02,
+      "z": -84.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 105.75
+        "t": 0.0
+      }
+    },
+    {
+      "id": 27,
+      "x": 0.0,
+      "y": 18.02,
+      "z": 0.0,
+      "speed": 3.5,
+      "action": "fly",
+      "params": {
+        "op": "goto",
+        "t": 0.0
+      }
+    },
+    {
+      "id": 28,
+      "x": 0.0,
+      "y": 6.0,
+      "z": 0.0,
+      "speed": 3.5,
+      "action": "fly",
+      "params": {
+        "op": "goto",
+        "t": 170.07
       }
     },
     {
       "id": 29,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -40.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 111.79
+        "op": "land",
+        "t": 174.42
       }
     },
     {
       "id": 30,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -46.1,
+      "x": 0.0,
+      "y": 6.0,
+      "z": 0.0,
       "speed": 3.5,
-      "action": "spray",
+      "action": "fly",
       "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 113.88
+        "op": "takeoff",
+        "t": 177.17
       }
     },
     {
       "id": 31,
-      "x": -16.875,
-      "y": 8.78,
-      "z": -46.1,
+      "x": 0.0,
+      "y": 18.02,
+      "z": 0.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
@@ -399,9 +398,9 @@
     },
     {
       "id": 32,
-      "x": -16.875,
-      "y": 8.78,
-      "z": -59.9,
+      "x": -37.44,
+      "y": 18.02,
+      "z": -72.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
@@ -411,113 +410,116 @@
     },
     {
       "id": 33,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -59.9,
+      "x": -37.44,
+      "y": 6.0,
+      "z": -72.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 0.0
+        "t": 203.12
       }
     },
     {
       "id": 34,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -59.9,
+      "x": -37.44,
+      "y": 6.0,
+      "z": -72.0,
       "speed": 3.5,
       "action": "hover",
       "params": {
-        "op": "hover",
-        "arg": 1.0,
+        "op": "rotate",
+        "arg": 27.5,
         "t": 0.0
       }
     },
     {
       "id": 35,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -59.9,
+      "x": -37.44,
+      "y": 6.0,
+      "z": -84.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "spray",
         "arg": "on",
-        "t": 118.18
+        "t": 207.28
       }
     },
     {
       "id": 36,
-      "x": -16.875,
-      "y": 4.5,
-      "z": -68.0,
+      "x": -37.44,
+      "y": 6.0,
+      "z": -112.0,
       "speed": 3.5,
       "action": "spray",
       "params": {
         "op": "spray",
         "arg": "off",
-        "t": 120.84
+        "t": 215.63
       }
     },
     {
       "id": 37,
-      "x": -16.875,
-      "y": 18.02,
-      "z": -68.0,
+      "x": -42.4,
+      "y": 6.0,
+      "z": -124.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 0.0
+        "t": 220.0
       }
     },
     {
       "id": 38,
-      "x": 0.0,
-      "y": 18.02,
-      "z": 0.0,
+      "x": -42.4,
+      "y": 6.0,
+      "z": -124.0,
       "speed": 3.5,
-      "action": "fly",
+      "action": "hover",
       "params": {
-        "op": "goto",
+        "op": "rotate",
+        "arg": -157.5,
         "t": 0.0
       }
     },
     {
       "id": 39,
-      "x": 0.0,
-      "y": 4.5,
-      "z": 0.0,
+      "x": -42.4,
+      "y": 6.0,
+      "z": -112.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
-        "op": "goto",
-        "t": 143.51
+        "op": "spray",
+        "arg": "on",
+        "t": 225.97
       }
     },
     {
       "id": 40,
-      "x": 0.0,
-      "y": 0.0,
-      "z": 0.0,
+      "x": -42.4,
+      "y": 6.0,
+      "z": -84.0,
       "speed": 3.5,
-      "action": "fly",
+      "action": "spray",
       "params": {
-        "op": "land",
-        "t": 146.86
+        "op": "spray",
+        "arg": "off",
+        "t": 234.32
       }
     },
     {
       "id": 41,
-      "x": 0.0,
-      "y": 4.5,
-      "z": 0.0,
+      "x": -42.4,
+      "y": 18.02,
+      "z": -84.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
-        "op": "takeoff",
-        "t": 149.01
+        "op": "goto",
+        "t": 0.0
       }
     },
     {
@@ -534,130 +536,18 @@
     },
     {
       "id": 43,
-      "x": -20.625,
-      "y": 18.02,
-      "z": -80.0,
+      "x": 0.0,
+      "y": 6.0,
+      "z": 0.0,
       "speed": 3.5,
       "action": "fly",
       "params": {
         "op": "goto",
-        "t": 0.0
+        "t": 261.92
       }
     },
     {
       "id": 44,
-      "x": -20.625,
-      "y": 4.5,
-      "z": -80.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 175.46
-      }
-    },
-    {
-      "id": 45,
-      "x": -20.625,
-      "y": 4.5,
-      "z": -68.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 181.54
-      }
-    },
-    {
-      "id": 46,
-      "x": -20.625,
-      "y": 4.5,
-      "z": -40.0,
-      "speed": 3.5,
-      "action": "spray",
-      "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 189.89
-      }
-    },
-    {
-      "id": 47,
-      "x": -24.375,
-      "y": 4.5,
-      "z": -28.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 194.07
-      }
-    },
-    {
-      "id": 48,
-      "x": -24.375,
-      "y": 4.5,
-      "z": -40.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 200.11
-      }
-    },
-    {
-      "id": 49,
-      "x": -24.375,
-      "y": 4.5,
-      "z": -68.0,
-      "speed": 3.5,
-      "action": "spray",
-      "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 208.46
-      }
-    },
-    {
-      "id": 50,
-      "x": -24.375,
-      "y": 18.02,
-      "z": -68.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 0.0
-      }
-    },
-    {
-      "id": 51,
-      "x": 0.0,
-      "y": 18.02,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 0.0
-      }
-    },
-    {
-      "id": 52,
-      "x": 0.0,
-      "y": 4.5,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 231.68
-      }
-    },
-    {
-      "id": 53,
       "x": 0.0,
       "y": 0.0,
       "z": 0.0,
@@ -665,149 +555,25 @@
       "action": "fly",
       "params": {
         "op": "land",
-        "t": 235.03
-      }
-    },
-    {
-      "id": 54,
-      "x": 0.0,
-      "y": 4.5,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "takeoff",
-        "t": 237.18
-      }
-    },
-    {
-      "id": 55,
-      "x": 0.0,
-      "y": 18.02,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 0.0
-      }
-    },
-    {
-      "id": 56,
-      "x": -28.125,
-      "y": 18.02,
-      "z": -80.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 0.0
-      }
-    },
-    {
-      "id": 57,
-      "x": -28.125,
-      "y": 4.5,
-      "z": -80.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 264.25
-      }
-    },
-    {
-      "id": 58,
-      "x": -28.125,
-      "y": 4.5,
-      "z": -68.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "spray",
-        "arg": "on",
-        "t": 270.26
-      }
-    },
-    {
-      "id": 59,
-      "x": -28.125,
-      "y": 4.5,
-      "z": -40.0,
-      "speed": 3.5,
-      "action": "spray",
-      "params": {
-        "op": "spray",
-        "arg": "off",
-        "t": 278.61
-      }
-    },
-    {
-      "id": 60,
-      "x": -28.125,
-      "y": 18.02,
-      "z": -40.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 0.0
-      }
-    },
-    {
-      "id": 61,
-      "x": 0.0,
-      "y": 18.02,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 0.0
-      }
-    },
-    {
-      "id": 62,
-      "x": 0.0,
-      "y": 4.5,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "goto",
-        "t": 293.42
-      }
-    },
-    {
-      "id": 63,
-      "x": 0.0,
-      "y": 0.0,
-      "z": 0.0,
-      "speed": 3.5,
-      "action": "fly",
-      "params": {
-        "op": "land",
-        "t": 296.77
+        "t": 266.27
       }
     }
   ],
   "stats": {
-    "length_m": 1096.33,
-    "est_time_s": 302.48,
-    "est_energy": 37.69,
-    "coverage_pct": 96.92,
+    "length_m": 962.68,
+    "est_time_s": 240.79,
+    "est_energy": 33.45,
+    "coverage_pct": 100.0,
     "compute_ms": 0.0
   },
   "script": null,
   "scripts": [
-    "takeoff(4.5);\ngoto(0, 0, 18.02);\ngoto(-1.87, -28, 18.02);\ngoto(-1.87, -28, 4.5);\ngoto(-1.87, -40, 4.5);\nspeed(3.5);\nspray(\"on\");\ngoto(-1.88, -68, 4.5);\nspray(\"off\");\ngoto(-5.63, -80, 4.5);\ngoto(-5.63, -68, 4.5);\nspray(\"on\");\ngoto(-5.62, -40, 4.5);\nspray(\"off\");\nspeed(8);\ngoto(-5.62, -40, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 4.5);\nland();\ntakeoff(4.5);\ngoto(0, 0, 18.02);\ngoto(-9.37, -28, 18.02);\ngoto(-9.37, -28, 4.5);\ngoto(-9.37, -40, 4.5);\nspeed(3.5);\nspray(\"on\");\ngoto(-9.38, -68, 4.5);\nspray(\"off\");\ngoto(-13.12, -80, 4.5);\ngoto(-13.12, -68, 4.5);\nspray(\"on\");\ngoto(-13.12, -59.9, 4.5);\nspray(\"off\");\ngoto(-13.12, -59.9, 8.78);\ngoto(-13.12, -46.1, 8.78);\ngoto(-13.12, -46.1, 4.5);\nhover(1);\ngoto(-13.12, -46.1, 4.5);\nspray(\"on\");\ngoto(-13.12, -40, 4.5);\nspray(\"off\");\ngoto(-16.88, -28, 4.5);\ngoto(-16.88, -40, 4.5);\nspray(\"on\");\ngoto(-16.88, -46.1, 4.5);\nspray(\"off\");\ngoto(-16.88, -46.1, 8.78);\ngoto(-16.88, -59.9, 8.78);\ngoto(-16.88, -59.9, 4.5);\nhover(1);\ngoto(-16.88, -59.9, 4.5);\nspray(\"on\");\ngoto(-16.88, -68, 4.5);\nspray(\"off\");\nspeed(8);\ngoto(-16.88, -68, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 4.5);\nland();",
-    "takeoff(4.5);\ngoto(0, 0, 18.02);\ngoto(-20.62, -80, 18.02);\ngoto(-20.62, -80, 4.5);\ngoto(-20.62, -68, 4.5);\nspeed(3.5);\nspray(\"on\");\ngoto(-20.62, -40, 4.5);\nspray(\"off\");\ngoto(-24.38, -28, 4.5);\ngoto(-24.38, -40, 4.5);\nspray(\"on\");\ngoto(-24.38, -68, 4.5);\nspray(\"off\");\nspeed(8);\ngoto(-24.38, -68, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 4.5);\nland();\ntakeoff(4.5);\ngoto(0, 0, 18.02);\ngoto(-28.12, -80, 18.02);\ngoto(-28.12, -80, 4.5);\ngoto(-28.12, -68, 4.5);\nspeed(3.5);\nspray(\"on\");\ngoto(-28.12, -40, 4.5);\nspray(\"off\");\nspeed(8);\ngoto(-28.12, -40, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 4.5);\nland();"
+    "takeoff(6);\ngoto(0, 0, 18.02);\ngoto(-17.6, -72, 18.02);\ngoto(-17.6, -72, 6);\nrotate(13.7);\ngoto(-17.6, -84, 6);\nspeed(3.5);\nspray(\"on\");\ngoto(-17.6, -112, 6);\nspray(\"off\");\ngoto(-22.56, -124, 6);\nrotate(-157.5);\ngoto(-22.56, -112, 6);\nspray(\"on\");\ngoto(-22.56, -84, 6);\nspray(\"off\");\nspeed(8);\ngoto(-22.56, -84, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 6);\nland();\ntakeoff(6);\ngoto(0, 0, 18.02);\ngoto(-27.52, -72, 18.02);\ngoto(-27.52, -72, 6);\nrotate(20.9);\ngoto(-27.52, -84, 6);\nspeed(3.5);\nspray(\"on\");\ngoto(-27.52, -112, 6);\nspray(\"off\");\ngoto(-32.48, -124, 6);\nrotate(-157.5);\ngoto(-32.48, -112, 6);\nspray(\"on\");\ngoto(-32.48, -84, 6);\nspray(\"off\");\nspeed(8);\ngoto(-32.48, -84, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 6);\nland();",
+    "takeoff(6);\ngoto(0, 0, 18.02);\ngoto(-37.44, -72, 18.02);\ngoto(-37.44, -72, 6);\nrotate(27.5);\ngoto(-37.44, -84, 6);\nspeed(3.5);\nspray(\"on\");\ngoto(-37.44, -112, 6);\nspray(\"off\");\ngoto(-42.4, -124, 6);\nrotate(-157.5);\ngoto(-42.4, -112, 6);\nspray(\"on\");\ngoto(-42.4, -84, 6);\nspray(\"off\");\nspeed(8);\ngoto(-42.4, -84, 18.02);\ngoto(0, 0, 18.02);\ngoto(0, 0, 6);\nland();"
   ],
   "warnings": [
-    "10 segmen melewati rintangan; diganti lompatan naik-seberang-turun.",
-    "Skrip penuh 92 pernyataan, melebihi batas 60. Dibagi menjadi 2 skrip ([59, 33]) di 'scripts'; jalankan berurutan.",
-    "Cakupan 96.9% (< 100%).",
-    "Dosis benar 96.9% sel."
+    "6 segmen melewati rintangan; diganti lompatan naik-seberang-turun.",
+    "Skrip penuh 63 pernyataan, melebihi batas 60. Dibagi menjadi 2 skrip ([42, 21]) di 'scripts'; jalankan berurutan."
   ],
   "meta": {
     "planner": "classical",

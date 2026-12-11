@@ -12,6 +12,14 @@ Biaya dihitung dengan rumus yang sama dengan `core.metrics.simulate`, jadi angka
 dan angka metrik tidak berbeda (diuji di tests/test_routing.py).
 
 Titik penting diberi nomor: 0 = depot H; node k: pickup = 1+2k, drop = 2+2k.
+
+Misi berpaket dari simulator (`mission.parcels`, M4 sejak paket diundi tiap run):
+- `fixed_order`: paket diterbangkan menurut urutan daftar (simulator hanya menerima paket
+  berikutnya), jadi urutan tidak dicari.
+- `battery_recharge_at_depot` False: simulator tidak mengisi baterai di H, jadi tidak ada sortie
+  baru; paket yang tidak terjangkau baterai dihitung tidak layak (`short_at` = paket pertama).
+- titik ber-`y` (helipad atap): kaki menuju/dari titik itu terbang di atas atap
+  (`y + ROOF_CLEAR`), naik/turun tegak di ujung kaki, layanan di `y + tinggi layanan`.
 """
 from __future__ import annotations
 
@@ -27,6 +35,7 @@ from dronelab_planner.core.planner import Plan, Problem, ProblemError, Waypoint,
 DEFAULT_RESERVE = 5.0      # cadangan baterai (%) sisa setelah satu paket + pulang (ASUMSI)
 DEFAULT_MARGIN = 1.0       # jarak aman (m) sudut zona noFly saat memutar
 DEFAULT_SERVICE_ALT = 1.5  # tinggi (m) saat pickup/drop; simulator menerima bila y <= near_alt (3)
+ROOF_CLEAR = 5.0           # tinggi (m) di atas permukaan titik atap saat mendekat/menjauh (ASUMSI)
 
 
 class RoutingInstance:
@@ -44,6 +53,8 @@ class RoutingInstance:
         # pickup/drop: turun dari cruise ke tinggi layanan, lalu naik lagi (B3)
         self.service_alt = min(float(p.get("service_altitude", DEFAULT_SERVICE_ALT)), self.alt)
         self.battery = float(p["battery"])
+        self.fixed_order = bool(p.get("fixed_order", False))
+        self.recharge = bool(p.get("battery_recharge_at_depot", True))
         self.reserve = float(p.get("battery_reserve", DEFAULT_RESERVE)
                              if reserve is None else reserve)
         self.depot = (float(problem.depot[0]), float(problem.depot[1]))
@@ -57,24 +68,36 @@ class RoutingInstance:
 
         # titik penting: 0 = H; node k -> pickup 1+2k, drop 2+2k
         self.key_pts: list[tuple[float, float]] = [self.depot]
+        ground: list[float] = [0.0]                # tinggi permukaan titik (atap > 0)
         for nd in self.nodes:
-            self.key_pts.append((float(nd["pickup"]["x"]), float(nd["pickup"]["z"])))
-            self.key_pts.append((float(nd["drop"]["x"]), float(nd["drop"]["z"])))
+            for part in ("pickup", "drop"):
+                self.key_pts.append((float(nd[part]["x"]), float(nd[part]["z"])))
+                ground.append(max(0.0, float(nd[part].get("y", 0.0) or 0.0)))
+        # top = tinggi tiba/berangkat di atas titik; low = tinggi layanan (aksi pickup/drop)
+        self.top = [self.alt if g <= 0 else max(self.alt, g + ROOF_CLEAR) for g in ground]
+        self.low = [g + self.service_alt for g in ground]
+        self.low[0] = 0.0
         self._check_points()
         self._build_distances(margin)
+        kk = len(self.key_pts)
+        tops = np.array(self.top)
+        # naik-turun tegak di ujung kaki a -> b yang terbang pada max(top_a, top_b)
+        self._vleg = 2.0 * np.maximum(tops[:, None], tops[None, :]) - tops[:, None] - tops[None, :]
+        self.short_at: int | None = None          # urutan ke- paket pertama yang tidak terjangkau
 
         # tabel biaya yang dipakai di loop panas (list biasa, lebih cepat dari numpy)
         r0 = self._rate0
-        k = len(self.key_pts)
-        self._D = self._dkey.tolist()
-        self._E0 = (self._dkey * (r0 / self.speed)).tolist()
-        # turun-naik di titik ambil dan antar: 4 x h meter per paket. Turun ke ambil dan naik
-        # dari antar tanpa muatan; naik dari ambil dan turun ke antar dengan muatan.
-        h = self.alt - self.service_alt
-        self._SD = 4.0 * h
-        self._EL = [(self._dkey[1 + 2 * i, 2 + 2 * i] + 2.0 * h)
+        k = kk
+        legs = self._dkey + self._vleg               # jarak kaki = datar + naik-turun di ujungnya
+        self._D = legs.tolist()
+        self._E0 = (legs * (r0 / self.speed)).tolist()
+        # turun-naik di titik ambil dan antar: 2 x h meter di tiap titik (h = top - low). Turun
+        # ke ambil dan naik dari antar tanpa muatan; naik dari ambil dan turun ke antar bermuatan.
+        hh = [self.top[i] - self.low[i] for i in range(k)]
+        self._SDn = [2.0 * (hh[1 + 2 * i] + hh[2 + 2 * i]) for i in range(self.n)]
+        self._EL = [(legs[1 + 2 * i, 2 + 2 * i] + hh[1 + 2 * i] + hh[2 + 2 * i])
                     * ((r0 + p["drain_kg"] * self.kg[i] * mul) / self.speed)
-                    + 2.0 * h * r0 / self.speed
+                    + (hh[1 + 2 * i] + hh[2 + 2 * i]) * r0 / self.speed
                     + self._grab_energy(p, mul, self.kg[i])
                     for i in range(self.n)]
         self._climb = self.alt / self.speed * r0     # energi naik = turun (muatan 0)
@@ -154,7 +177,7 @@ class RoutingInstance:
         daftar sortie bila `collect`). Paket "tidak layak" = tidak muat dalam satu baterai penuh
         (dikerjakan juga, tetapi dihitung sebagai pelanggaran).
         """
-        D, E0, EL, SD = self._D, self._E0, self._EL, self._SD
+        D, E0, EL, SDn = self._D, self._E0, self._EL, self._SDn
         B, res, alt, climb = self.battery, self.reserve, self.alt, self._climb
         dist = energy = 0.0
         bad = n_s = 0
@@ -163,7 +186,8 @@ class RoutingInstance:
         air = False
         sorties: list[list[int]] | None = [] if collect else None
         cur: list[int] = []
-        for it in order:
+        short_at: int | None = None
+        for step, it in enumerate(order):
             p = 1 + 2 * it
             q = p + 1
             if not air:                            # lepas landas sortie pertama / baru
@@ -176,6 +200,21 @@ class RoutingInstance:
                 if collect:
                     cur = []
                     sorties.append(cur)            # type: ignore[union-attr]
+            if not self.recharge:
+                # tanpa isi ulang di H: cukup sampai paket ini diantar (misi selesai di drop
+                # terakhir); pulang sesudahnya tidak disyaratkan
+                if E0[pos][p] + EL[it] > batt - res:
+                    bad += 1
+                    if short_at is None:
+                        short_at = step
+                e = E0[pos][p] + EL[it]
+                dist += D[pos][p] + D[p][q] + SDn[it]
+                energy += e
+                batt -= e
+                pos = q
+                if collect:
+                    cur.append(it)
+                continue
             need = E0[pos][p] + EL[it] + E0[q][0] + climb
             if need > batt - res:
                 if pos != 0:                       # pulang, isi ulang, sortie baru
@@ -193,13 +232,14 @@ class RoutingInstance:
                 if need > batt - res:
                     bad += 1
             e = E0[pos][p] + EL[it]
-            dist += D[pos][p] + D[p][q] + SD
+            dist += D[pos][p] + D[p][q] + SDn[it]
             energy += e
             batt -= e
             pos = q
             if collect:
                 cur.append(it)
         self.last_state = (pos, batt, air)         # posisi (titik penting) & baterai sebelum pulang
+        self.short_at = short_at
         if air:                                    # pulang & mendarat
             dist += D[pos][0] + alt
             energy += E0[pos][0] + climb
@@ -217,10 +257,23 @@ class RoutingInstance:
                 "sortie_ids": [[self.ids[i] for i in s] for s in (sorties or [])]}
 
     # ---- keluaran -----------------------------------------------------------
-    def _serve(self, wps: list[Waypoint], x: float, z: float, action: str,
-               arg: float | None) -> None:
-        """Pickup/drop: di atas titik pada cruise, turun ke tinggi layanan, aksi, naik lagi."""
-        y, low = self.alt, self.service_alt
+    def _leg(self, wps: list[Waypoint], a: int, b: int) -> None:
+        """Kaki a -> b: naik tegak di a bila perlu, terbang datar pada max(top_a, top_b) lewat
+        sudut zona noFly, tiba di atas b (lalu turun tegak ke top_b bila kaki lebih tinggi)."""
+        c = max(self.top[a], self.top[b])
+        ax, az = self.key_pts[a]
+        if c > self.top[a] + 1e-9:
+            wps.append(make_wp(ax, az, c, "goto"))
+        for (x, z) in self.detour(a, b):
+            wps.append(make_wp(x, z, c, "goto"))
+        if c > self.top[b] + 1e-9:
+            bx, bz = self.key_pts[b]
+            wps.append(make_wp(bx, bz, c, "goto"))
+
+    def _serve(self, wps: list[Waypoint], k: int, action: str, arg: float | None) -> None:
+        """Pickup/drop di titik k: di atas titik (top), turun ke tinggi layanan, aksi, naik lagi."""
+        x, z = self.key_pts[k]
+        y, low = self.top[k], self.low[k]
         if y - low <= 1e-9:
             wps.append(make_wp(x, z, y, action, arg))
             return
@@ -240,17 +293,12 @@ class RoutingInstance:
             pos = 0
             for it in sortie:
                 p, q = 1 + 2 * it, 2 + 2 * it
-                for (x, z) in self.detour(pos, p):
-                    wps.append(make_wp(x, z, y, "goto"))
-                px, pz = self.key_pts[p]
-                self._serve(wps, px, pz, "pickup", self.kg[it])
-                for (x, z) in self.detour(p, q):
-                    wps.append(make_wp(x, z, y, "goto"))
-                qx, qz = self.key_pts[q]
-                self._serve(wps, qx, qz, "drop", None)
+                self._leg(wps, pos, p)
+                self._serve(wps, p, "pickup", self.kg[it])
+                self._leg(wps, p, q)
+                self._serve(wps, q, "drop", None)
                 pos = q
-            for (x, z) in self.detour(pos, 0):
-                wps.append(make_wp(x, z, y, "goto"))
+            self._leg(wps, pos, 0)
             wps.append(make_wp(hx, hz, y, "goto"))
             wps.append(make_wp(hx, hz, 0.0, "land"))
             if si < len(sorties or []) - 1:
@@ -260,5 +308,13 @@ class RoutingInstance:
                      "sorties": [[self.ids[i] for i in s] for s in (sorties or [])],
                      "battery_reserve": self.reserve, "cruise_altitude": self.alt,
                      "service_altitude": low,
-                     "infeasible_nodes": bad})
+                     "infeasible_nodes": bad,
+                     "battery_short_at": (None if self.short_at is None
+                                          else self.ids[order[self.short_at]]),
+                     "service_points": [
+                         {"name": f"{'pickup' if k % 2 else 'drop'} paket "
+                                  f"{self.ids[(k - 1) // 2]}",
+                          "x": self.key_pts[k][0], "z": self.key_pts[k][1],
+                          "low": self.low[k], "top": self.top[k]}
+                         for k in range(1, len(self.key_pts))]})
         return Plan.from_routes([wps], meta)

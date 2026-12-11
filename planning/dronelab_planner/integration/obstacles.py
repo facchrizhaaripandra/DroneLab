@@ -316,6 +316,10 @@ def shorten_leads(wps: list[Waypoint], obs: Obstacles,
             ok = inside is None or inside(cand["x"], cand["z"])
             ok = ok and obs.hits((cand["x"], cand["y"], cand["z"]),
                                  (start["x"], start["y"], start["z"]), transit=True) is None
+            # kolom tegak di atas titik ancang-ancang harus bebas: lompatan rintangan turun
+            # tegak ke titik ini (titik di bawah tajuk pohon = lompatan mustahil, drone menabrak
+            # batang; ditemukan pada petak sawah acak)
+            ok = ok and not obs.blocked_point(cand["x"], cand["z"], cand["y"], Y_MAX)
             if ok:
                 chosen = cand                       # type: ignore[assignment]
                 break

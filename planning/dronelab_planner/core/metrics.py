@@ -69,6 +69,17 @@ def grab_seconds(action: Any) -> float:
     return GRAB_S.get(action, 0.0) if action in GRAB_S and grab_enabled() else 0.0
 
 
+YAW_RATE = 90.0          # deg/s putaran penuh (src/config.js PHYS.maxYawRate)
+ROTATE_SETTLE_S = 0.5    # s tambahan sampai rotate() dianggap selesai (|galat| < 2, laju < 10)
+
+
+def rotate_seconds(w: Any) -> float:
+    """Detik untuk waypoint `rotate` (putar di tempat, dihitung seperti melayang); 0 lainnya."""
+    if not isinstance(w, dict) or w.get("action") != "rotate":
+        return 0.0
+    return abs(float(w.get("arg") or 0.0)) / YAW_RATE + ROTATE_SETTLE_S
+
+
 class _Clock:
     """Penjumlah waktu terbang: gerak (`travel_time`) + biaya goto + biaya belok."""
 
@@ -184,6 +195,7 @@ def assign_times(wps: Sequence[Waypoint], speed: float,
         t += clock.step(prev, cur, w.get("action"), v)
         if w.get("action") == "hover":
             t += float(w.get("arg") or 0.0)
+        t += rotate_seconds(w)
         t += grab_seconds(w.get("action"))          # event pickup/drop dicatat setelah capit
         nw: Waypoint = dict(w)  # type: ignore[assignment]
         nw["t"] = t
@@ -230,8 +242,8 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
                    + params["drain_kg"] * payload) * mul * dt
             battery -= use
             drained += use
-        if w.get("action") == "hover":
-            hs = float(w.get("arg") or 0.0)
+        if w.get("action") in ("hover", "rotate"):
+            hs = float(w.get("arg") or 0.0) if w.get("action") == "hover" else rotate_seconds(w)
             use = (params["drain_idle"] + params["drain_kg"] * payload) * mul * hs
             battery -= use
             drained += use
