@@ -172,3 +172,12 @@ def test_progress_elapsed_must_be_a_number():
     g["elapsed_s"] = "lama"
     with pytest.raises(PlanError):
         plan_gateway(body(w, progress=g))
+
+
+def test_patch_is_not_sent_when_the_battery_left_cannot_fly_it():
+    dose = good_dose(FIELD)
+    dose[0:8, 3] = 0.1
+    _, full = plan_patch(FIELD, dose, {"elapsed_s": 100, "battery": 90})
+    assert full["worth"] and not full["battery_short"]
+    _, low = plan_patch(FIELD, dose, {"elapsed_s": 100, "battery": 4})
+    assert low["battery_short"] and not low["worth"]

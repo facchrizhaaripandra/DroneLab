@@ -47,5 +47,21 @@ ada di `experiments/results/angin/paritas.md`.
 - Tanpa angin tidak ada regresi (`random_worlds.py --only m3`): sawah 24/24 selesai, cakupan
   99,1 % (terendah 96,4), skor run 91,9, 0 tabrakan; lahan 100 %, skor 98.
 
-Angka di atas angka model/replay B, bukan skor resmi dari simulator di browser. Simulator belum
-mengirim `params.wind` saat planRoute (permintaan ke Peran A).
+Angka di atas angka model/replay B, bukan skor resmi dari simulator di browser. Sejak 24d3700
+(Peran A) simulator mengirim `params.wind` saat "Rencanakan jalur", dan gateway mengisinya dari
+event angin run. Catatan: replay headless mengisi baterai penuh di awal setiap bagian, jadi cakupan
+berangin di atas belum memperhitungkan baterai yang habis (lihat bagian berikut).
+
+## Baterai dalam angin (ditemukan saat uji ujung-ke-ujung dengan gateway A)
+
+Simulator menghitung pemakaian baterai dari kecepatan **terhadap udara**, |v − angin|
+(`src/main.js`, `src/battery.js`: 0,05 %/s + 0,02 %/s per m/s). Drone yang menahan angin 4,5 m/s
+saat melayang memakai hampir dua kali lipat. Model B (`core/metrics.py`) sekarang ikut menghitung
+begitu; selisih dengan replay ±12 % (15 rencana: 5 lahan × tenang / 3 m/s / 4,5 m/s).
+
+Baterai **tidak diisi ulang di H** selama run. Pada angin 4,5 m/s, petak besar (dua petak) butuh
+130–150 % baterai, jadi misi tidak bisa selesai dengan satu baterai, apa pun rencananya.
+Planner tidak bisa mengatasinya sendiri; jawaban `/plan` M3 memberi peringatan "Baterai
+diperkirakan tidak cukup: rencana butuh sekitar X% …" bila perkiraan > 95 %, dan rute tetap
+dikirim utuh (sama dengan keputusan M4). Tambalan (`params.progress`) ditolak bila butuh lebih
+dari sisa baterai dikurangi 5 %.

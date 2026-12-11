@@ -55,6 +55,23 @@ skor bila rencana awal sudah tahu angin).
   70,5 → 74,0, cakupan 79,6 % → 85,1 %. Bila rencana awal sudah dengan `params.wind`, skor tetap
   (83,0), karena tambalan hampir tidak pernah perlu. Rincian ada di `docs/replan.md`.
 
+## Status (2026-12-11)
+
+Dikerjakan A di 24d3700: `planParams()` mengirim `params.wind`, gateway mengisi angin dari event
+`"wind"` run, dan tombol **Tambal** mengirim `params.progress` (`planProgress()`). Diuji B ujung ke
+ujung (gateway A dalam proses → service planner B asli → replay headless):
+
+- angin diketahui sejak awal: cakupan 97–98 %, Tambal menjawab "tidak perlu diterbangkan";
+- rencana tanpa angin lalu Tambal: cakupan 84,7 % → 100 %, skor run 73 → 94;
+- tes A (`backend/tests/test_plan.py` 17, `node --test` 272) dan B (pytest) lulus.
+
+## Pertanyaan terbuka untuk A/C: baterai M3 dalam angin
+
+Di angin 4,5 m/s, petak sawah ganda butuh 130–150 % baterai, karena menahan angin memakai
+baterai (`src/main.js`) dan baterai tidak diisi ulang di H. Planner hanya bisa memberi
+peringatan. Perlu keputusan desain: isi ulang baterai saat mendarat di H untuk isi tangki,
+kurangi pemakaian saat menahan angin, atau batasi kecepatan angin M3.
+
 ## Yang tidak diminta
 
 - Tidak ada perubahan skor, simulator fisika, atau format skrip.

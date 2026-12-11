@@ -145,3 +145,28 @@ def test_lane_start_under_a_canopy_is_reached_low_from_inside_the_lane():
     out, notes = avoid(wps, obs)
     assert not any("tidak bisa" in n for n in notes)
     assert path_clear(out, obs) == 0
+
+
+def test_model_battery_counts_airspeed_against_the_wind():
+    from dronelab_planner.core.metrics import simulate
+    from dronelab_planner.core.planner import DEFAULT_COMMON, make_wp
+    wps = [make_wp(0, 0, 5, "takeoff"), make_wp(0, 0, 5, "hover", 10.0), make_wp(0, 0, 0, "land")]
+    params = dict(DEFAULT_COMMON, payload_kg=0.0)
+    calm = simulate(params, (0.0, 0.0), wps)["total_drain"]
+    windy = simulate(dict(params, wind={"speed": 4.5, "dir": 90}), (0.0, 0.0), wps)["total_drain"]
+    # melayang 10 s menahan angin: + 0,02 x 4,5 %/s (src/battery.js, main.js); naik dan turun
+    # tegak di tengah angin juga menahan angin, jadi selisih totalnya sedikit lebih besar
+    hover = 10 * 0.02 * 4.5 * params["drain_mul"]
+    assert hover <= windy - calm <= 1.25 * hover
+
+
+@needs_worlds
+def test_spray_plan_warns_when_one_battery_is_not_enough():
+    from dronelab_planner.core.planner import Plan
+    from dronelab_planner.integration.contract import spray_battery_note
+    plan = Plan.from_routes([[]])
+    plan.metrics = {"energy": 140.0}
+    note = spray_battery_note(plan, {"speed": 4.5, "dir": 225})
+    assert note and "140%" in note and "angin 4.5 m/s" in note
+    plan.metrics = {"energy": 60.0}
+    assert spray_battery_note(plan, None) is None

@@ -44,6 +44,9 @@ SPACING_FACTOR = 0.75            # x diameter lingkaran semprot (sama dengan sap
 #           + 0,5 x min(1, baterai / 40).
 # Tambalan diterbangkan hanya bila perkiraan selisih skor run (`score_gain`) positif.
 PAR_TIME_S = 300.0
+# Baterai tidak diisi ulang di H selama run (src/main.js); tambalan yang memakai lebih dari sisa
+# baterai dikurangi cadangan ini tidak dikirim (drone bisa jatuh di tengah tambalan).
+BATTERY_RESERVE = 5.0          # %
 
 
 def under_cells(problem: Problem, dose: np.ndarray) -> np.ndarray:
@@ -207,7 +210,10 @@ def plan_patch(problem: Problem, dose: np.ndarray, config: dict[str, Any] | None
     drain = float(compute_metrics(problem, plan)["energy"])
     info["score_gain"] = score_gain(info["coverage_now"], after, config.get("elapsed_s"),
                                     info["patch_s"], config.get("battery"), drain)
-    info["worth"] = info["score_gain"] > 0.0
+    info["drain"] = drain
+    battery = config.get("battery")
+    info["battery_short"] = battery is not None and drain > float(battery) - BATTERY_RESERVE
+    info["worth"] = info["score_gain"] > 0.0 and not info["battery_short"]
     plan.metadata.update({"method": "patch", "patch_under_cells": info["under"],
                           "coverage_now": info["coverage_now"], "coverage_after": after})
     return plan, info

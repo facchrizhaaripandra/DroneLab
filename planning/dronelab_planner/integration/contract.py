@@ -437,6 +437,23 @@ def _try_rl(pre: Prepared) -> tuple[Plan | None, dict[str, Any] | None, str | No
     return None, None, f"Planner RL tidak dipakai ({result.get('why')}); memakai planner klasik."
 
 
+SPRAY_BATTERY_RESERVE = 5.0   # %, sama dengan cadangan tambalan (coverage/patch.py)
+
+
+def spray_battery_note(plan: Plan, wind: dict[str, Any] | None) -> str | None:
+    """M3: simulator tidak mengisi ulang baterai di H, jadi rencana yang memakai lebih dari satu
+    baterai tidak bisa selesai. Perkiraan model B (core/metrics.py, kecepatan terhadap udara),
+    selisih dengan replay sampai sekitar 12 %. Rute tetap dikirim utuh."""
+    used = float((plan.metrics or {}).get("energy") or 0.0)
+    if used <= 100.0 - SPRAY_BATTERY_RESERVE:
+        return None
+    why = (f" (angin {float(wind['speed']):g} m/s menambah pemakaian: drone menahan angin)"
+           if wind and wind.get("speed") else "")
+    return (f"Baterai diperkirakan tidak cukup: rencana butuh sekitar {used:.0f}% baterai"
+            f"{why}, dan baterai tidak diisi ulang di H. Drone bisa kehabisan baterai sebelum "
+            "lahan selesai; rute tetap dikirim utuh.")
+
+
 def delivery_warnings(plan: Plan, obs: Obstacles) -> list[str]:
     """Kolom turun-naik tiap titik layanan, dan baterai bila paket tidak terjangkau. Rute tetap
     dikirim utuh (simulator tidak mengisi baterai di H; keputusan bersama: rute + peringatan)."""
@@ -547,6 +564,11 @@ def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float,
             raise PlanError(422, "bad_problem", str(err)) from err
         raise err
     plan, info = result["out"]
+    if plan is not None and info["battery_short"]:
+        return None, (f"Replan dari keadaan nyata: {info['under']} sel kurang dosis (cakupan "
+                      f"sekarang {info['coverage_now']:.1f}%); tambalan butuh baterai sekitar "
+                      f"{info['drain']:.0f}% tetapi sisa {(state or {}).get('battery', 0):.0f}% "
+                      "(baterai tidak diisi ulang di H). Tidak ada yang diterbangkan.")
     if plan is not None and not info["worth"]:
         return None, (f"Replan dari keadaan nyata: {info['under']} sel kurang dosis (cakupan "
                       f"sekarang {info['coverage_now']:.1f}%); tambalan terbaik hanya menambah "
@@ -605,6 +627,10 @@ def plan_gateway(body: Any) -> dict[str, Any]:
         warnings.append(wind_note(wind, alt))
     if kind == "delivery":
         warnings += delivery_warnings(plan, obs)
+    if kind == "spray" and progress is None:
+        note = spray_battery_note(plan, wind)
+        if note:
+            warnings.append(note)
     script = plan_to_script(plan, bounds, spray_speed, transit_speed)
     compute_ms = (time.perf_counter() - t0) * 1000.0
     return {
