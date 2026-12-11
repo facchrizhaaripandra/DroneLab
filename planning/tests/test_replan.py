@@ -122,3 +122,53 @@ def test_progress_values_must_be_non_negative_numbers():
     g["dose_grid"]["values"][0] = -1
     with pytest.raises(PlanError):
         plan_gateway(body(w, progress=g))
+
+
+def test_patch_sorties_are_split_when_one_sortie_would_be_too_long():
+    from dronelab_planner.coverage.patch import build_in_sorties
+    from dronelab_planner.coverage.sweep import SweepConfig
+    dose = good_dose(FIELD)
+    dose[0:8, 1] = dose[0:8, 3] = dose[0:8, 5] = 0.0
+    lanes = patch_lanes(FIELD, under_cells(FIELD, dose), 0.0, 2.0)
+    assert len(lanes) == 3
+    cfg = SweepConfig(0.0, 3.0, 3.5, False, spacing=2.0, lead=2.0, zone_pad=0.05)
+    def at_most_one_lane(plan):
+        return sum(w["action"] == "spray" and w.get("arg") == "on" for w in plan.waypoints) <= 1
+    plan = build_in_sorties(FIELD, cfg, lanes, at_most_one_lane)
+    takeoffs = [w for w in plan.waypoints if w["action"] == "takeoff"]
+    assert len(takeoffs) == 3 and plan.metadata["patch_sorties"] == 3
+    ts = [w["t"] for w in plan.waypoints]
+    assert ts == sorted(ts)                              # waktu disusun ulang untuk semua sortie
+
+
+def test_patch_lanes_at_any_angle_pass_over_every_under_cell():
+    dose = good_dose(FIELD)
+    dose[2:6, 1:4] = 0.0
+    under = under_cells(FIELD, dose)
+    lanes = patch_lanes(FIELD, under, 135.0, 2.85)
+    th = np.radians(135.0)
+    for i, j in np.argwhere(under):
+        x, z = (i + 0.5) * 2, (j + 0.5) * 2
+        n = -np.sin(th) * x + np.cos(th) * z
+        near = [s for lane in lanes for s in lane
+                if abs(-np.sin(th) * s[0][0] + np.cos(th) * s[0][1] - n) < 1.5]
+        assert near, (i, j)
+
+
+def test_score_gain_follows_the_official_m3_formula():
+    from dronelab_planner.coverage.patch import score_gain
+    # sebelum waktu acuan, baterai di atas 40 %: hanya cakupan yang berubah
+    assert score_gain(90, 95, 100, 60, 90, 10) == pytest.approx(40 * 0.05 + 20 * (0.95 - 0.9))
+    # di tengah penurunan faktor waktu: +1 pp dalam 120 s menurunkan skor
+    assert score_gain(90, 91, 400, 120, None, 5) < 0
+    # sesudah 600 s faktor waktu sudah 0: tambahan cakupan selalu menguntungkan
+    assert score_gain(90, 91, 700, 120, None, 5) > 0
+
+
+@needs_worlds
+def test_progress_elapsed_must_be_a_number():
+    w = sawah()
+    g = grid_of(w, 0.0)
+    g["elapsed_s"] = "lama"
+    with pytest.raises(PlanError):
+        plan_gateway(body(w, progress=g))

@@ -489,8 +489,22 @@ def parse_progress(value: Any, mission: dict[str, Any]) -> np.ndarray:
     return np.asarray(values, dtype=float).reshape(cols, rows)
 
 
-def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float
-                      ) -> tuple[Plan | None, str]:
+def progress_state(value: dict[str, Any]) -> dict[str, float]:
+    """params.progress.elapsed_s (detik sim sejauh ini) dan .battery (% sisa), keduanya opsional;
+    dipakai menilai apakah tambalan menaikkan skor run (coverage/patch.py `score_gain`)."""
+    out: dict[str, float] = {}
+    for key, hi in (("elapsed_s", 86400.0), ("battery", 100.0)):
+        v = value.get(key)
+        if v is None:
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= hi:
+            raise PlanError(400, "bad_request", f"params.progress.{key} harus angka 0..{hi:g}")
+        out[key] = float(v)
+    return out
+
+
+def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float,
+                      state: dict[str, float] | None = None) -> tuple[Plan | None, str]:
     """Rencana tambalan (coverage/patch.py) dengan batas waktu; keterangan untuk warnings."""
     from dronelab_planner.core.metrics import compute_metrics
     from dronelab_planner.coverage.patch import plan_patch
@@ -510,7 +524,7 @@ def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float
 
     def run() -> None:
         try:
-            plan, info = plan_patch(problem, dose, pre.options, fits)
+            plan, info = plan_patch(problem, dose, {**pre.options, **(state or {})}, fits)
             if plan is not None:
                 runtime = plan.metrics.get("runtime_s") if plan.metrics else None
                 plan = pre.postprocess(plan)
@@ -533,6 +547,13 @@ def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float
             raise PlanError(422, "bad_problem", str(err)) from err
         raise err
     plan, info = result["out"]
+    if plan is not None and not info["worth"]:
+        return None, (f"Replan dari keadaan nyata: {info['under']} sel kurang dosis (cakupan "
+                      f"sekarang {info['coverage_now']:.1f}%); tambalan terbaik hanya menambah "
+                      f"{info['coverage_after'] - info['coverage_now']:.1f} pp dalam "
+                      f"{info['patch_s']:.0f} s; perkiraan skor run {info['score_gain']:+.1f} "
+                      "poin (waktu dan baterai). "
+                      "Tidak ada yang perlu diterbangkan.")
     if plan is None:
         return None, (f"Replan dari keadaan nyata: tidak ada sel kurang dosis (cakupan sekarang "
                       f"{info['coverage_now']:.1f}%); tidak ada yang perlu diterbangkan.")
@@ -563,7 +584,8 @@ def plan_gateway(body: Any) -> dict[str, Any]:
     plan, rl_meta = None, None
     progress = _params(body).get("progress")
     if progress is not None and kind == "spray":
-        plan, note = _patch_with_limit(pre, parse_progress(progress, mission), time_limit)
+        plan, note = _patch_with_limit(pre, parse_progress(progress, mission), time_limit,
+                                       progress_state(progress))
         warnings.append(note)
         if plan is None:                    # tidak ada sel kurang: tidak ada yang diterbangkan
             return _empty_reply(kind, t0, warnings, seed)
