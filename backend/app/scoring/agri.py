@@ -51,10 +51,12 @@ class Agri:
         self.last_ms = -1
         self.empty = False
 
-    def refill(self) -> None:
+    def refill(self, added: float | None = None) -> None:
+        """added: litres the refill put in (R10, gradual refill at H); None (old logs) fills up."""
         capacity = self.m["dose"]["capacity"]
-        if self.tank < capacity:
-            self.tank = capacity
+        before = self.tank
+        self.tank = capacity if added is None else min(capacity, self.tank + max(0.0, added))
+        if self.tank > before:
             self.refills += 1
         self.empty = False
 
@@ -131,11 +133,13 @@ class Agri:
 
 
 def apply_entry(a: Agri, entry: dict, wind: dict | None) -> None:
-    """Feeds one log entry to the spray model: samples spray, a refill near home fills the tank."""
+    """Feeds one log entry to the spray model: samples spray, a refill near home adds its water."""
     if entry["type"] == "refill":
         pos = entry["pose"]["pos"]
         if math.hypot(pos[0], pos[2]) <= REFILL_RADIUS:
-            a.refill()
+            added = entry.get("added")
+            number = isinstance(added, (int, float)) and not isinstance(added, bool)
+            a.refill(float(added) if number and math.isfinite(added) else None)
     elif entry["type"] == "sample":
         a.spray_step(entry, wind)
 

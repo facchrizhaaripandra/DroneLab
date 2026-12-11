@@ -4,6 +4,8 @@
   "units": "meter, detik, m/s, persen baterai per detik",
   "per_world": "Nilai per dunia (lahan, dosis lo/hi/flow/capacity, angin, titik ambil/antar, zona larangan, batas peta) ada di backend/worlds/<misi>__<varian>.json",
   "spray_model": "Tiap sampel telemetri yang menyemprot: jumlah = dose.flow x dt (dt maksimal max_step_s), titik jatuh bergeser searah angin sejauh (tinggi / fall_speed) x kecepatan angin, lalu dibagi rata ke sel lahan yang pusatnya berada dalam lingkaran berjari-jari swath/2 + radius_extra_cells x ukuran sel. Lebar swath = clamp(tinggi x factor, min, max).",
+  "pad_service": "M3, mendarat di H (radius 3 m): drone ditahan selama max(jeda isi air, jeda ganti baterai). Isi air: refill_base_s detik memasang selang (belum ada air), lalu pompa mengisi kapasitas / (refill_full_s - refill_base_s) L/s; tangki kosong penuh setelah refill_full_s. Lepas landas sebelum selesai: air yang sudah masuk tetap ada. Ganti baterai: hanya bila baterai < battery_swap_below % saat mendarat, battery_swap_s detik, semua-atau-tidak (lepas landas lebih cepat = tidak diganti), sesudahnya 100 %. Event: refill {added L, duration_s}, battery_swap {level_before, duration_s}. Perintah takeoff() di skrip menunggu jeda selesai.",
+  "m3_score": "Efisiensi M3 = (0,5 x faktor waktu + 0,5 x faktor baterai) x cakupan. Faktor waktu 1 sampai par_time_s, 0 mulai zero_time_s, garis lurus di antaranya (jeda di H ikut dihitung). Faktor baterai = max(0, 1 - battery_swap_penalty x jumlah event battery_swap). Bobot komponen M3: cakupan 40, pemborosan 20, efisiensi 20, batas terbang 10, tangki 10. run_limit_s: run berakhir timeout sesudah waktu ini (misi lain: 2 x par).",
   "battery_model": "Laju kuras per detik saat terbang = (drain_idle + drain_speed x kecepatan terhadap udara + drain_kg x muatan kg) x pengali kerusakan. Dunia boleh menimpa nilai ini lewat config.battery."
  },
  "version": "0.2.1",
@@ -26,5 +28,7 @@
   "refill_radius": 5
  },
  "battery_default": {"drain_idle": 0.05, "drain_speed": 0.02, "drain_kg": 0.05},
+ "pad_service": {"refill_base_s": 5, "refill_full_s": 15, "battery_swap_s": 25, "battery_swap_below": 60},
+ "m3_score": {"par_time_s": 360, "zero_time_s": 660, "battery_swap_penalty": 0.25, "run_limit_s": 1200},
  "dsl": {"max_statements": 60}
 }

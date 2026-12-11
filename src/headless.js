@@ -41,7 +41,8 @@ export function headlessConfig(worldFile, sceneMeta = null, wind = null) {
   return config;
 }
 
-// Flies `script` in `config` (from headlessConfig). Never throws for a bad script: it returns
+// Flies `script` (one script, or an array of parts flown one after another in one run) in `config` (from
+// headlessConfig). Never throws for a bad script: it returns
 // { ok:false, errors } instead. maxSeconds caps the simulated time.
 export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {}) {
   const physics = new AabbPhysics();
@@ -59,6 +60,7 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
 
   const run = new MissionRun(missionId, config);
   const battery = new Battery(config.battery);
+  run.onBatterySwap = () => { battery.level = 100; };
   const autopilot = new Autopilot();
   const messages = [];
   let thermal = false;
@@ -80,6 +82,7 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
     battery: () => battery.level,
     setGimbal: (deg) => { run.gimbal = Math.max(-90, Math.min(30, deg)); },
     grab: () => run.grab,
+    hold: () => run.holdLeft(), // M3: takeoff() waits for the refill and the battery swap at H
     act(name, arg) {
       if (name === 'pickup' || name === 'drop') {
         if (run.def.id !== 'm4_delivery') return `${name}: tidak ada paket di mode ini`;
@@ -93,8 +96,15 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
   });
   commander.onLog = (e) => messages.push(e);
 
-  const loaded = commander.load(script, config.bounds);
-  if (!loaded.ok) return { ok: false, errors: loaded.errors };
+  // script: one script, or the parts of a planned route flown one after another in the same run (the player
+  // runs a part, picks the next with ▶ and runs it): battery, tank and pauses at H carry over between parts.
+  const parts = Array.isArray(script) ? script : [script];
+  for (const [i, src] of parts.entries()) { // check every part first, like the editor would on Jalankan
+    const r = commander.load(src, config.bounds);
+    if (!r.ok) return { ok: false, errors: r.errors.map((e) => (parts.length > 1 ? { ...e, part: i + 1 } : e)) };
+  }
+  let part = 0;
+  commander.load(parts[0], config.bounds);
   run.gimbal = -10; // loadWorld(): drone.setGimbalPitch(-10, true)
   commander.start(false);
 
@@ -119,6 +129,12 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
         spraying: run.spraying, collision: tel.collision,
       });
     }
+    if (commander.state === 'done' && part < parts.length - 1) { // next part
+      part++;
+      commander.load(parts[part], config.bounds);
+      commander.start(false);
+      tail = 0;
+    }
     if (commander.state !== 'running') {
       tail += STEP;
       if (tail >= TAIL_S) break;
@@ -130,6 +146,7 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
   return {
     ok: true,
     script_state: commander.state, // done | error | running (time ran out)
+    parts_run: part + 1,
     ended_by_player: stopped,
     sim_seconds: +(steps * STEP).toFixed(2),
     result: run.result(level),

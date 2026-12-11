@@ -96,7 +96,7 @@ test('M3 run: spraying uses the tank, tank empty stops it, landing at H refills,
   assert.deepEqual(agriSummary(a), agriSummary(run.agri));    // live == scorer
   assert.ok(a.empties >= 1);
   sim.mode = 'landed'; sim.pos = [0, 0, 0];
-  tick(run, sim, 0.1);
+  tick(run, sim, 16); // R10: the refill at H takes 15 s from empty
   assert.ok(run.agri.tank > 100 && notes.some((n) => /terisi/.test(n)));
   assert.ok(run.log.some((e) => e.type === 'refill'));
   assert.equal(replayAgri(c, run.log).refills, 1);

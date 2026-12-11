@@ -6,9 +6,10 @@ import { readFileSync } from 'node:fs';
 import { PHYS } from '../src/config.js';
 import { MAX_STATEMENTS } from '../src/dsl.js';
 import { NEAR_ALT, ZONE_MARGIN } from '../src/missions.js';
-import { SPRAY_ENV, SWATH, swathWidth, FALL_SPEED, SPRAY_RADIUS_CELLS, MAX_SPRAY_STEP } from '../src/agri.js';
-import { DEFAULT_BATTERY } from '../src/battery.js';
-import { REFILL_RADIUS } from '../src/scoring.js';
+import { SPRAY_ENV, SWATH, swathWidth, FALL_SPEED, SPRAY_RADIUS_CELLS, MAX_SPRAY_STEP, REFILL } from '../src/agri.js';
+import { DEFAULT_BATTERY, BATTERY_SWAP } from '../src/battery.js';
+import { REFILL_RADIUS, M3_SCORE } from '../src/scoring.js';
+import { getMission } from '../src/catalog.js';
 
 const P = JSON.parse(readFileSync(new URL('../backend/contracts/sim-params.json', import.meta.url), 'utf8'));
 
@@ -40,4 +41,17 @@ test('spray numbers match the M3 spray model', () => {
 
 test('battery defaults match the battery model', () => {
   assert.deepEqual(P.battery_default, DEFAULT_BATTERY);
+});
+
+test('pad service numbers (refill and battery swap at H, R10) match the simulator', () => {
+  assert.deepEqual(P.pad_service, {
+    refill_base_s: REFILL.base_s, refill_full_s: REFILL.full_s,
+    battery_swap_s: BATTERY_SWAP.swap_s, battery_swap_below: BATTERY_SWAP.below_pct,
+  });
+});
+
+test('M3 score numbers (R10) match the scorer and the mission par time', () => {
+  assert.deepEqual(P.m3_score, M3_SCORE);
+  assert.equal(getMission('m3_agri').par_time_s, P.m3_score.par_time_s);
+  assert.equal(getMission('m3_agri').limit_s, P.m3_score.run_limit_s);
 });

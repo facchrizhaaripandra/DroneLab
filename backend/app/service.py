@@ -72,6 +72,7 @@ class RunService:
                 run["config"],
                 run["limits"],
                 self.log(run_id),
+                limit_s=mission.get("limit_s"),
             )
             run.update(state=engine.state, transitions=engine.transitions)
         return run
@@ -97,6 +98,7 @@ class RunService:
                 run["limits"],
                 log,
                 finish,
+                limit_s=mission.get("limit_s"),
             )
             result = score_run(mission, run["config"], log, {**finish, "reason": engine.reason})
             self.repo.save_result(

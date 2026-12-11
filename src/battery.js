@@ -5,6 +5,10 @@ export const DEFAULT_BATTERY = {
   drain_kg: 0.05,     // extra %/s per kg of payload
 };
 
+// Battery swap at H (R10, M3): landing on H below below_pct starts a swap of swap_s seconds, all or nothing
+// (a take-off before the end keeps the old battery). Also in backend/contracts/sim-params.json.
+export const BATTERY_SWAP = { swap_s: 25, below_pct: 60 };
+
 export class Battery {
   constructor(cfg = DEFAULT_BATTERY) {
     this.cfg = { ...DEFAULT_BATTERY, ...cfg };

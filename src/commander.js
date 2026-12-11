@@ -11,7 +11,8 @@ const MAX_FREE_OPS = 500;  // jumps and counters resolved in one step (guards ag
 const INSTANT = new Set(['look', 'photo', 'record', 'spray', 'mark', 'speed']);
 
 // ctx: { autopilot, detect(label)->bool, battery()->percent, act(name, arg)->message|null, setGimbal(deg),
-//        grab()->Grabber|null (M4: pickup()/drop() wait while the gripper manoeuvre of grab.js runs) }
+//        grab()->Grabber|null (M4: pickup()/drop() wait while the gripper manoeuvre of grab.js runs),
+//        hold()->seconds (M3: takeoff() waits while the drone is held on H for a refill or a battery swap) }
 export class Commander {
   constructor(ctx) {
     this.ctx = ctx;
@@ -142,7 +143,17 @@ export class Commander {
     }
 
     if (c.name === 'takeoff') {
-      if (!c.started) { c.started = true; if (sim.mode === 'landed') sim.takeoff(ar[0]); }
+      if (!c.started) {
+        // M3 (R10): on H the drone waits for the refill and the battery swap before it may go
+        const wait = sim.mode === 'landed' && this.ctx.hold ? this.ctx.hold() : 0;
+        if (wait > 0) {
+          if (!c.held) { c.held = true; this._log(`takeoff menunggu jeda di H (${Math.ceil(wait)} s)`); }
+          c.t = 0; // the pause does not count toward the command timeout
+          return false;
+        }
+        c.started = true;
+        if (sim.mode === 'landed') sim.takeoff(ar[0]);
+      }
       if (sim.mode === 'flying') {
         const e = ar[0] - sim.pos[1];
         a.climb = clamp(e * 0.8, -1, 1);

@@ -10,6 +10,11 @@ import { parcelsOf, legsOf, legTimes, legFactor } from './parcelpick.js';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const round1 = (v) => Math.round(v * 10) / 10;
 const timeFactor = (tMs, parS) => clamp01(2 - tMs / 1000 / parS); // full at par time, 0 at 2x par
+// M3 (R10): the pauses at H count as run time, so the time factor is full up to M3_SCORE.par_time_s and drops
+// to 0 at zero_time_s; each battery swap costs battery_swap_penalty of the battery factor. Also in sim-params.json.
+export const M3_SCORE = { par_time_s: 360, zero_time_s: 660, battery_swap_penalty: 0.25, run_limit_s: 1200 };
+export const m3TimeFactor = (tMs) => clamp01((M3_SCORE.zero_time_s - tMs / 1000) / (M3_SCORE.zero_time_s - M3_SCORE.par_time_s));
+export const m3BatteryFactor = (swaps) => Math.max(0, 1 - M3_SCORE.battery_swap_penalty * swaps);
 const HOME_R = 3;
 export const REFILL_RADIUS = HOME_R + 2; // m, a refill counts within this distance of H (sim-params.json)
 const inRect = (x, z, r) => x >= r.min[0] && x <= r.max[0] && z >= r.min[1] && z <= r.max[1];
@@ -204,22 +209,24 @@ export function replayAgri(config, log) {
   // The simulator draws a new wind for every run and reports it as a 'wind' event; it wins over the config.
   const wind = log.find((e) => e.type === 'wind')?.wind ?? config.wind;
   for (const e of log) {
-    if (e.type === 'refill' && Math.hypot(e.pose.pos[0], e.pose.pos[2]) <= REFILL_RADIUS) refill(a);
+    if (e.type === 'refill' && Math.hypot(e.pose.pos[0], e.pose.pos[2]) <= REFILL_RADIUS) refill(a, Number.isFinite(e.added) ? e.added : null);
     else if (e.type === 'sample') sprayStep(a, e, wind);
   }
   return a;
 }
 
 function scoreM3(ctx) {
-  const { config, log, fin, add, def } = ctx;
+  const { config, log, fin, add } = ctx;
   const a = replayAgri(config, log), sum = agriSummary(a);
   add('coverage', 'Cakupan', sum.coverage, `${Math.round(sum.coverage * 100)}% sel lahan dosisnya tepat`);
   add('waste', 'Pemborosan', sum.waste >= 1 ? 0 : 1 - sum.waste, `${Math.round(sum.waste * 100)}% dosis terbuang (luar lahan, zona terlarang, berlebih)`);
   // Efficiency only counts in proportion to the work done.
-  add('efficiency', 'Efisiensi', (0.5 * timeFactor(fin.t_ms, def.par_time_s) + 0.5 * clamp01(fin.battery / 40)) * sum.coverage, 'waktu dan baterai terhadap acuan');
+  const swaps = log.filter((e) => e.type === 'battery_swap').length;
+  add('efficiency', 'Efisiensi', (0.5 * m3TimeFactor(fin.t_ms) + 0.5 * m3BatteryFactor(swaps)) * sum.coverage,
+    `waktu ${Math.round(fin.t_ms / 1000)} s (penuh sampai ${M3_SCORE.par_time_s} s), ${swaps} kali ganti baterai`);
   add('envelope', 'Ketinggian dan kecepatan', sum.envelope, `${Math.round(sum.envelope * 100)}% waktu semprot dalam 3-8 m dan ≤ 4 m/s`);
   add('tank', 'Manajemen tangki', a.total > 0 ? 1 - 0.5 * a.empties : 0, `${a.empties} kali tangki kosong, ${a.refills} kali isi ulang di H`);
-  return { coverage: sum.coverage, empties: a.empties, refills: a.refills };
+  return { coverage: sum.coverage, empties: a.empties, refills: a.refills, battery_swaps: swaps };
 }
 
 // ---------------------------------------------------------------- M5

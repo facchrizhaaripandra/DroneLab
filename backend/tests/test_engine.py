@@ -125,3 +125,10 @@ def test_spray_mission_returns_once_the_field_is_covered():
     e = engine([*FLIGHT, *spraying, off], config=config, key="agri")
     assert e.state == "kembali"
     assert e.transitions[-1]["t_ms"] == 4000
+
+
+def test_a_mission_limit_replaces_twice_the_par():
+    # M3 (R10): limit_s 1200 s although the par is 360 s
+    done = {"t_ms": 1_100_000, "battery": 50, "reason": "completed"}
+    assert MissionEngine("delivery", 360, CONFIG, LIMITS, limit_s=1200).finish(done) != "timeout"
+    assert MissionEngine("delivery", 360, CONFIG, LIMITS).finish(done) == "timeout"

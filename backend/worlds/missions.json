@@ -54,9 +54,10 @@
  {
   "id": "m3_agri",
   "title": "Penyiraman dan pupuk",
-  "desc": "Semprot lahan merata (tahan G), hindari rumah dan sungai. Tangki terbatas: isi ulang otomatis saat mendarat di H.",
+  "desc": "Semprot lahan merata (tahan G), hindari rumah dan sungai. Mendarat di H mengisi tangki (sampai 15 s) dan mengganti baterai di bawah 60% (25 s).",
   "scorer": "agri",
-  "par_time_s": 300,
+  "par_time_s": 360,
+  "limit_s": 1200,
   "variants": [
    "sawah",
    "lahan"

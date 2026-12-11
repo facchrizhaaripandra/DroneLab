@@ -182,6 +182,7 @@ const commander = new Commander({
   battery: () => (session ? session.battery.level : 100),
   setGimbal: (deg) => drone.setGimbalPitch(deg),
   grab: () => (session && session.run ? session.run.grab : null),
+  hold: () => (session && session.run ? session.run.holdLeft() : 0), // M3: refill and battery swap at H
   act(name, arg) {
     if (name === "pickup" || name === "drop") {
       const run = session && session.run;
@@ -680,6 +681,9 @@ async function startMission(def, variant) {
     if (runId) gateway.event(runId, e);
   });
   run.onNotice = toast;
+  run.onBatterySwap = () => {
+    if (session) session.battery.level = 100; // M3: battery swapped at H
+  };
   if (runId && config.wind)
     gateway.event(runId, { t_ms: 0, type: "wind", wind: config.wind }); // the scorer needs this run's wind
   session = {
