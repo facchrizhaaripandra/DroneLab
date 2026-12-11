@@ -29,7 +29,22 @@ export function makeAgri(m) {
   };
 }
 
-export function refill(a) { if (a.tank < a.m.dose.capacity) { a.tank = a.m.dose.capacity; a.refills++; } a.empty = false; }
+// Refill at H (R10): the drone is held on the pad. The first REFILL.base_s go to connecting the hose (no
+// water yet), then the pump fills at capacity / (full_s - base_s) L/s: an empty tank is full after full_s.
+// These numbers are also in backend/contracts/sim-params.json (tests/sim-params.test.js keeps them equal).
+export const REFILL = { base_s: 5, full_s: 15 };
+export const refillSeconds = (missing, capacity) => (missing > 0 ? REFILL.base_s + (REFILL.full_s - REFILL.base_s) * Math.min(1, missing / capacity) : 0);
+// Litres in the tank after `elapsed` s of the pause (a take-off before the end keeps what got in).
+export const refillAdded = (elapsed, missing, capacity) => Math.min(missing, Math.max(0, elapsed - REFILL.base_s) * capacity / (REFILL.full_s - REFILL.base_s));
+
+// added: litres the refill put in (event field `added`); without it (older logs) the tank is filled up.
+export function refill(a, added = null) {
+  const cap = a.m.dose.capacity;
+  const before = a.tank;
+  a.tank = added == null ? cap : Math.min(cap, a.tank + Math.max(0, added));
+  if (a.tank > before) a.refills++;
+  a.empty = false;
+}
 
 // One sample: { t_ms, pos, vel, spraying }. wind: { speed, dir } or null.
 export function sprayStep(a, s, wind) {

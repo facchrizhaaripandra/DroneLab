@@ -111,6 +111,13 @@ def is_usable(entry: dict) -> bool:
             and is_number(wind.get("dir"))
             and abs(wind["dir"]) <= 3600
         )
+    if kind == "battery_swap":  # R10: M3 battery swapped at H
+        level, seconds = entry.get("level_before"), entry.get("duration_s")
+        return is_number(level) and 0 <= level <= 100 and is_number(seconds) and seconds >= 0
+    if kind == "refill" and "added" in entry:  # R10: litres pumped during the pause at H
+        added, seconds = entry.get("added"), entry.get("duration_s", 0)
+        if not (is_number(added) and added >= 0 and is_number(seconds) and seconds >= 0):
+            return False
     if kind in ("photo", "mark", "drop", "refill"):
         pose = entry.get("pose")
         if not isinstance(pose, dict) or not _vector(pose.get("pos")):

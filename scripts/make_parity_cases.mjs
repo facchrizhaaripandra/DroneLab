@@ -115,7 +115,13 @@ const GENERATORS = {
         x += speed * 0.1;
         log.push(sample(t, [x, alt, z], { vel: [speed, 0, 0], spraying }));
       }
-      if (r() < 0.5) log.push({ t_ms: t, type: 'refill', pose: pose(r() < 0.8 ? [1, 0, 1] : [30, 0, 30]) });
+      if (r() < 0.5) {
+        // R10: most refills carry the litres pumped during the pause at H (some partial), old ones fill up
+        const e = { t_ms: t, type: 'refill', pose: pose(r() < 0.8 ? [1, 0, 1] : [30, 0, 30]) };
+        if (r() < 0.7) Object.assign(e, { added: between(r, 0, c.mission.dose.capacity * 1.2), duration_s: between(r, 0, 15) });
+        log.push(e);
+      }
+      if (r() < 0.2) log.push({ t_ms: t, type: 'battery_swap', pose: pose([1, 0, 1]), level_before: between(r, 5, 59), duration_s: 25 });
     }
   },
   m4_delivery(r, c, log, tMax) {

@@ -27,6 +27,20 @@
       "title": "Par Time S",
       "type": "number"
     },
+    "limit_s": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 72000,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Limit S"
+    },
     "variants": {
       "items": {
         "pattern": "^[A-Za-z0-9-]{1,40}$",

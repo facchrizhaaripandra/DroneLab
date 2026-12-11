@@ -10,7 +10,8 @@ export { MISSIONS, getMission, gradeOf, scoreFromEvents };
 
 import { STEP } from './config.js';
 import { visibleObjects } from './vision.js';
-import { makeAgri, sprayStep, agriSummary, refill } from './agri.js';
+import { makeAgri, sprayStep, agriSummary, refillSeconds, refillAdded } from './agri.js';
+import { BATTERY_SWAP } from './battery.js';
 import { markedVictim, markedDefects, inspectionState } from './scoring.js';
 import { Grabber } from './grab.js';
 import { parcelsOf, legsOf } from './parcelpick.js';
@@ -39,7 +40,7 @@ export class MissionRun {
     this.reason = null;         // completed | timeout | battery | crashed | drowned
     this.progress = 0;          // 0..1
     this.log = [];
-    this.limitS = this.def.par_time_s * 2;
+    this.limitS = this.def.limit_s || this.def.par_time_s * 2; // run time limit (M3: 1200 s, the pauses at H take time)
     this.phase = 0;
     this.hover = 0;
     this.carrying = false;
@@ -67,6 +68,9 @@ export class MissionRun {
     this.found = new Set();
     this.agri = this.def.id === 'm3_agri' ? makeAgri(config.mission) : null;
     this.sum = null;            // M3 live summary
+    this.pad = null;            // M3 pause at H (refill, battery swap), see _stepPad
+    this.padIdle = false;       // landed at H and nothing (more) to do there until the next take-off
+    this.onBatterySwap = () => {}; // main.js / headless.js set the battery to 100 %
     this.insp = null;           // M5 live state
     this.pose = { pos: [0, 0, 0], yaw: 0, pitch: 0 };
     this.shotsPhoto = this.def.id === 'm2_foto' ? config.mission.shots.filter((x) => x.type === 'photo') : null; // cached: step() must not allocate
@@ -148,7 +152,7 @@ export class MissionRun {
     }
     else if (id === 'm1_sar') this._stepSar(dt, sim, landedHome);
     else if (id === 'm2_foto') this._stepFoto(landedHome);
-    else if (id === 'm3_agri') this._stepAgri(sim, landedHome, homeDist);
+    else if (id === 'm3_agri') this._stepAgri(sim, landedHome, homeDist, batteryLevel);
     else if (id === 'm5_inspeksi') this._stepInspeksi(landedHome);
 
     if (this.done) return;
@@ -193,20 +197,86 @@ export class MissionRun {
     if (done === total && !this.recording && landedHome) this._finish('completed');
   }
 
-  // ---- M3: tank refill at H, live dose numbers ----
-  _stepAgri(sim, landedHome, homeDist) {
+  // ---- M3: pause at H (refill, battery swap), live dose numbers ----
+  _stepAgri(sim, landedHome, homeDist, batteryLevel) {
     const a = this.agri;
-    if (sim.mode === 'landed' && homeDist < HOME_R && a.tank < a.m.dose.capacity - 0.5) {
-      refill(a);
-      this.record('refill', sim);
-      this.onNotice('Tangki terisi ulang di H');
-    }
+    this._stepPad(sim, landedHome, batteryLevel);
     if (this.sum) this.progress = this.sum.coverage;
     if (this._textDue()) {
       const cov = this.sum ? Math.round(this.sum.coverage * 100) : 0, w = this.config.wind;
-      this.text = `Cakupan ${cov}% · tangki ${Math.round(a.tank)} / ${a.m.dose.capacity}` + (w ? ` · angin ${w.speed} m/s` : '') + (this.spraying ? ' | MENYEMPROT' : '') + (a.tank <= 0 ? ' | TANGKI KOSONG: mendarat di H' : '');
+      this.text = this.pad
+        ? `Di H: ${this.padText()} · tangki ${Math.round(a.tank)} / ${a.m.dose.capacity}`
+        : `Cakupan ${cov}% · tangki ${Math.round(a.tank)} / ${a.m.dose.capacity}` + (w ? ` · angin ${w.speed} m/s` : '') + (this.spraying ? ' | MENYEMPROT' : '') + (a.tank <= 0 ? ' | TANGKI KOSONG: mendarat di H' : '');
     }
     if (this.sum && this.sum.coverage >= 0.9 && landedHome) this._finish('completed');
+  }
+
+  // R10: landing on H starts a pause. Refill: refillSeconds() of the missing water, the water comes in during
+  // it (agri.js). Battery swap: only below BATTERY_SWAP.below_pct, swap_s, all or nothing. Both run at the same
+  // time, so the pause is the longer of the two. Taking off early keeps the water already in and the old battery.
+  _startPad(level) {
+    const a = this.agri, cap = a.m.dose.capacity;
+    const missing = a.tank < cap - 0.5 ? cap - a.tank : 0, swap = level < BATTERY_SWAP.below_pct;
+    if (!missing && !swap) { this.padIdle = true; return; }
+    this.pad = { t0: this.t, tank0: a.tank, missing, waterS: refillSeconds(missing, cap), levelBefore: level, waterDone: !missing, swapDone: !swap };
+  }
+
+  _stepPad(sim, landedHome, level) {
+    if (!landedHome) { if (this.pad) this._leavePad(sim); this.padIdle = false; return; }
+    if (!this.pad && !this.padIdle) this._startPad(level);
+    const p = this.pad;
+    if (!p) return;
+    const e = this.t - p.t0, a = this.agri;
+    if (!p.waterDone) {
+      a.tank = p.tank0 + refillAdded(e, p.missing, a.m.dose.capacity);
+      a.empty = false;
+      if (e >= p.waterS) { this._recordRefill(sim, p.tank0, p.missing, p.waterS); p.waterDone = true; this.onNotice('Tangki terisi penuh'); }
+    }
+    if (!p.swapDone && e >= BATTERY_SWAP.swap_s) {
+      this.onBatterySwap();
+      this.record('battery_swap', sim, { level_before: Math.round(p.levelBefore * 10) / 10, duration_s: BATTERY_SWAP.swap_s });
+      p.swapDone = true;
+      this.onNotice('Baterai diganti: 100%');
+    }
+    if (p.waterDone && p.swapDone) { this.pad = null; this.padIdle = true; }
+  }
+
+  // Take-off before the pause ended: the water already pumped stays, the battery is not swapped.
+  _leavePad(sim) {
+    const p = this.pad, e = this.t - p.t0;
+    this.pad = null;
+    if (!p.waterDone) {
+      const added = refillAdded(e, p.missing, this.agri.m.dose.capacity);
+      if (added > 0) this._recordRefill(sim, p.tank0, added, e);
+      else this.agri.tank = p.tank0;
+    }
+    if (!p.swapDone) this.onNotice('Lepas landas sebelum baterai selesai diganti: baterai lama tetap dipakai');
+  }
+
+  // The event carries the litres that went in, so the scorer adds the same amount (scoring.js replayAgri).
+  _recordRefill(sim, tank0, added, seconds) {
+    const a = this.agri, litres = Math.round(added * 1000) / 1000;
+    a.tank = Math.min(a.m.dose.capacity, tank0 + litres);
+    this.record('refill', sim, { added: litres, duration_s: Math.round(seconds * 10) / 10 });
+    a.refills++;
+  }
+
+  // Seconds the drone still has to stay on H (0 = free to go). takeoff() in a script waits for this.
+  holdLeft() {
+    const p = this.pad;
+    if (!p || this.done) return 0;
+    const e = this.t - p.t0;
+    return Math.max(p.waterDone ? 0 : p.waterS - e, p.swapDone ? 0 : BATTERY_SWAP.swap_s - e, 0);
+  }
+
+  // HUD countdown, e.g. "Isi air 8 s · Ganti baterai 22 s".
+  padText() {
+    const p = this.pad;
+    if (!p) return '';
+    const e = this.t - p.t0, out = [];
+    if (!p.waterDone) out.push(`Isi air ${Math.ceil(p.waterS - e)} s`);
+    if (!p.swapDone) out.push(`Ganti baterai ${Math.ceil(BATTERY_SWAP.swap_s - e)} s`);
+    return out.join(' · ');
   }
 
   // ---- M5: panels and defects ----

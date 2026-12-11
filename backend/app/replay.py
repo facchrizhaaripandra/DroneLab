@@ -18,7 +18,13 @@ def replay_run(repo: Repo, run_id: str) -> dict:
     log = repo.get_log(run_id)
     mission, finish = run["mission"], run["finish"]
     engine = run_engine(
-        mission["scorer"], mission["par_time_s"], run["config"], run["limits"], log, finish
+        mission["scorer"],
+        mission["par_time_s"],
+        run["config"],
+        run["limits"],
+        log,
+        finish,
+        limit_s=mission.get("limit_s"),
     )
     result = score_run(mission, run["config"], log, {**finish, "reason": engine.reason})
     result = json.loads(dumps(result))  # compare in the form it is stored in

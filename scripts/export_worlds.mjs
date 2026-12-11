@@ -24,8 +24,8 @@ function limitsOf(config) {
 
 export function buildExport() {
   const main = MISSIONS.filter((m) => m.tier === 'utama');
-  const missions = main.map(({ id, title, desc, par_time_s, variants, weights, gugur }) =>
-    ({ id, title, desc, scorer: SCORER[id], par_time_s, variants, weights, gugur }));
+  const missions = main.map(({ id, title, desc, par_time_s, limit_s, variants, weights, gugur }) =>
+    ({ id, title, desc, scorer: SCORER[id], par_time_s, ...(limit_s ? { limit_s } : {}), variants, weights, gugur }));
   const worlds = main.flatMap((m) => m.variants.map((variant) => {
     const config = makeRunConfig(m.id, SEED, variant);
     return { mission_id: m.id, variant, seed: SEED, limits: limitsOf(config), config };

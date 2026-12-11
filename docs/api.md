@@ -105,7 +105,9 @@ Satu dunia = pasangan `mission_id` + `variant`; id-nya `<mission_id>__<variant>`
 
 | `type` | Field tambahan |
 |---|---|
-| `takeoff`, `pickup`, `drop`, `refill`, `collision`, `record_start`, `record_stop` | `pose` |
+| `takeoff`, `pickup`, `drop`, `collision`, `record_start`, `record_stop` | `pose` |
+| `refill` | `pose`, `added` (liter yang masuk selama jeda di H), `duration_s`; tanpa `added` (log lama) tangki dianggap penuh |
+| `battery_swap` | `pose`, `level_before` (% saat mendarat), `duration_s` (M3, baterai diganti di H) |
 | `photo` | `pose`, `visible`, `speed`, `yaw_rate` |
 | `mark` | `pose`, `visible` |
 | `spray` | `pose`, `on` |
@@ -113,6 +115,8 @@ Satu dunia = pasangan `mission_id` + `variant`; id-nya `<mission_id>__<variant>`
 | `wind` | `wind{speed, dir, gust}`; angin run itu, dipakai skor M3 |
 
 Entri yang tidak punya field wajib bagi scorer diabaikan saat penilaian.
+
+**Jeda di H (M3, R10).** Mendarat di H menahan drone selama max(jeda isi air, jeda ganti baterai). Isi air: 5 s memasang selang, lalu pompa; tangki kosong penuh dalam 15 s, lepas landas lebih cepat menyimpan air yang sudah masuk. Ganti baterai: hanya bila baterai < 60 % saat mendarat, 25 s, semua-atau-tidak, sesudahnya 100 %. Perintah `takeoff()` di skrip menunggu jeda selesai. Angka-angkanya ada di `pad_service` di [`sim-params.json`](../backend/contracts/sim-params.json). Karena jeda ikut menghabiskan waktu, batas waktu run M3 adalah `limit_s` 1200 s (misi lain: 2 × `par_time_s`); efisiensi M3 penuh sampai 360 s, nol di 660 s, dan tiap `battery_swap` memotong 0,25 dari faktor baterai (`m3_score`).
 
 ### `WS /ws/v1/runs/{id}`
 

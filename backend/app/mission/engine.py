@@ -12,14 +12,23 @@ from app.scoring import SCORERS, sort_log
 from app.scoring.base import is_usable
 
 TAKEOFF_HEIGHT = 2.0  # m above the first sample: the mission is now running
-TIME_GRACE_MS = 1000  # tolerance on the "twice the par time" limit
+TIME_GRACE_MS = 1000  # tolerance on the run time limit
 MAP_GRACE_M = 1.0
 END_STATES = ("mendarat", "gagal")
 
 
 class MissionEngine:
-    def __init__(self, scorer_key: str, par_time_s: float, config: dict, limits: dict):
+    def __init__(
+        self,
+        scorer_key: str,
+        par_time_s: float,
+        config: dict,
+        limits: dict,
+        limit_s: float | None = None,
+    ):
+        """limit_s: run time limit of the mission (M3: 1200 s); default twice the par."""
         self.par_time_s, self.limits = par_time_s, limits
+        self.limit_s = limit_s or 2 * par_time_s
         self.goals = SCORERS[scorer_key].tracker(config)
         self.state = "siap"
         self.reason: str | None = None
@@ -64,7 +73,7 @@ class MissionEngine:
             return self.reason
         reason = finish["reason"]
         if reason == "completed":
-            if finish["t_ms"] > 2 * self.par_time_s * 1000 + TIME_GRACE_MS:
+            if finish["t_ms"] > self.limit_s * 1000 + TIME_GRACE_MS:
                 reason = "timeout"
             elif self.out_of_area:
                 reason = "out_of_area"
@@ -84,9 +93,10 @@ def run_engine(
     limits: dict,
     log: list[dict],
     finish: dict | None = None,
+    limit_s: float | None = None,
 ) -> MissionEngine:
     """Feeds a stored log in scoring order, then the finish record if there is one."""
-    engine = MissionEngine(scorer_key, par_time_s, config, limits)
+    engine = MissionEngine(scorer_key, par_time_s, config, limits, limit_s)
     for entry in sort_log(log):
         engine.feed(entry)
     if finish is not None:

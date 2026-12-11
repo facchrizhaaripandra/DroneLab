@@ -141,3 +141,22 @@ def test_leaderboard_orders_and_filters_finished_runs(client):
     assert [r["player"] for r in board(mission_id="m4_delivery", variant="acak")] == ["budi"]
     assert len(board(limit=1)) == 1
     assert client.get("/api/v1/leaderboard", params={"limit": 0}).status_code == 400
+
+
+def test_r10_refill_and_battery_swap_events_are_stored_and_read_back(client):
+    run = start(client, "m3_agri", "lahan")
+    pose = {"pos": [0.5, 0, 0.4], "yaw": 0, "pitch": -10}
+    refill = {"t_ms": 61_000, "type": "refill", "pose": pose, "added": 87.5, "duration_s": 13.8}
+    swap = {
+        "t_ms": 74_000,
+        "type": "battery_swap",
+        "pose": pose,
+        "level_before": 41.2,
+        "duration_s": 25,
+    }
+    assert send_event(client, run["run_id"], refill).status_code == 200
+    assert send_event(client, run["run_id"], swap).status_code == 200
+    log = client.get(f"/api/v1/runs/{run['run_id']}/telemetry").json()["log"]
+    assert [e for e in log if e["type"] == "refill"] == [refill]
+    assert [e for e in log if e["type"] == "battery_swap"] == [swap]
+    assert finish(client, run["run_id"])["score"] >= 0  # the scorer reads them without error
