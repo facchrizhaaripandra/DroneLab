@@ -57,6 +57,9 @@ class SweepConfig:
     # urutan kunjungan dari luar (planner RL): ((indeks lajur, dibalik), ...) atas daftar
     # `sweep_lanes`; None = urutan sapuan biasa dengan arah dari ujung terdekat
     order: tuple[tuple[int, bool], ...] | None = None
+    # lajur dari luar (R10 tambalan): tiap lajur = daftar segmen ((x, z), (x, z)) di tempat
+    # semprot jatuh; menggantikan lajur sapuan biasa (zona, angin, ancang-ancang tetap berlaku)
+    lanes: tuple[tuple[tuple[tuple[float, float], tuple[float, float]], ...], ...] | None = None
 
 
 def choose_speed(params: dict, altitude: float, tune: bool, margin: float = 0.1) -> float:
@@ -209,7 +212,9 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
             lead = (p[0] - (q[0] - p[0]) / d * cfg.lead, p[1] - (q[1] - p[1]) / d * cfg.lead)
             n += any(segment_hits_rect(lead, p, inflate(r, LEAD_GAP)) for r in obstacles)
         return n
-    if cfg.spacing is None:
+    if cfg.lanes is not None:
+        lanes = [list(lane) for lane in cfg.lanes]
+    elif cfg.spacing is None:
         lanes = make_lanes(problem.area, cfg.angle_deg, w, float(params["overlap_ratio"]))
     else:
         lanes = make_lanes(problem.area, cfg.angle_deg, cfg.spacing, 0.0, cfg.shift)
@@ -325,5 +330,5 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
         "spray_length": state["spray_len"], "dose_nominal": float(params["flow"]) / (w * v),
         "refills_planned": state["refills"], "lane_spacing": cfg.spacing or w,
         "lead": cfg.lead, "lane_shift": cfg.shift,
-        "sweep_config": {k: v for k, v in asdict(cfg).items() if k != "order"},
+        "sweep_config": {k: v for k, v in asdict(cfg).items() if k not in ("order", "lanes")},
     })

@@ -55,13 +55,15 @@ def cases(m4_seeds: int, m3: bool = True, m4: bool = True) -> list[tuple[str, st
     return out
 
 
-def run_case(scenario: str, variant: str, label: str, world: dict[str, Any], out_dir: Path,
-             wind: tuple[float, float] | None = None, send_wind: bool = False) -> dict[str, Any]:
-    """Rencanakan lewat `/plan` (bentuk gateway), lalu terbangkan di simulator headless."""
-    key = f"{scenario}__{variant}_{hashlib.sha1(label.encode()).hexdigest()[:8]}"
+def plan_case(scenario: str, variant: str, label: str, world: dict[str, Any], out_dir: Path,
+              wind: tuple[float, float] | None = None, send_wind: bool = False,
+              extra_params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Rencanakan lewat `/plan` (bentuk gateway); tulis dunia dan skrip ke `out_dir`."""
+    tag = f"{label}|{wind}|{send_wind}|{sorted(extra_params.items()) if extra_params else ''}"
+    key = f"{scenario}__{variant}_{hashlib.sha1(tag.encode()).hexdigest()[:8]}"
     world_file = out_dir / f"{key}_dunia.json"
     world_file.write_text(json.dumps(world, ensure_ascii=False), encoding="utf-8")
-    params: dict[str, Any] = {}
+    params: dict[str, Any] = dict(extra_params or {})
     if wind and send_wind:
         params["wind"] = {"speed": wind[0], "dir": wind[1]}
     reply = plan_gateway(gateway_body(scenario, variant, world, **params))
@@ -70,16 +72,45 @@ def run_case(scenario: str, variant: str, label: str, world: dict[str, Any], out
         f = out_dir / f"{key}_{i + 1}.dsl"
         f.write_text(part + "\n", encoding="utf-8")
         files.append(str(f))
+    return {"scenario": scenario, "variant": variant, "label": label, "stats": reply["stats"],
+            "wind": list(wind) if wind else None, "send_wind": bool(wind and send_wind),
+            "meta": reply["meta"], "warnings": reply["warnings"], "parts": len(files),
+            "world_file": str(world_file), "files": files}
+
+
+def replay_case(run: dict[str, Any]) -> dict[str, Any]:
+    """Terbangkan skrip `plan_case` di simulator headless dan nilai dengan skor resmi."""
+    wind = run["wind"]
     extra = ["--wind", f"{wind[0]},{wind[1]}"] if wind else []
-    proc = subprocess.run(["node", str(HERE / "replay_parts.mjs"), str(world_file), *files, *extra],
+    proc = subprocess.run(["node", str(HERE / "replay_parts.mjs"), run["world_file"], *run["files"],
+                           *extra],
                           capture_output=True, text=True, encoding="utf-8", cwd=REPO, check=False)
     if proc.returncode != 0:
-        raise RuntimeError(f"replay {label} gagal: {proc.stderr[-800:]}")
-    run = {"scenario": scenario, "variant": variant, "label": label, "stats": reply["stats"],
-           "meta": reply["meta"], "warnings": reply["warnings"], "parts": len(files),
-           "replay": json.loads(proc.stdout)}
+        raise RuntimeError(f"replay {run['label']} gagal: {proc.stderr[-800:]}")
+    run = dict(run, replay=json.loads(proc.stdout))
     run["official"] = official(run)
     return run
+
+
+def run_case(scenario: str, variant: str, label: str, world: dict[str, Any], out_dir: Path,
+             wind: tuple[float, float] | None = None, send_wind: bool = False,
+             extra_params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Rencanakan lewat `/plan` (bentuk gateway), lalu terbangkan di simulator headless."""
+    return replay_case(plan_case(scenario, variant, label, world, out_dir, wind, send_wind,
+                                 extra_params))
+
+
+def run_many(jobs: list[tuple], out_dir: Path, workers: int = 1) -> list[dict[str, Any]]:
+    """`run_case` untuk banyak kasus. Perencanaan berurutan (batas waktu planner tidak terganggu
+    thread lain); replay node sejajar sebanyak `workers`. Urutan hasil = urutan `jobs`. Tiap job:
+    (scenario, variant, label, world[, wind, send_wind, extra_params])."""
+    planned = [plan_case(sc, var, label, world, out_dir, *rest)
+               for sc, var, label, world, *rest in jobs]
+    if workers <= 1:
+        return [replay_case(r) for r in planned]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(replay_case, planned))
 
 
 def _pct(v: float | None) -> str:
@@ -142,6 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", choices=("m3", "m4"), default=None)
     ap.add_argument("--wind", default=None, help='terbang berangin tetap "kecepatan,arah"')
     ap.add_argument("--send-wind", action="store_true", help="kirim angin itu sebagai params.wind")
+    ap.add_argument("--jobs", type=int, default=4, help="replay sejajar")
     args = ap.parse_args(argv)
     wind = None
     if args.wind:
@@ -149,8 +181,9 @@ def main(argv: list[str] | None = None) -> int:
         wind = (s, d)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    runs = [run_case(*c, out_dir, wind, args.send_wind)
+    jobs = [(*c, wind, args.send_wind)
             for c in cases(args.m4_seeds, args.only != "m4", args.only != "m3")]
+    runs = run_many(jobs, out_dir, args.jobs)
     print(table(runs))
     print()
     print("\n".join(summary(runs)))

@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 .ruff_cache/
 experiments/results/acak/kerja/
+experiments/results/angin/kerja/

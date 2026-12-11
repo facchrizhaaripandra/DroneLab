@@ -38,6 +38,19 @@ DEFAULT_LEAD = 12.0                          # m ancang-ancang: arah hadap drone
 DEFAULT_SPACING_FACTORS = (0.7, 0.75, 0.8)   # x diameter lingkaran semprot
 PIECE_OVERHEAD = 0.5                         # s semprot tambahan per potongan (percepatan)
 DEFAULT_LANE_PHASES = (0.0, 1 / 3, 2 / 3)    # geser lajur, pecahan jarak lajur
+# R10: hembusan simulator (src/flight.js) mendorong drone bolak-balik searah angin. Lajur yang
+# tegak lurus angin jadi bergoyang ke samping dan sel di antara lajur kurang dosis (petak 14,
+# 4,5 m/s: 43 sel kurang); lajur sejajar angin hanya berubah kecepatan (2 sel). Model dosis tidak
+# meniru hembusan, jadi arah lajur dipaksa sejajar angin mulai kecepatan ini.
+WIND_ALIGN_MIN = 2.0                         # m/s; 1,5 m/s: arah bebas lebih baik (97,7 vs 98,4 %)
+
+
+def wind_axis(wind: dict[str, Any] | None) -> float | None:
+    """Sudut lajur (0..180, sumbu x = 0) yang sejajar arah tiup angin, atau None bila tenang."""
+    if not wind or float(wind.get("speed") or 0.0) < WIND_ALIGN_MIN:
+        return None
+    d = math.radians(float(wind.get("dir", 0.0)))
+    return round(math.degrees(math.atan2(-math.cos(d), math.sin(d))), 3) % 180.0
 
 
 def _zones_on_grid(problem: Problem, cell: float) -> bool:
@@ -102,8 +115,11 @@ def plan_boustrophedon(problem: Problem, config: dict[str, Any] | None = None) -
     min_cov = float(config.get("min_coverage", 100.0 if sim_mode else 98.0))
     min_dose = float(config.get("min_dose_ok", 100.0 if sim_mode else 95.0))
 
+    axis = wind_axis(params.get("wind")) if sim_mode else None
     if config.get("angles"):
         angles = [float(a) for a in config["angles"]]
+    elif axis is not None:
+        angles = [axis]                               # lajur sejajar angin (lihat WIND_ALIGN_MIN)
     elif sim_mode and is_axis_aligned_rect(problem.area):
         angles = [0.0, 90.0]                          # lahan persegi: lajur sejajar sisi
     else:
@@ -133,7 +149,8 @@ def plan_boustrophedon(problem: Problem, config: dict[str, Any] | None = None) -
         if best is None or key < best[0]:
             best = (key, plan, m)
 
-    consider(plan_lawnmower(problem, config))          # baseline ikut berlomba
+    if axis is None:
+        consider(plan_lawnmower(problem, config))      # baseline ikut berlomba (arah tetap)
     if sim_mode:
         # model simulator: jarak lajur = pecahan diameter lingkaran semprot, ancang-ancang di
         # depan tiap lajur, zona no_spray diperluas sejauh lingkaran semprot (dikurangi

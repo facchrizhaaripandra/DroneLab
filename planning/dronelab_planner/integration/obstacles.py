@@ -213,6 +213,80 @@ def hop_height(obs: Obstacles, a: Sequence[float], b: Sequence[float], top: floa
     return None
 
 
+RETREATS = (3.0, 6.0, 10.0, 15.0)   # m mundur menyusuri lajur sebelum transit (lihat _retreat)
+
+
+def _retreat(obs: Obstacles, lane_from: Waypoint | None, prev: Waypoint, w: Waypoint,
+             y_max: float) -> list[Waypoint] | None:
+    """Transit dari ujung lajur yang terlalu dekat pohon dan tidak bisa dilompati di tempat
+    (kanopi di atasnya): mundur menyusuri lajur yang baru disemprot (bebas rintangan) sejauh
+    RETREATS, lalu transit langsung atau lompat dari sana. Kembalikan waypoint sisipan sampai w."""
+    if lane_from is None:
+        return None
+    lx, lz = prev["x"] - lane_from["x"], prev["z"] - lane_from["z"]
+    n = math.hypot(lx, lz)
+    if n < 1e-6:
+        return None
+    a = (prev["x"], prev["y"], prev["z"])
+    b = (w["x"], w["y"], w["z"])
+    for d in RETREATS:
+        if d >= n:
+            break
+        r = (prev["x"] - lx / n * d, prev["y"], prev["z"] - lz / n * d)
+        if obs.hits(a, r) is not None:
+            break
+        hit = obs.hits(r, b, transit=True)
+        if hit is None:
+            return [make_wp(r[0], r[2], r[1], "goto"), w]
+        if hit[0] <= 1e-9:
+            continue                                  # masih terlalu dekat: mundur lagi
+        h = hop_height(obs, r, b, hit[2], y_max)
+        if h is not None:
+            return [make_wp(r[0], r[2], r[1], "goto"), make_wp(r[0], r[2], h, "goto"),
+                    make_wp(w["x"], w["z"], h, "goto"), w]
+    return None
+
+
+def _advance(obs: Obstacles, prev: Waypoint, w: Waypoint, nxt: Waypoint | None,
+             y_max: float) -> list[Waypoint] | None:
+    """Kebalikan `_retreat`: awal lajur `w` di bawah kanopi (tidak bisa turun tegak di sana).
+    Lompat ke titik sejauh RETREATS di dalam lajur w -> nxt, turun di sana, lalu terbang rendah
+    mundur ke w."""
+    if nxt is None:
+        return None
+    lx, lz = nxt["x"] - w["x"], nxt["z"] - w["z"]
+    n = math.hypot(lx, lz)
+    if n < 1e-6:
+        return None
+    a = (prev["x"], prev["y"], prev["z"])
+    b = (w["x"], w["y"], w["z"])
+    for d in RETREATS:
+        if d >= n:
+            break
+        r = (w["x"] + lx / n * d, w["y"], w["z"] + lz / n * d)
+        if obs.hits(r, b) is not None:
+            break
+        hit = obs.hits(a, r, transit=True)
+        if hit is None:
+            return [make_wp(r[0], r[2], r[1], "goto"), w]
+        h = hop_height(obs, a, r, hit[2], y_max)
+        if h is not None:
+            return [make_wp(a[0], a[2], h, "goto"), make_wp(r[0], r[2], h, "goto"),
+                    make_wp(r[0], r[2], r[1], "goto"), w]
+    return None
+
+
+def _next_move(wps: list[Waypoint], k: int) -> Waypoint | None:
+    """Waypoint sesudah wps[k] yang berpindah tempat datar (arah lajur yang dimulai di wps[k])."""
+    w = wps[k]
+    for v in wps[k + 1:]:
+        if v.get("action") in ("land", "takeoff", "refill"):
+            return None
+        if math.hypot(v["x"] - w["x"], v["z"] - w["z"]) > 1e-6:
+            return v
+    return None
+
+
 def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
           ) -> tuple[list[Waypoint], list[str]]:
     """Sisipkan lompatan vertikal pada segmen yang menabrak rintangan.
@@ -226,7 +300,8 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
     unsolved = 0
     spraying = False
     prev: Waypoint | None = None
-    for w in wps:
+    lane_from: Waypoint | None = None      # titik sebelum prev (awal lajur terakhir)
+    for k, w in enumerate(wps):
         act = w.get("action", "goto")
         if prev is None or act in ("takeoff", "land", "refill") or prev.get("action") == "land":
             out.append(w)
@@ -248,7 +323,16 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
                 pa, pb = _lerp(prev, w, t_in), _lerp(prev, w, t_out)
                 pa, pb = (pa[0], pa[1], pa[2]), (pb[0], pb[1], pb[2])
             h = None if vertical else hop_height(obs, pa, pb, top, y_max)
-            if h is None:
+            back = None
+            if h is None and not spraying and not vertical:
+                if t_in <= 1e-9:
+                    back = _retreat(obs, lane_from, prev, w, y_max)
+                if back is None:
+                    back = _advance(obs, prev, w, _next_move(wps, k), y_max)
+            if back is not None:
+                hops += 1
+                out.extend(back)
+            elif h is None:
                 unsolved += 1
                 out.append(w)
             else:
@@ -283,6 +367,8 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
                     out.append(w)
         if act == "spray":
             spraying = str(w.get("arg", "on")).lower() == "on"
+        if math.hypot(w["x"] - prev["x"], w["z"] - prev["z"]) > 1e-6:
+            lane_from = prev
         prev = w
     if hops:
         warnings.append(f"{hops} segmen melewati rintangan; diganti lompatan naik-seberang-turun.")

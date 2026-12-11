@@ -25,7 +25,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from dronelab_planner.core.planner import Plan
+import numpy as np
+
+from dronelab_planner.core.planner import Plan, Problem
+from dronelab_planner.core.simdose import FALL_SPEED
 from dronelab_planner.integration.adapter import (
     AdapterError,
     config_to_mission,
@@ -274,6 +277,13 @@ def parse_wind(value: Any) -> dict[str, float]:
     return {"speed": speed, "dir": direction % 360.0}
 
 
+def wind_note(wind: dict[str, float], altitude: float) -> str:
+    """Keterangan kompensasi angin (R10): lajur digeser melawan hanyutan semprot."""
+    drift = altitude / FALL_SPEED * float(wind["speed"]) if altitude > 0 else 0.0
+    return (f"Angin {wind['speed']:g} m/s ke arah {wind['dir']:g}°: lajur semprot digeser "
+            f"{drift:.1f} m melawan hanyutan (tinggi semprot {altitude:g} m).")
+
+
 # ---------------------------------------------------------------------------
 # jalur utama
 # ---------------------------------------------------------------------------
@@ -370,9 +380,14 @@ def prepare_gateway(body: Any) -> Prepared:
     obs = Obstacles(boxes)
     if kind == "spray":
         # rintangan di sekitar lahan menjadi zona potong lajur (bukan sel larangan semprot)
+        # lajur yang digeser angin keluar dari petak sejauh hanyutan: ambil juga rintangan di
+        # pinggir petak sejauh hanyutan terbesar (dari tinggi semprot tertinggi)
         f = config["mission"]["field"]
-        mission["zones"]["obstacle"] = obs.zones_near(f["min"][0], f["min"][1], f["max"][0],
-                                                      f["max"][1])
+        wind = mission["constraints"].get("wind") or {}
+        pad = (float(wind.get("speed") or 0.0) * float(options.get("altitude_max", 8.0))
+               / FALL_SPEED)
+        mission["zones"]["obstacle"] = obs.zones_near(f["min"][0] - pad, f["min"][1] - pad,
+                                                      f["max"][0] + pad, f["max"][1] + pad)
 
     bounds = map_bounds(limits, stored_bounds)
 
@@ -439,6 +454,103 @@ def delivery_warnings(plan: Plan, obs: Obstacles) -> list[str]:
     return out
 
 
+def _params(body: Any) -> dict[str, Any]:
+    return body.get("params") or {} if isinstance(body, dict) else {}
+
+
+def parse_progress(value: Any, mission: dict[str, Any]) -> np.ndarray:
+    """params.progress (R10) -> dosis per sel (nx, nz), tata letak src/agri.js (i * rows + j).
+
+    Bentuk: {"part_done": int (opsional), "dose_grid": {"cell", "origin": [x, z], "cols", "rows",
+    "values": [liter per sel, cols * rows angka]}} seperti `doseGrid()` di
+    experiments/replay_parts.mjs.
+    Grid harus sama dengan grid lahan misi (sel, titik asal, ukuran)."""
+    prog = _object(value, "params.progress")
+    g = _object(prog.get("dose_grid"), "params.progress.dose_grid")
+    area = mission["area"]
+    cell = float(mission["constraints"].get("cell", 2.0))
+    x0, z0 = float(area["min"][0]), float(area["min"][1])
+    cols = round((float(area["max"][0]) - x0) / cell)
+    rows = round((float(area["max"][1]) - z0) / cell)
+    origin = g.get("origin")
+    ok = (isinstance(origin, list) and len(origin) == 2
+          and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in origin))
+    if (not ok or g.get("cell") != cell or g.get("cols") != cols or g.get("rows") != rows
+            or abs(origin[0] - x0) > 1e-6 or abs(origin[1] - z0) > 1e-6):
+        raise PlanError(400, "bad_request",
+                        f"params.progress.dose_grid harus grid lahan ini: cell {cell:g}, origin "
+                        f"[{x0:g}, {z0:g}], cols {cols}, rows {rows}")
+    values = g.get("values")
+    if not isinstance(values, list) or len(values) != cols * rows or not all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            and v >= 0 for v in values):
+        raise PlanError(400, "bad_request",
+                        f"params.progress.dose_grid.values harus {cols * rows} angka >= 0")
+    return np.asarray(values, dtype=float).reshape(cols, rows)
+
+
+def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float
+                      ) -> tuple[Plan | None, str]:
+    """Rencana tambalan (coverage/patch.py) dengan batas waktu; keterangan untuk warnings."""
+    from dronelab_planner.core.metrics import compute_metrics
+    from dronelab_planner.coverage.patch import plan_patch
+    from dronelab_planner.integration.adapter import (
+        MAX_STATEMENTS,
+        _sortie_groups,
+        _statements,
+    )
+
+    problem = Problem.from_dict(pre.mission)
+    result: dict[str, Any] = {}
+
+    def fits(plan: Plan) -> bool:
+        """Tiap sortie (sesudah postprocess, termasuk rotate) muat satu skrip simulator."""
+        stmts = _statements(pre.postprocess(plan).waypoints, pre.spray_speed, pre.transit_speed)
+        return all(len(g) <= MAX_STATEMENTS for g in _sortie_groups(stmts))
+
+    def run() -> None:
+        try:
+            plan, info = plan_patch(problem, dose, pre.options, fits)
+            if plan is not None:
+                runtime = plan.metrics.get("runtime_s") if plan.metrics else None
+                plan = pre.postprocess(plan)
+                plan.metrics = compute_metrics(problem, plan)
+                plan.metrics["coverage"] = info["coverage_after"]   # dosis lama + tambalan
+                plan.metrics["runtime_s"] = runtime
+            result["out"] = (plan, info)
+        except BaseException as exc:  # noqa: BLE001 - diteruskan ke pemanggil
+            result["error"] = exc
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(time_limit)
+    if worker.is_alive():
+        raise PlanError(504, "planner_timeout",
+                        f"perencanaan tambalan melebihi batas waktu {time_limit:g} s")
+    if "error" in result:
+        err = result["error"]
+        if isinstance(err, ValueError):
+            raise PlanError(422, "bad_problem", str(err)) from err
+        raise err
+    plan, info = result["out"]
+    if plan is None:
+        return None, (f"Replan dari keadaan nyata: tidak ada sel kurang dosis (cakupan sekarang "
+                      f"{info['coverage_now']:.1f}%); tidak ada yang perlu diterbangkan.")
+    return plan, (f"Replan dari keadaan nyata: {info['under']} sel kurang dosis (cakupan sekarang "
+                  f"{info['coverage_now']:.1f}%); lajur tambalan, perkiraan cakupan akhir "
+                  f"{info['coverage_after']:.1f}%.")
+
+
+def _empty_reply(kind: str, t0: float, warnings: list[str], seed: Any) -> dict[str, Any]:
+    return {"waypoints": [], "stats": {"length_m": 0.0, "est_time_s": 0.0, "est_energy": 0.0,
+                                       "coverage_pct": 0.0, "compute_ms":
+                                       round((time.perf_counter() - t0) * 1000.0, 2)},
+            "script": None, "scripts": [], "warnings": warnings,
+            "meta": {"planner": "classical", "model_version": None,
+                     "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
+                     "method": "patch", "contract": CONTRACT_VERSION}}
+
+
 def plan_gateway(body: Any) -> dict[str, Any]:
     """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
     t0 = time.perf_counter()
@@ -449,13 +561,26 @@ def plan_gateway(body: Any) -> dict[str, Any]:
     postprocess = pre.postprocess
     spray_speed, transit_speed = pre.spray_speed, pre.transit_speed
     plan, rl_meta = None, None
-    if pre.planner == "rl":
+    progress = _params(body).get("progress")
+    if progress is not None and kind == "spray":
+        plan, note = _patch_with_limit(pre, parse_progress(progress, mission), time_limit)
+        warnings.append(note)
+        if plan is None:                    # tidak ada sel kurang: tidak ada yang diterbangkan
+            return _empty_reply(kind, t0, warnings, seed)
+        spray_speed = float(plan.metadata.get("speed") or spray_speed or 0) or spray_speed
+    elif progress is not None:
+        warnings.append("params.progress hanya dipakai untuk misi semprot; diabaikan.")
+    if plan is None and pre.planner == "rl":
         plan, rl_meta, note = _try_rl(pre)
         if note:
             warnings.append(note)
     if plan is None:
         plan = _solve_with_limit(mission, method, options, time_limit, postprocess)
     warnings += plan.metadata.get("obstacle_warnings", [])
+    wind = mission["constraints"].get("wind") if kind == "spray" else None
+    if wind and wind.get("speed"):
+        alt = float(plan.metadata.get("altitude") or mission["constraints"].get("altitude") or 0)
+        warnings.append(wind_note(wind, alt))
     if kind == "delivery":
         warnings += delivery_warnings(plan, obs)
     script = plan_to_script(plan, bounds, spray_speed, transit_speed)

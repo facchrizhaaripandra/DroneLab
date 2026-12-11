@@ -16,6 +16,12 @@ docs/hasil_integrasi.md): semprot dinyalakan saat drone masih bergerak ~1,5 m/s,
 ke batas `speed()` dengan konstanta waktu ~0,5 s, dan turun ke ~1 m/s di ujung segmen
 (perlambatan ~4 m/s^2). Angin bisa ditambahkan (`wind` = {speed, dir}); jatuhnya semprot
 bergeser alt/4 * kecepatan angin searah tiupan, seperti simulator.
+
+Angin juga memengaruhi gerak drone (src/flight.js): saat terbang melawan angin, komponen kecepatan
+ke arah datangnya angin dikurangi pecahan k = min(0,6; 0,5 * angin / WIND_RESIST), jadi drone
+lebih lambat dan dosis per sel naik (angin 4,5 m/s: lajur tepat melawan angin ~21 % lebih
+lambat). Ini ditiru. Hembusan (gust) yang mendorong drone bolak-balik dan arah angin yang
+berayun TIDAK ditiru (acak menurut waktu sim); itu sisa selisih model vs resmi pada angin kencang.
 """
 from __future__ import annotations
 
@@ -36,6 +42,7 @@ DECEL = 4.0             # m/s^2, perlambatan di ujung goto
 END_SPEED = 1.0         # m/s, kecepatan saat goto dianggap sampai
 FALL_SPEED = 4.0        # m/s, kecepatan jatuh semprotan (geser angin)
 SWATH = (0.8, 2.0, 7.0)  # faktor, min, max (src/agri.js SWATH)
+WIND_RESIST = 10.7      # m/s, src/config.js windResist
 
 
 def swath(y: float) -> float:
@@ -145,14 +152,38 @@ class DoseGrid:
         }
 
 
+def upwind_speed(speed: float, ux: float, uz: float, wind: dict[str, Any] | None) -> float:
+    """Kecepatan nyata drone yang diperintah `speed` ke arah satuan (ux, uz) dalam angin `wind`
+    (src/flight.js: komponen melawan angin dikurangi k)."""
+    if not wind or not wind.get("speed"):
+        return speed
+    ws = float(wind["speed"])
+    d = math.radians(float(wind.get("dir", 0.0)))
+    along = ux * math.sin(d) - uz * math.cos(d)
+    if along >= 0:
+        return speed
+    k = min(0.6, ws / WIND_RESIST * 0.5)
+    # sim: v - k (v . d) d; drone menjaga garis lurus, jadi yang dihitung komponen sepanjang lajur
+    return speed * (1.0 - k * along * along)
+
+
 def simulate_dose(area: Sequence[tuple[float, float]], no_spray: Sequence[Any],
                   params: dict[str, Any], wps: Sequence[Waypoint],
-                  wind: dict[str, float] | None = None) -> dict[str, Any]:
-    """Nilai jalur semprot dengan model simulator. Kembalikan ringkasan + tangki + waktu semprot."""
+                  wind: dict[str, float] | None = None,
+                  initial: np.ndarray | None = None) -> dict[str, Any]:
+    """Nilai jalur semprot dengan model simulator. Kembalikan ringkasan + tangki + waktu semprot.
+
+    `initial`: dosis (liter per sel, bentuk (nx, nz), tata letak src/agri.js) yang sudah ada
+    sebelum jalur ini (R10: replan dari keadaan nyata)."""
     cell, flow = float(params["cell"]), float(params["flow"])
     capacity = float(params["tank_capacity"])
     speed = float(params["speed"])
     grid = DoseGrid(area, cell, no_spray, float(params["dose_lo"]), float(params["dose_hi"]))
+    if initial is not None:
+        if initial.shape != grid.dose.shape:
+            raise ValueError(f"dosis awal {initial.shape} tidak cocok dengan grid lahan "
+                             f"{grid.dose.shape}")
+        grid.dose = grid.dose + np.where(grid.nospray, 0.0, initial)
     tank, empties, empty, spray_time = capacity, 0, False, 0.0
     drift = wind_drift(wind, FALL_SPEED)          # geser per meter ketinggian = drift / 4
     spraying = False
@@ -166,7 +197,9 @@ def simulate_dose(area: Sequence[tuple[float, float]], no_spray: Sequence[Any],
             dx, dz, dy = w["x"] - ax, w["z"] - az, w["y"] - ay
             length = math.sqrt(dx * dx + dz * dz + dy * dy)
             if length > 1e-9:
-                s = segment_samples(length, speed)
+                flat = math.hypot(dx, dz)
+                v = (upwind_speed(speed, dx / flat, dz / flat, wind) if flat > 1e-9 else speed)
+                s = segment_samples(length, v)
                 amt = np.full(len(s), flow * SAMPLE_DT)
                 spray_time += len(s) * SAMPLE_DT
                 # tangki: keluarkan sampai habis
