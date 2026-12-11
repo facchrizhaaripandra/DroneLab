@@ -58,7 +58,13 @@ import { Battery } from "./battery.js";
 import { AabbPhysics, createPhysics } from "./physics.js";
 import { makeWater, missionWaterZones, WATER_WARN } from "./water.js";
 import { DroneDamage } from "./damage.js";
-import { commandContext, createGateway, planForEditor } from "./gateway.js";
+import {
+  commandContext,
+  createGateway,
+  planForEditor,
+  planParams,
+  planProgress,
+} from "./gateway.js";
 import { events } from "./events.js";
 
 const W = 1280,
@@ -248,7 +254,8 @@ const editor = createEditor(stage, {
     commander.state === "paused" ? commander.resume() : runScript(src, true),
   onStop: () => commander.stop("Dihentikan pemain"),
   onNatural: translate,
-  onPlan: planRoute,
+  onPlan: () => planRoute(false),
+  onPatch: () => planRoute(true),
 });
 commander.onLog = (e) => editor.log(e);
 
@@ -260,22 +267,34 @@ function runScript(src, stepMode) {
     return;
   }
   autopilot.cancel();
+  if (session && session.kind === "mission" && editor.partCount) session.partsFlown++; // params.progress.part_done
   commander.start(stepMode);
   if (stepMode) commander.resume();
 }
 
 // Route planning: the planner (role B) answers through the gateway; the route lands in the editor to check first.
-async function planRoute() {
+// It gets this run's wind (R10). patch = true (M3 "Tambal"): it also gets the dose already on the field
+// (params.progress) and answers only with lanes over the cells still short of dose.
+async function planRoute(patch = false) {
   if (!session || session.kind !== "mission") {
     editor.logText("Rencanakan jalur hanya dipakai di misi", "warn");
     return;
   }
-  editor.logText("Meminta rencana jalur ke planner...");
-  // the gateway fills in the world of the run (or of the variant) and the simulator's limits
-  const params =
-    session.runId && gateway.official
-      ? { run_id: session.runId }
-      : { variant: session.variant || undefined };
+  const params = planParams(session, gateway.official, config.wind);
+  if (patch) {
+    const run = session.run;
+    if (!run.agri) return editor.logText("Tambal hanya dipakai di misi penyiraman", "warn");
+    if (!params.run_id)
+      return editor.logText("Tambal butuh run resmi: mulai misi saat gateway tersambung", "warn");
+    if (run.agri.total <= 0)
+      return editor.logText("Belum ada semprotan di lahan: pakai Rencanakan jalur dulu", "warn");
+    params.progress = planProgress(run, session.partsFlown, session.battery.level);
+  }
+  editor.logText(
+    patch
+      ? "Meminta tambalan ke planner dari dosis yang sudah jatuh..."
+      : "Meminta rencana jalur ke planner...",
+  );
   const r = await gateway.plan({
     scenario: session.def.id,
     world: {},
@@ -422,6 +441,7 @@ function loadWorld(cfg) {
   physics.setStatic(world.colliders);
   newSim();
   commander.stop("Dunia diganti");
+  editor.setPatchable(false); // a mission with a field turns it on again
   autopilot.cancel();
   chase.ready = false;
   flightTime = 0;
@@ -671,7 +691,9 @@ async function startMission(def, variant) {
     battery: new Battery(config.battery),
     extraBoxes: [],
     marks: [],
+    partsFlown: 0, // planned parts started in this run (params.progress.part_done)
   };
+  editor.setPatchable(!!run.agri); // M3: "Tambal" replans from the dose already on the field
   enterPlay(
     HINT_CONTEXT[def.id] || "latihan",
     variant && def.variants && def.variants.length > 1

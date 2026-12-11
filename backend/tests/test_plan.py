@@ -4,7 +4,7 @@ import json
 from contextlib import contextmanager
 
 import httpx
-from api_helpers import start, world_file
+from api_helpers import send_event, start, world_file
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -170,3 +170,70 @@ def test_unknown_run_or_variant_is_refused_before_calling_the_planner(settings):
         r = client.post("/api/v1/plan", json={**PLAN, "params": {"variant": "bulan"}})
         assert error(r) == (404, "unknown_world")
     assert seen == []
+
+
+# ---- R10: the run's wind and the dose already on the field reach the planner ----
+WIND = {"t_ms": 0, "type": "wind", "wind": {"speed": 3.4, "dir": 90, "gust": 0.3, "seed": 7.5}}
+
+
+def test_the_wind_of_a_run_is_added_when_the_simulator_does_not_send_it(settings):
+    seen, planner = recorder()
+    with gateway(settings, planner) as client:
+        run = start(client, "m3_agri", "sawah")
+        send_event(client, run["run_id"], WIND)
+        client.post("/api/v1/plan", json={**PLAN, "params": {"run_id": run["run_id"]}})
+    assert seen[0]["params"]["wind"] == {"speed": 3.4, "dir": 90}  # gust and seed are not sent
+
+
+def test_the_last_wind_event_of_the_run_counts(settings):
+    seen, planner = recorder()
+    with gateway(settings, planner) as client:
+        run = start(client, "m3_agri", "sawah")
+        send_event(client, run["run_id"], WIND)
+        send_event(client, run["run_id"], {**WIND, "t_ms": 5, "wind": {"speed": 1, "dir": 200}})
+        client.post("/api/v1/plan", json={**PLAN, "params": {"run_id": run["run_id"]}})
+    assert seen[0]["params"]["wind"] == {"speed": 1, "dir": 200}
+
+
+def test_a_wind_sent_by_the_simulator_is_kept(settings):
+    seen, planner = recorder()
+    with gateway(settings, planner) as client:
+        run = start(client, "m3_agri", "sawah")
+        send_event(client, run["run_id"], WIND)
+        params = {"run_id": run["run_id"], "wind": {"speed": 2, "dir": 45}}
+        client.post("/api/v1/plan", json={**PLAN, "params": params})
+    assert seen[0]["params"]["wind"] == {"speed": 2, "dir": 45}
+
+
+def test_no_wind_is_made_up(settings):
+    seen, planner = recorder()
+    with gateway(settings, planner) as client:
+        run = start(client, "m3_agri", "sawah")  # no wind event yet
+        client.post("/api/v1/plan", json={**PLAN, "params": {"run_id": run["run_id"]}})
+        client.post("/api/v1/plan", json={**PLAN, "params": {"variant": "sawah"}})
+    assert "wind" not in seen[0]["params"]
+    assert "wind" not in seen[1]["params"]  # a variant is not a run: it has no wind
+
+
+def test_progress_reaches_the_planner_unchanged(settings):
+    seen, planner = recorder({**REPLY, "scripts": [], "meta": {"method": "patch"}})
+    progress = {
+        "part_done": 2,
+        "elapsed_s": 410.5,
+        "battery": 35,
+        "dose_grid": {
+            "cell": 2,
+            "origin": [52, -112],
+            "cols": 2,
+            "rows": 2,
+            "values": [0, 1.6, 0.25, 0],
+        },
+    }
+    with gateway(settings, planner) as client:
+        run = start(client, "m3_agri", "sawah")
+        params = {"run_id": run["run_id"], "progress": progress}
+        r = client.post("/api/v1/plan", json={**PLAN, "params": params})
+    assert r.status_code == 200
+    assert r.json()["meta"]["method"] == "patch"
+    assert r.json()["scripts"] == []
+    assert seen[0]["params"]["progress"] == progress

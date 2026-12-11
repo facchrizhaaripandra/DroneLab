@@ -32,6 +32,8 @@ Semua field baru opsional: planner dan klien v0.2 tetap berfungsi tanpa perubaha
 | | `meta` | `{planner: "classical"\|"rl", model_version, seed}` |
 | Klien → gateway | `params.run_id` atau `params.variant` | gateway mengisi `world` (bila kosong) dari dunia run atau varian itu |
 | Gateway → planner | `params.limits` | selalu diisi gateway, nilai dari klien ditimpa: `near_alt` 3 m, `max_speed` 8 m/s, `spray_env` {`alt_min` 3, `alt_max` 8, `speed_max` 4}, `swath_width` {`factor` 0,8, `min` 2, `max` 7} m, `max_statements` 60, `bounds` {`minX`,`maxX`,`minZ`,`maxZ`} dari peta (`null` bila run atau varian tidak disebut) |
+| Klien → gateway → planner | `params.wind` (opsional, R10) | `{speed, dir}` angin run; bila tidak dikirim, gateway mengisinya dari peristiwa `wind` run `run_id` |
+| Klien → gateway → planner | `params.progress` (opsional, R10, M3) | `{part_done, elapsed_s, battery, dose_grid: {cell, origin, cols, rows, values}}`: dosis yang sudah jatuh; diteruskan apa adanya, jawaban `meta.method = "patch"` |
 | Simulator → gateway | `context.variant` pada `/command` | varian dunia yang sedang dimainkan |
 | | `context.run_id` pada `/command` | run resmi yang sedang berjalan |
 | Gateway → layanan AI | `context.world` pada `/command` | `{mission_id, variant, seed, limits, config}` dari run atau dunia tersimpan (juga dunia custom tanpa berkas); tidak dikirim di freeroam. Layanan AI memakainya lebih dulu sebelum membaca berkas dunia |

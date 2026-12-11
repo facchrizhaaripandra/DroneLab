@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createGateway, planForEditor } from '../src/gateway.js';
+import { createGateway, planForEditor, planParams, planProgress, doseGrid } from '../src/gateway.js';
+import { makeAgri } from '../src/agri.js';
 import { createMockServer, mockPlan } from '../mock-server/server.js';
 import { parse } from '../src/dsl.js';
 import { makeRunConfig } from '../src/scenarios.js';
@@ -126,4 +127,41 @@ test('mock server starts when run directly, also with a Windows path', async () 
     });
     assert.match(line, new RegExp(`localhost:${port}`));
   } finally { child.kill(); }
+});
+
+// ---- R10: the run's wind and the dose already on the field (params.wind, params.progress) ----
+test('planParams: the run (or variant) and the wind as { speed, dir } only', () => {
+  const wind = { speed: 3.4, dir: 90, gust: 0.3, seed: 7.5 };
+  assert.deepEqual(planParams({ runId: 'r_1', variant: 'sawah' }, true, wind), { run_id: 'r_1', wind: { speed: 3.4, dir: 90 } });
+  assert.deepEqual(planParams({ runId: 'r_1', variant: 'sawah' }, false, wind), { variant: 'sawah', wind: { speed: 3.4, dir: 90 } });
+  assert.deepEqual(planParams({ runId: null, variant: 'lahan' }, true, null), { variant: 'lahan' }); // no wind: none sent
+});
+
+test('doseGrid: the field grid of src/agri.js, index i * rows + j, origin at the min corner', () => {
+  const m = makeRunConfig('m3_agri', 42).mission;
+  const a = makeAgri(m);
+  a.dose[1 * a.nz + 2] = 1.23456; // cell i = 1, j = 2
+  const g = doseGrid(a);
+  assert.deepEqual([g.cell, g.origin, g.cols, g.rows], [m.field.cell, [m.field.min[0], m.field.min[1]], a.nx, a.nz]);
+  assert.equal(g.values.length, g.cols * g.rows);
+  assert.equal(g.values[1 * g.rows + 2], 1.235); // rounded to 1 mL
+  assert.equal(g.values.filter((v) => v !== 0).length, 1);
+  assert.ok(JSON.stringify(g).length < 1_000_000 / 4, 'far below the gateway body limit');
+});
+
+test('planProgress: parts done, run time, battery and the dose grid', () => {
+  const run = { t: 123.456, agri: makeAgri(makeRunConfig('m3_agri', 42).mission) };
+  const p = planProgress(run, 2, 34.6);
+  assert.deepEqual([p.part_done, p.elapsed_s, p.battery], [2, 123.5, 35]);
+  assert.equal(p.dose_grid.cols, run.agri.nx);
+});
+
+test('planForEditor: a patch answer is labelled as such, an empty patch is not a warning', () => {
+  const stats = { length_m: 80, est_time_s: 40 };
+  const one = planForEditor({ ok: true, waypoints: [], stats, scripts: ['takeoff(5)'], meta: { method: 'patch' } });
+  assert.match(one.lines[0].text, /^Tambalan: 80 m/);
+  const none = planForEditor({ ok: true, waypoints: [], stats, scripts: [], warnings: ['tidak ada sel kurang'], meta: { method: 'patch' } });
+  assert.deepEqual(none.parts, []);
+  assert.equal(none.lines[0].kind, 'ok');
+  assert.match(none.lines[0].text, /tidak ada tambalan/);
 });

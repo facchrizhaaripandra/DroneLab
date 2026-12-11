@@ -25,6 +25,35 @@ export function commandContext(sim, session, official = false) {
   return ctx;
 }
 
+// params of a /plan request (contract v0.2.1, R10). The gateway fills in the world of the run (or of the
+// variant) and the simulator's limits. wind: this run's wind ({ speed, dir }, dir = where it blows to, yaw
+// convention, src/sky.js randomWind), so the planner shifts the spray lanes against the drift.
+export function planParams(session, official, wind) {
+  const params = session.runId && official ? { run_id: session.runId } : { variant: session.variant || undefined };
+  if (wind && Number.isFinite(wind.speed) && Number.isFinite(wind.dir)) params.wind = { speed: wind.speed, dir: wind.dir };
+  return params;
+}
+
+// The dose already on the field, in the shape planner B reads (params.progress.dose_grid, R10): litres per
+// cell, layout of src/agri.js (index i * rows + j, cols = nx, rows = nz), origin = the field's min corner.
+export function doseGrid(a) {
+  const f = a.m.field;
+  return {
+    cell: f.cell, origin: [f.min[0], f.min[1]], cols: a.nx, rows: a.nz,
+    values: Array.from(a.dose, (v) => Math.round(v * 1000) / 1000), // 1 mL is far below the dose band, keeps the body small
+  };
+}
+
+// params.progress for a replan from the real state (R10): what fell so far, how long the run has taken, battery left.
+export function planProgress(run, partDone, battery) {
+  return {
+    part_done: partDone,
+    elapsed_s: Math.round(run.t * 10) / 10,
+    battery: Math.max(0, Math.min(100, Math.round(battery))),
+    dose_grid: doseGrid(run.agri),
+  };
+}
+
 // What the editor shows for a /plan answer: the script parts to load and the log lines.
 // A planner may send one `script`, or `scripts` (the same route in parts of at most 60 statements).
 export function planForEditor(r) {
@@ -35,10 +64,12 @@ export function planForEditor(r) {
   const parts = r.scripts && r.scripts.length ? r.scripts : r.script ? [r.script] : [];
   const lines = [];
   const who = r.meta && r.meta.planner ? ` (${r.meta.planner})` : '';
+  const patch = !!(r.meta && r.meta.method === 'patch'); // a replan from params.progress (R10)
   const st = r.stats || {};
   if (parts.length) {
-    lines.push({ text: `Rencana jalur${who}: ${Math.round(st.length_m || 0)} m, perkiraan ${Math.round(st.est_time_s || 0)} s` + (parts.length > 1 ? `, ${parts.length} bagian` : ''), kind: 'ok' });
-  } else lines.push({ text: `Planner${who} hanya mengirim ${(r.waypoints || []).length} waypoint tanpa skrip DSL`, kind: 'warn' });
+    lines.push({ text: `${patch ? 'Tambalan' : 'Rencana jalur'}${who}: ${Math.round(st.length_m || 0)} m, perkiraan ${Math.round(st.est_time_s || 0)} s` + (parts.length > 1 ? `, ${parts.length} bagian` : ''), kind: 'ok' });
+  } else if (patch) lines.push({ text: `Planner${who}: tidak ada tambalan yang perlu diterbangkan`, kind: 'ok' });
+  else lines.push({ text: `Planner${who} hanya mengirim ${(r.waypoints || []).length} waypoint tanpa skrip DSL`, kind: 'warn' });
   for (const w of r.warnings || []) lines.push({ text: `Peringatan planner: ${w}`, kind: 'warn' });
   if (parts.length > 1) lines.push({ text: 'Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya dengan ▶.', kind: 'info' });
   return { parts, lines };

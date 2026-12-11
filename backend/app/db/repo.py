@@ -254,6 +254,18 @@ class Repo:
         with self._session() as s:
             return s.exec(query).one()
 
+    def run_wind(self, run_id: str) -> dict | None:
+        """The wind the simulator reported for this run (its last "wind" event), or None."""
+        query = (
+            select(EventRow.data)
+            .where(EventRow.run_id == _number(run_id), EventRow.type == "wind")
+            .order_by(EventRow.id.desc())
+            .limit(1)
+        )
+        with self._session() as s:
+            data = s.exec(query).first()
+        return json.loads(data).get("wind") if data else None
+
     def get_log(self, run_id: str) -> list[dict]:
         """Events then samples, each in arrival order (scoring sorts them by time)."""
         number = _number(run_id)
