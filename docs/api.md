@@ -190,6 +190,18 @@ Gateway selalu menambahkan `params.limits` dan menimpa nilai dari klien:
 
 Angka `params.limits` (selain `bounds`) dibaca dari [`backend/contracts/sim-params.json`](../backend/contracts/sim-params.json), berkas yang juga memuat model semprot dan baterai bawaan. Skrip DSL dari planner boleh memakai `speed(v)` (0,5 sampai 8 m/s) untuk membatasi kecepatan `goto` dan `move` berikutnya, misalnya `speed(4)` sebelum `spray("on")` di M3. Simulator memuat `script` (atau `scripts` per bagian) ke editor lewat tombol "Rencanakan jalur"; batas tunggu klien 15 s, di atas `PLANNER_TIMEOUT_S` gateway (10 s).
 
+**Angin dan replan (R10, opsional).** Simulator mengirim `params.wind = {speed, dir}`: angin run ini (m/s; `dir` = arah angin bertiup dalam derajat, konvensi yaw seperti `wind` di config dan peristiwa `wind`). Bila klien tidak mengirimnya tetapi menyebut `run_id`, gateway mengisinya dari peristiwa `wind` terakhir run itu. Varian tanpa run tidak punya angin, jadi tidak diisi.
+
+Di M3, tombol "Tambal" di editor meminta `/plan` lagi dengan `params.progress`, yaitu dosis yang sudah jatuh di lahan. Planner lalu hanya menyusun lajur tambalan untuk sel yang masih kurang dosis, dengan `meta.method = "patch"`; bila tidak ada yang perlu ditambal, `scripts` kosong dan alasannya ada di `warnings`. Tombol ini butuh run resmi (`run_id`).
+
+```json
+"progress": {"part_done": 2, "elapsed_s": 410.5, "battery": 35,
+             "dose_grid": {"cell": 2, "origin": [52, -112], "cols": 30, "rows": 14,
+                           "values": [0.0, 1.6, ...]}}
+```
+
+`values` adalah liter per sel dengan tata letak `src/agri.js` (indeks `i * rows + j`, `cols` sel di sumbu x, `rows` di sumbu z), dibulatkan ke 0,001 L; `origin` adalah sudut `min` lahan dan `cell` ukuran sel. `part_done` = jumlah bagian rencana yang sudah dijalankan di run ini, `elapsed_s` = waktu run, `battery` = sisa baterai (%). Gateway meneruskan `progress` apa adanya; grid yang tidak sama dengan lahan run ditolak planner dengan 400 `bad_request`.
+
 Dari planner: `{"waypoints": [{"id","x","y","z","speed","action","params"}], "stats": {"length_m","est_time_s","est_energy","coverage_pct","compute_ms"}}`, ditambah field opsional `script`, `scripts` (bagian berisi maksimal 60 pernyataan), `warnings`, dan `meta` (`planner`, `model_version`, `seed`). Field opsional yang tidak dikirim planner juga tidak muncul di jawaban gateway. `action` ∈ `fly`, `spray`, `drop`, `capture`, `hover`.
 
 Gateway memeriksa `script` dan setiap bagian `scripts` dengan aturan yang sama seperti `src/dsl.js` (port Python di `backend/app/dsl.py`, batas `goto` = batas peta). Skrip yang tidak lolos tetap diteruskan, tetapi gateway menambahkan peringatan di `warnings`, misalnya `Gateway: skrip bagian 2 tidak lolos pemeriksaan DSL, baris 3: ...`.

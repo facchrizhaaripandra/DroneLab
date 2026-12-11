@@ -39,8 +39,18 @@ def _stored_world(repo: Repo, scenario: str, params: dict) -> tuple[dict, dict] 
     return None
 
 
+def _run_wind(repo: Repo, run_id) -> dict | None:
+    """{speed, dir} of the run, from the wind event the simulator sent. Not the stored config's
+    wind: the simulator draws a new wind for every run (src/sky.js randomWind)."""
+    wind = repo.run_wind(str(run_id))
+    if not isinstance(wind, dict) or "speed" not in wind or "dir" not in wind:
+        return None
+    return {"speed": wind["speed"], "dir": wind["dir"]}
+
+
 def complete_plan_request(repo: Repo, body: dict) -> dict:
-    """The request as the planner gets it. The simulator's limits win over the caller's."""
+    """The request as the planner gets it. The simulator's limits win over the caller's.
+    params.wind (R10): kept when the caller sends it, else taken from the run named by run_id."""
     params = dict(body.get("params") or {})
     stored = _stored_world(repo, body["scenario"], params)
     world = body.get("world") or {}
@@ -48,6 +58,10 @@ def complete_plan_request(repo: Repo, body: dict) -> dict:
     if stored is not None:
         config, bounds = stored
         world = world or config  # a world sent by the caller is kept as it is
+        if params.get("wind") is None and params.get("run_id") is not None:
+            wind = _run_wind(repo, params["run_id"])
+            if wind is not None:
+                params["wind"] = wind
     params["limits"] = {**SIM_LIMITS, "bounds": bounds}
     return {**body, "world": world, "params": params}
 
