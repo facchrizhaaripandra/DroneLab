@@ -325,8 +325,9 @@ def avoid(wps: list[Waypoint], obs: Obstacles, y_max: float = Y_MAX
             h = None if vertical else hop_height(obs, pa, pb, top, y_max)
             back = None
             if h is None and not spraying and not vertical:
-                if t_in <= 1e-9:
-                    back = _retreat(obs, lane_from, prev, w, y_max)
+                # rintangan di awal segmen, ATAU rintangan jauh tetapi tidak bisa naik tegak di
+                # ujung lajur (tajuk pohon di atasnya): mundur menyusuri lajur dulu
+                back = _retreat(obs, lane_from, prev, w, y_max)
                 if back is None:
                     back = _advance(obs, prev, w, _next_move(wps, k), y_max)
             if back is not None:

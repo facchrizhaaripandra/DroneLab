@@ -78,5 +78,18 @@ Uji ujung-ke-ujung (gateway A → planner B → satu run headless, sawah, 10 pet
 | tenang (4 petak) | semua selesai; skor 97–98; tanpa ganti baterai |
 
 Waktu perkiraan model B (termasuk jeda) selisih 0–7 % dari simulator; selisih terbesar pada
-petak ganda, karena run selesai begitu cakupan ≥ 90 % sebelum bagian terakhir. Satu petak di
-angin 4,5 m/s (x 83–111) mencatat 1 tabrakan; belum diselidiki.
+petak ganda, karena run selesai begitu cakupan ≥ 90 % sebelum bagian terakhir.
+
+Satu petak di angin 4,5 m/s (x 83–111) sempat mencatat 1 tabrakan di dekat H. Sebabnya: jalur pulang
+dari ujung lajur terakhir melewati pohon dekat H, tetapi ujung lajur itu di bawah tajuk pohon lain,
+jadi drone tidak bisa naik tegak di sana untuk melompat. Cara "mundur menyusuri lajur dulu"
+(`_retreat`) hanya dicoba bila rintangan ada di awal segmen. Sekarang dicoba juga bila lompatan
+gagal karena tajuk di atas titik naik (`integration/obstacles.py` `avoid`, tes
+`test_far_obstacle_with_a_canopy_over_the_lane_end_backs_off_before_the_hop`).
+
+Sesudah perbaikan (`random_worlds.py --only m3`, satu run headless dengan jeda di H):
+
+| Angin | Sawah 24 petak | Lahan tetap |
+|---|---|---|
+| 4,5 m/s ke 225° (`--send-wind`) | 24/24 selesai, skor 84,1 (terendah 74), cakupan 94,0 %, 0 tabrakan | skor 87, 0 tabrakan |
+| tenang | 24/24 selesai, skor 91,9 (terendah 85), cakupan 97,8 %, 0 tabrakan | skor 99, 0 tabrakan |

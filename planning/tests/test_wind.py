@@ -136,6 +136,22 @@ def test_transit_from_a_lane_end_under_a_canopy_backs_off_along_the_lane():
     assert path_clear(out, obs) == 0
 
 
+def test_far_obstacle_with_a_canopy_over_the_lane_end_backs_off_before_the_hop():
+    """Petak sawah acak, angin 4,5 m/s: rintangan dekat H di jalur pulang, tetapi ujung lajur di
+    bawah tajuk, jadi tidak bisa naik tegak di sana. Dulu tidak dilompati (drone menabrak)."""
+    from dronelab_planner.core.planner import make_wp
+    from dronelab_planner.integration.obstacles import Box, Obstacles, avoid, path_clear
+    obs = Obstacles([Box(65.6, -1.4, 66.4, -0.6, 0.0, 12.0),           # batang
+                     Box(57.0, -6.0, 72.0, 5.0, 12.0, 60.0),            # tajuk di atas ujung lajur
+                     Box(8.0, 14.0, 12.0, 19.0, 0.0, 14.0)])            # pohon dekat H
+    wps = [make_wp(0, 0, 0, "takeoff"), make_wp(20, 0, 5, "goto"), make_wp(20, 0, 5, "spray", "on"),
+           make_wp(60, 0, 5, "goto"), make_wp(60, 0, 5, "spray", "off"),
+           make_wp(0, 20, 5, "goto"), make_wp(0, 20, 0, "land")]
+    out, notes = avoid(wps, obs)
+    assert not any("tidak bisa" in n for n in notes)
+    assert path_clear(out, obs) == 0
+
+
 def test_lane_start_under_a_canopy_is_reached_low_from_inside_the_lane():
     from dronelab_planner.core.planner import make_wp
     from dronelab_planner.integration.obstacles import Obstacles, avoid, path_clear
