@@ -27,9 +27,13 @@ tambalan khusus untuk sel target yang dosisnya masih di bawah batas bawah
    sortie (satu sortie tidak bisa dipecah ke dua skrip).
 5. **Hanya kirim bila skor naik.** Tambalan hanya dikirim bila perkiraan selisih skor run M3
    positif (`score_gain`: 40 × Δcakupan + 20 × Δ(efisiensi × cakupan), dengan efisiensi
-   dari waktu dan baterai seperti `src/scoring.js`). `elapsed_s` dan `battery` opsional, tetapi
-   tanpa keduanya perkiraannya kasar. Bila tambalan tidak sebanding, jawaban berisi
-   `scripts: []` beserta alasannya di `warnings`.
+   seperti `src/scoring.js` sejak 26707f2: faktor waktu penuh sampai 360 s dan nol di 660 s,
+   faktor baterai 1 − 0,25 × jumlah ganti baterai). Waktu tambalan termasuk jeda di H; baterai
+   < 60 % diganti dulu sebelum tambalan lepas landas (+25 s, +1 ganti). `elapsed_s`, `battery`
+   dan `battery_swaps` (ganti baterai sejauh ini, bawaan 0) opsional, tetapi tanpa itu
+   perkiraannya kasar. Tambalan juga tidak dikirim bila baterai diperkirakan turun di bawah 5 %
+   di tengah sortie. Bila tambalan tidak sebanding, jawaban berisi `scripts: []` beserta
+   alasannya di `warnings`.
 
 ## Hasil resmi (`experiments/replan_loop.py`, replay headless)
 

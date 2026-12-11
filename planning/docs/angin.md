@@ -49,8 +49,8 @@ ada di `experiments/results/angin/paritas.md`.
 
 Angka di atas angka model/replay B, bukan skor resmi dari simulator di browser. Sejak 24d3700
 (Peran A) simulator mengirim `params.wind` saat "Rencanakan jalur", dan gateway mengisinya dari
-event angin run. Catatan: replay headless mengisi baterai penuh di awal setiap bagian, jadi cakupan
-berangin di atas belum memperhitungkan baterai yang habis (lihat bagian berikut).
+event angin run. Catatan: replay headless saat itu mengisi baterai penuh di awal setiap bagian; sejak
+26707f2 replay menerbangkan semua bagian dalam satu run (lihat bagian berikut).
 
 ## Baterai dalam angin (ditemukan saat uji ujung-ke-ujung dengan gateway A)
 
@@ -59,9 +59,24 @@ Simulator menghitung pemakaian baterai dari kecepatan **terhadap udara**, |v −
 saat melayang memakai hampir dua kali lipat. Model B (`core/metrics.py`) sekarang ikut menghitung
 begitu; selisih dengan replay ±12 % (15 rencana: 5 lahan × tenang / 3 m/s / 4,5 m/s).
 
-Baterai **tidak diisi ulang di H** selama run. Pada angin 4,5 m/s, petak besar (dua petak) butuh
-130–150 % baterai, jadi misi tidak bisa selesai dengan satu baterai, apa pun rencananya.
-Planner tidak bisa mengatasinya sendiri; jawaban `/plan` M3 memberi peringatan "Baterai
-diperkirakan tidak cukup: rencana butuh sekitar X% …" bila perkiraan > 95 %, dan rute tetap
-dikirim utuh (sama dengan keputusan M4). Tambalan (`params.progress`) ditolak bila butuh lebih
-dari sisa baterai dikurangi 5 %.
+Pada angin 4,5 m/s, petak besar (dua petak) butuh 130–150 % baterai. Dulu baterai tidak diisi
+ulang di H, jadi misi itu tidak bisa selesai. Atas permintaan B, Peran A (26707f2) membuat **jeda
+di H**: isi air bertahap (sampai 15 s) dan ganti baterai 25 s bila baterai < 60 % saat mendarat,
+berjalan bersamaan; skor efisiensi M3 menghitung jeda sebagai waktu dan memotong 0,25 faktor
+baterai per ganti baterai (`core/padservice.py`, angka dari `sim-params.json`).
+
+Model B sekarang mengikuti aturan itu (`core/metrics.py` `pad_service`): jeda menambah waktu
+rencana, baterai hanya kembali 100 % bila < 60 % saat mendarat. Peringatan `/plan` M3 muncul bila
+baterai diperkirakan turun di bawah 5 % di tengah sortie (bukan lagi bila total pemakaian > 95 %).
+`experiments/replay_parts.mjs` menerbangkan semua bagian dalam satu run headless.
+
+Uji ujung-ke-ujung (gateway A → planner B → satu run headless, sawah, 10 petak acak):
+
+| Angin | Hasil |
+|---|---|
+| 4,5 m/s ke 225° (6 petak) | semua selesai; skor 79–92; 1–2 kali ganti baterai; petak ganda (dulu 144 %) skor 81 |
+| tenang (4 petak) | semua selesai; skor 97–98; tanpa ganti baterai |
+
+Waktu perkiraan model B (termasuk jeda) selisih 0–7 % dari simulator; selisih terbesar pada
+petak ganda, karena run selesai begitu cakupan ≥ 90 % sebelum bagian terakhir. Satu petak di
+angin 4,5 m/s (x 83–111) mencatat 1 tabrakan; belum diselidiki.

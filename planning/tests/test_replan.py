@@ -157,12 +157,14 @@ def test_patch_lanes_at_any_angle_pass_over_every_under_cell():
 
 def test_score_gain_follows_the_official_m3_formula():
     from dronelab_planner.coverage.patch import score_gain
-    # sebelum waktu acuan, baterai di atas 40 %: hanya cakupan yang berubah
-    assert score_gain(90, 95, 100, 60, 90, 10) == pytest.approx(40 * 0.05 + 20 * (0.95 - 0.9))
-    # di tengah penurunan faktor waktu: +1 pp dalam 120 s menurunkan skor
-    assert score_gain(90, 91, 400, 120, None, 5) < 0
-    # sesudah 600 s faktor waktu sudah 0: tambahan cakupan selalu menguntungkan
-    assert score_gain(90, 91, 700, 120, None, 5) > 0
+    # sebelum waktu acuan 360 s, tanpa ganti baterai: hanya cakupan yang berubah
+    assert score_gain(90, 95, 100, 60) == pytest.approx(40 * 0.05 + 20 * (0.95 - 0.9))
+    # di tengah penurunan faktor waktu (360-660 s): +1 pp dalam 120 s menurunkan skor
+    assert score_gain(90, 91, 450, 120) < 0
+    # sesudah 660 s faktor waktu sudah 0: tambahan cakupan tanpa ganti baterai menguntungkan
+    assert score_gain(90, 91, 700, 120) > 0
+    # ganti baterai memotong 0,25 dari separuh efisiensi: 0,5 x 0,25 x 20 x cakupan
+    assert score_gain(90, 90, 100, 0, 0, 1) == pytest.approx(-20 * 0.5 * 0.25 * 0.9)
 
 
 @needs_worlds
@@ -181,3 +183,19 @@ def test_patch_is_not_sent_when_the_battery_left_cannot_fly_it():
     assert full["worth"] and not full["battery_short"]
     _, low = plan_patch(FIELD, dose, {"elapsed_s": 100, "battery": 4})
     assert low["battery_short"] and not low["worth"]
+
+
+def test_patch_with_pad_service_swaps_a_low_battery_first():
+    """R10: baterai < 60 % diganti di H sebelum tambalan lepas landas (+25 s, +1 ganti)."""
+    from dronelab_planner.core.padservice import PAD_SERVICE
+    field = Problem.from_dict({**FIELD.to_dict(), "constraints": {
+        **FIELD.constraints, "pad_service": dict(PAD_SERVICE)}})
+    dose = good_dose(field)
+    dose[0:8, 3] = 0.1
+    _, high = plan_patch(field, dose, {"elapsed_s": 100, "battery": 90})
+    _, low = plan_patch(field, dose, {"elapsed_s": 100, "battery": 4})
+    assert high["battery_swaps"] == 0 and high["battery_start"] == 90
+    assert low["battery_swaps"] == 1 and low["battery_start"] == 100
+    assert not low["battery_short"]
+    assert low["patch_s"] == pytest.approx(high["patch_s"] + PAD_SERVICE["battery_swap_s"])
+    assert low["score_gain"] < high["score_gain"]

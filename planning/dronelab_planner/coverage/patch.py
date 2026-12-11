@@ -24,7 +24,13 @@ from typing import Any
 
 import numpy as np
 
-from dronelab_planner.core.metrics import assign_times, compute_metrics
+from dronelab_planner.core.metrics import assign_times, compute_metrics, simulate
+from dronelab_planner.core.padservice import (
+    M3_SCORE,
+    m3_battery_factor,
+    m3_time_factor,
+    pad_pause,
+)
 from dronelab_planner.core.planner import Plan, Problem
 from dronelab_planner.core.simdose import DoseGrid, disk_radius, simulate_dose
 from dronelab_planner.coverage.boustrophedon import (
@@ -40,12 +46,12 @@ ALTITUDES = (3.0, 3.5, 4.0, 5.0, 6.0)  # m; 3 m: lingkaran 1,9 m < 2 m, tidak tu
 SPEED_FACTORS = (1.0, 0.75)      # x kecepatan semprot; lebih lambat = dosis per lintasan lebih
 SPACING_FACTOR = 0.75            # x diameter lingkaran semprot (sama dengan sapuan biasa)
 # Skor M3 (src/scoring.js, bobot src/catalog.js): 40 x cakupan + 20 x efisiensi x cakupan + ...,
-# efisiensi = 0,5 x faktor waktu (1 sampai acuan 300 s, turun linear ke 0 di 600 s)
-#           + 0,5 x min(1, baterai / 40).
+# efisiensi = 0,5 x faktor waktu (1 sampai 360 s, 0 mulai 660 s, jeda di H ikut dihitung)
+#           + 0,5 x max(0, 1 - 0,25 x jumlah ganti baterai)   (core/padservice.py, R10).
 # Tambalan diterbangkan hanya bila perkiraan selisih skor run (`score_gain`) positif.
-PAR_TIME_S = 300.0
-# Baterai tidak diisi ulang di H selama run (src/main.js); tambalan yang memakai lebih dari sisa
-# baterai dikurangi cadangan ini tidak dikirim (drone bisa jatuh di tengah tambalan).
+PAR_TIME_S = M3_SCORE["par_time_s"]
+# Baterai hanya diganti di H bila < 60 % saat mendarat; tambalan yang membuat baterai turun di
+# bawah cadangan ini di tengah sortie tidak dikirim (drone bisa jatuh di tengah tambalan).
 BATTERY_RESERVE = 5.0          # %
 
 
@@ -60,22 +66,38 @@ def under_cells(problem: Problem, dose: np.ndarray) -> np.ndarray:
 
 
 def score_gain(cov0: float, cov1: float, elapsed: float | None, patch_s: float,
-               battery: float | None, drain: float) -> float:
+               swaps0: int = 0, swaps_added: int = 0) -> float:
     """Perkiraan selisih skor run M3 (poin) bila tambalan diterbangkan. Cakupan dalam persen.
-    `elapsed` tidak diketahui: dianggap tepat di waktu acuan. `battery` tidak diketahui: komponen
-    baterai dianggap tidak berubah (sudah di bawah 40 %)."""
-    def tf(t: float) -> float:
-        return min(1.0, max(0.0, 2.0 - t / PAR_TIME_S))
-
-    def bf(b: float | None) -> float:
-        return 0.0 if b is None else min(1.0, max(0.0, b / 40.0))
-
+    `patch_s` termasuk jeda di H. `elapsed` tidak diketahui: dianggap tepat di waktu acuan.
+    `swaps0`: ganti baterai sejauh ini, `swaps_added`: ganti baterai karena tambalan."""
     e = PAR_TIME_S if elapsed is None else float(elapsed)
-    b1 = None if battery is None else float(battery) - drain
     c0, c1 = cov0 / 100.0, cov1 / 100.0
-    eff0 = 0.5 * tf(e) + 0.5 * bf(battery)
-    eff1 = 0.5 * tf(e + patch_s) + 0.5 * bf(b1)
+    eff0 = 0.5 * m3_time_factor(e) + 0.5 * m3_battery_factor(swaps0)
+    eff1 = 0.5 * m3_time_factor(e + patch_s) + 0.5 * m3_battery_factor(swaps0 + swaps_added)
     return 40.0 * (c1 - c0) + 20.0 * (eff1 * c1 - eff0 * c0)
+
+
+def patch_cost(problem: Problem, plan: Plan, battery: float | None) -> dict[str, Any]:
+    """Waktu (termasuk jeda di H), baterai, dan ganti baterai tambalan yang mulai dari H dengan
+    baterai `battery` % (None = penuh). M3 (`pad_service`): baterai < 60 % diganti dulu sebelum
+    lepas landas (`takeoff()` menunggu jeda). Air dianggap sudah terisi selama pemain menunggu
+    jawaban planner."""
+    p = problem.params()
+    if plan.metadata.get("speed") is not None:
+        p["speed"] = float(plan.metadata["speed"])
+    full = float(p["battery"])
+    start = full if battery is None else float(battery)
+    first_s, first_swap = 0.0, False
+    pad = p.get("pad_service")
+    if pad:
+        first_s, first_swap = pad_pause(0.0, float(p["tank_capacity"]), start, pad)
+        if first_swap:
+            start = full
+    p["battery_start"] = start
+    sim = simulate(p, problem.depot, plan.waypoints)
+    return {"seconds": first_s + float(sim["total_time"]), "drain": float(sim["total_drain"]),
+            "start": start, "min_battery": float(sim["min_battery"]),
+            "swaps": int(first_swap) + int(sim["battery_swaps"])}
 
 
 def coverage_now(problem: Problem, dose: np.ndarray) -> float:
@@ -206,17 +228,20 @@ def plan_patch(problem: Problem, dose: np.ndarray, config: dict[str, Any] | None
         return None, info
     _, plan, after = best
     info["coverage_after"] = after
-    info["patch_s"] = float(plan.waypoints[-1].get("t") or 0.0)
-    drain = float(compute_metrics(problem, plan)["energy"])
+    cost = patch_cost(problem, plan, config.get("battery"))
+    info["patch_s"] = cost["seconds"]
+    info["battery_swaps"] = cost["swaps"]
     info["score_gain"] = score_gain(info["coverage_now"], after, config.get("elapsed_s"),
-                                    info["patch_s"], config.get("battery"), drain)
-    info["drain"] = drain
-    battery = config.get("battery")
-    info["battery_short"] = battery is not None and drain > float(battery) - BATTERY_RESERVE
+                                    info["patch_s"], int(config.get("battery_swaps") or 0),
+                                    cost["swaps"])
+    info["drain"] = cost["drain"]
+    info["battery_start"] = cost["start"]
+    info["min_battery"] = cost["min_battery"]
+    info["battery_short"] = cost["min_battery"] < BATTERY_RESERVE
     info["worth"] = info["score_gain"] > 0.0 and not info["battery_short"]
     plan.metadata.update({"method": "patch", "patch_under_cells": info["under"],
                           "coverage_now": info["coverage_now"], "coverage_after": after})
     return plan, info
 
 
-__all__ = ["score_gain", "plan_patch", "patch_lanes", "under_cells", "coverage_now"]
+__all__ = ["coverage_now", "patch_cost", "patch_lanes", "plan_patch", "score_gain", "under_cells"]

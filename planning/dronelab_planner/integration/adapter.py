@@ -24,6 +24,7 @@ from collections.abc import Callable
 from typing import Any
 
 from dronelab_planner.core.factory import PlannerFactory
+from dronelab_planner.core.padservice import PAD_SERVICE
 from dronelab_planner.core.planner import Plan, ProblemError, Waypoint
 
 API_VERSION = "1"
@@ -83,6 +84,8 @@ def config_to_mission(config: dict[str, Any]) -> dict[str, Any]:
                          ("capacity", "tank_capacity")):
             if src in dose:
                 constraints[dst] = dose[src]
+        # R10: mendarat di H = jeda isi air dan ganti baterai (< 60 %), bukan isi penuh seketika
+        constraints["pad_service"] = dict(PAD_SERVICE)
         zones = {"no_spray": [dict(z) for z in mission.get("noSpray", [])],
                  "no_fly": [dict(z) for z in mission.get("noFly", [])]}
         return {"scenario": "spray", "area": {"min": field["min"], "max": field["max"]},

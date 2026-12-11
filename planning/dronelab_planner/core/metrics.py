@@ -9,6 +9,10 @@ Model (dari keterangan pemilik simulator):
   baterai; melayang di angin 4,5 m/s hampir dua kali lipat). Angin = params["wind"] {speed, dir}.
 - tidak ada drain saat di darat; baterai diisi penuh saat aksi `refill` di H
   (`battery_recharge_at_depot`, bawaan True; set False bila tidak ada pengisian ulang)
+- M3 (`pad_service`, R10): mendarat di H (`refill`) menahan drone selama jeda isi air dan ganti
+  baterai (core/padservice.py); baterai hanya diganti bila < 60 %, jeda ikut waktu run. Jeda
+  pendaratan terakhir tidak dihitung (run selesai di sana). `battery_start`: baterai awal bila
+  bukan penuh (tambalan sesudah sebagian run).
 - penyemprotan: flow (L/s) selama spray aktif; lebar semprot = clamp(0.8*y, 2, 7) m
 - dosis per sel = flow / (lebar * kecepatan)  [L/m2, satuan masih asumsi]
 
@@ -37,6 +41,7 @@ from .geometry import (
     segment_hits_rect,
     turn_angle,
 )
+from .padservice import pad_pause
 from .planner import Plan, Problem, Waypoint
 from .simdose import simulate_dose
 
@@ -213,7 +218,8 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     spray_liters, segments (daftar segmen dengan status spray & nomor pass).
     """
     speed = float(params["speed"])
-    battery = float(params["battery"])
+    full = float(params["battery"])
+    battery = float(params.get("battery_start", full))
     tank = float(params.get("tank_capacity", 0.0))
     capacity = tank
     flow = float(params.get("flow", 0.0))
@@ -229,6 +235,9 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     liters = 0.0
     distance = 0.0
     drained = 0.0   # total pemakaian baterai (tetap naik walau baterai diisi ulang)
+    pad = params.get("pad_service") or None
+    pending: tuple[float, float] | None = None   # (air kurang, baterai) saat mendarat di H
+    pad_s, swaps = 0.0, 0
     segments: list[dict[str, Any]] = []
 
     wind = params.get("wind") or {}
@@ -243,6 +252,14 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     speeds = segment_speeds(wps, speed, float(transit) if transit is not None else None)
     clock = _Clock()
     for w, v in zip(wps, speeds, strict=True):
+        if pending is not None:                     # lepas landas lagi: jeda di H dulu
+            secs, swap = pad_pause(pending[0], capacity, pending[1], pad)
+            t += secs
+            pad_s += secs
+            if swap:
+                battery = full
+                swaps += 1
+            pending = None
         cur = (w["x"], w["y"], w["z"])
         d = dist3d(pos, cur)
         dt = d / speed if speed > 0 else 0.0
@@ -289,17 +306,20 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
             payload = float(arg) if arg is not None else default_kg
         elif action == "drop":
             payload = 0.0
+        elif action == "refill" and pad:
+            pending = (capacity - tank, battery)
+            tank = capacity
         elif action == "refill":
             tank = capacity
             if params.get("battery_recharge_at_depot"):
-                battery = float(params["battery"])
+                battery = full
         min_batt = min(min_batt, battery)
         min_tank = min(min_tank, tank)
         pos = cur
 
     return {"total_time": t, "distance": distance, "final_battery": battery, "total_drain": drained,
             "min_battery": min_batt, "min_tank": min_tank, "spray_liters": liters,
-            "segments": segments}
+            "pad_s": pad_s, "battery_swaps": swaps, "segments": segments}
 
 
 def spray_grid_metrics(problem: Problem, params: dict[str, Any],
@@ -421,6 +441,9 @@ def compute_metrics(problem: Problem, plan: Plan) -> dict[str, Any]:
         "time": sim["total_time"],
         "energy": sim["total_drain"],   # total pemakaian baterai selama misi (%)
         "battery_end": sim["final_battery"],
+        "min_battery": sim["min_battery"],
+        "pad_s": sim["pad_s"],              # jeda di H (M3), sudah termasuk dalam "time"
+        "battery_swaps": sim["battery_swaps"],
         "turns": count_turns(wps, problem.depot),
         "refills": sum(1 for w in wps if w.get("action") == "refill"),
         "sorties": sum(1 for w in wps if w.get("action") == "takeoff"),

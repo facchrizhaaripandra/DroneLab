@@ -441,17 +441,18 @@ SPRAY_BATTERY_RESERVE = 5.0   # %, sama dengan cadangan tambalan (coverage/patch
 
 
 def spray_battery_note(plan: Plan, wind: dict[str, Any] | None) -> str | None:
-    """M3: simulator tidak mengisi ulang baterai di H, jadi rencana yang memakai lebih dari satu
-    baterai tidak bisa selesai. Perkiraan model B (core/metrics.py, kecepatan terhadap udara),
-    selisih dengan replay sampai sekitar 12 %. Rute tetap dikirim utuh."""
-    used = float((plan.metrics or {}).get("energy") or 0.0)
-    if used <= 100.0 - SPRAY_BATTERY_RESERVE:
+    """M3 (R10): baterai diganti di H hanya bila < 60 % saat mendarat, jadi sortie yang mulai
+    dengan 60-100 % bisa kehabisan baterai di tengah lahan. Peringatan bila model B
+    (core/metrics.py, kecepatan terhadap udara, jeda di H) memperkirakan baterai turun di bawah
+    cadangan. Selisih model dengan replay sampai sekitar 12 %. Rute tetap dikirim utuh."""
+    low = (plan.metrics or {}).get("min_battery")
+    if low is None or float(low) >= SPRAY_BATTERY_RESERVE:
         return None
     why = (f" (angin {float(wind['speed']):g} m/s menambah pemakaian: drone menahan angin)"
            if wind and wind.get("speed") else "")
-    return (f"Baterai diperkirakan tidak cukup: rencana butuh sekitar {used:.0f}% baterai"
-            f"{why}, dan baterai tidak diisi ulang di H. Drone bisa kehabisan baterai sebelum "
-            "lahan selesai; rute tetap dikirim utuh.")
+    return (f"Baterai diperkirakan tidak cukup: di salah satu sortie baterai turun ke sekitar "
+            f"{float(low):.0f}%{why}. Baterai hanya diganti saat mendarat di H bila di bawah "
+            "60%. Drone bisa kehabisan baterai sebelum lahan selesai; rute tetap dikirim utuh.")
 
 
 def delivery_warnings(plan: Plan, obs: Obstacles) -> list[str]:
@@ -507,10 +508,11 @@ def parse_progress(value: Any, mission: dict[str, Any]) -> np.ndarray:
 
 
 def progress_state(value: dict[str, Any]) -> dict[str, float]:
-    """params.progress.elapsed_s (detik sim sejauh ini) dan .battery (% sisa), keduanya opsional;
-    dipakai menilai apakah tambalan menaikkan skor run (coverage/patch.py `score_gain`)."""
+    """params.progress.elapsed_s (detik sim sejauh ini), .battery (% sisa) dan .battery_swaps
+    (ganti baterai sejauh ini, bawaan 0), semuanya opsional; dipakai menilai apakah tambalan
+    menaikkan skor run (coverage/patch.py `score_gain`)."""
     out: dict[str, float] = {}
-    for key, hi in (("elapsed_s", 86400.0), ("battery", 100.0)):
+    for key, hi in (("elapsed_s", 86400.0), ("battery", 100.0), ("battery_swaps", 1000.0)):
         v = value.get(key)
         if v is None:
             continue
@@ -567,14 +569,15 @@ def _patch_with_limit(pre: Prepared, dose: np.ndarray, time_limit: float,
     if plan is not None and info["battery_short"]:
         return None, (f"Replan dari keadaan nyata: {info['under']} sel kurang dosis (cakupan "
                       f"sekarang {info['coverage_now']:.1f}%); tambalan butuh baterai sekitar "
-                      f"{info['drain']:.0f}% tetapi sisa {(state or {}).get('battery', 0):.0f}% "
-                      "(baterai tidak diisi ulang di H). Tidak ada yang diterbangkan.")
+                      f"{info['drain']:.0f}% tetapi baterai saat mulai {info['battery_start']:.0f}% "
+                      "(baterai hanya diganti di H bila di bawah 60%). "
+                      "Tidak ada yang diterbangkan.")
     if plan is not None and not info["worth"]:
         return None, (f"Replan dari keadaan nyata: {info['under']} sel kurang dosis (cakupan "
                       f"sekarang {info['coverage_now']:.1f}%); tambalan terbaik hanya menambah "
                       f"{info['coverage_after'] - info['coverage_now']:.1f} pp dalam "
                       f"{info['patch_s']:.0f} s; perkiraan skor run {info['score_gain']:+.1f} "
-                      "poin (waktu dan baterai). "
+                      "poin (waktu termasuk jeda di H, dan ganti baterai). "
                       "Tidak ada yang perlu diterbangkan.")
     if plan is None:
         return None, (f"Replan dari keadaan nyata: tidak ada sel kurang dosis (cakupan sekarang "

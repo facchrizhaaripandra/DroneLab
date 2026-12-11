@@ -6,17 +6,18 @@
 // Prints JSON: parse result of every part, the official result of every part, and for M3 the
 // combined dose score of all parts flown one after another (the simulator runs `scripts` in
 // sequence in one mission: "Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya").
-// The combined score joins the sample logs of the parts in time order and replays them with the
-// simulator's own scorer (src/scoring.js replayAgri, src/agri.js agriSummary). Every part starts
-// and ends landed at H, so the tank is full at every start either way; the battery is NOT carried
-// over between parts (each part starts at 100%). No wind unless --wind is given (the browser draws a
-// random wind per run, so a fixed wind only shows how sensitive the route is).
+// Every part is first flown ALONE (each from 100 % battery and a full tank: `parts`, for checking a
+// part). The `combined` result (M3) flies all parts in ONE run with src/headless.js, as the
+// simulator does since R10 (26707f2): battery and tank carry over, landing on H holds the drone for
+// the refill and the battery swap (< 60 %), and the official score counts those pauses. No wind
+// unless --wind is given (the browser draws a random wind per run, so a fixed wind only shows how
+// sensitive the route is).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '../../src/dsl.js';
 import { headlessConfig, runHeadless } from '../../src/headless.js';
-import { replayAgri, scoreFromEvents } from '../../src/scoring.js';
+import { replayAgri } from '../../src/scoring.js';
 import { agriSummary } from '../../src/agri.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -41,8 +42,6 @@ export function replayParts(worldName, parts, wind = null) {
     : null;
   const config = headlessConfig(world, scene, wind);
   const out = { world: worldName, wind: config.wind, parts: [], combined: null };
-  const joined = [];
-  let offset = 0;
   for (const [i, script] of parts.entries()) {
     const parsed = parse(script, { bounds: config.bounds });
     const row = { part: i + 1, parse_ok: parsed.ok, statements: parsed.count, parse_errors: parsed.errors };
@@ -61,32 +60,28 @@ export function replayParts(worldName, parts, wind = null) {
           collision_at: r.log.filter((e) => e.type === 'collision').map((e) => ({ t_ms: e.t_ms, pos: e.pose && e.pose.pos })),
           counts: { pickup: r.log.filter((e) => e.type === 'pickup').length, drop: r.log.filter((e) => e.type === 'drop').length },
         });
-        for (const e of r.log) joined.push({ ...e, t_ms: e.t_ms + offset });
-        offset += Math.round(r.sim_seconds * 1000) + 1000;
       }
     }
     out.parts.push(row);
   }
-  if (world.mission_id === 'm3_agri' && joined.length) {
-    const a = replayAgri({ ...world.config, wind: config.wind }, joined);
-    const s = agriSummary(a);
-    out.combined = {
-      coverage: s.coverage, waste: s.waste, envelope: s.envelope, total_l: s.total,
-      outside_l: s.outside, nospray_l: s.noSprayDose, excess_l: s.excess,
-      empties: a.empties, refills: a.refills, sim_seconds: offset / 1000,
-      // R10: the dose per cell after all parts (L per cell, layout i * rows + j, i along x), the
-      // same grid src/agri.js scores; kind 1 = no-spray cell
-      dose_grid: doseGrid(a),
-    };
-    // All parts flown as ONE run, as in the simulator (parts run one after another, battery not
-    // recharged at H): the official score of the joined log, ended as completed when the
-    // simulator would end it so (coverage >= 0.9 and the last part landed at H).
-    const used = out.parts.reduce((t, p) => t + (p.ok ? 100 - p.battery_end : 0), 0);
-    const last = out.parts[out.parts.length - 1];
-    const done = s.coverage >= 0.9 && !!last && last.ok && (last.mission_completed || last.script_state === 'done');
-    const fin = { t_ms: offset, battery: Math.max(0, 100 - used), reason: done ? 'completed' : 'timeout', progress: s.coverage };
-    const res = scoreFromEvents(world.mission_id, { ...config, wind: config.wind }, joined, fin);
-    Object.assign(out.combined, { score: res.score, grade: res.grade, battery_end: fin.battery, completed: done });
+  if (world.mission_id === 'm3_agri' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
+    const r = runHeadless(world.mission_id, config, parts);
+    if (r.ok) {
+      const a = replayAgri({ ...world.config, wind: config.wind }, r.log);
+      const s = agriSummary(a);
+      out.combined = {
+        coverage: s.coverage, waste: s.waste, envelope: s.envelope, total_l: s.total,
+        outside_l: s.outside, nospray_l: s.noSprayDose, excess_l: s.excess,
+        empties: a.empties, refills: a.refills, sim_seconds: r.sim_seconds,
+        // R10: the dose per cell after the run (L per cell, layout i * rows + j, i along x), the
+        // same grid src/agri.js scores; kind 1 = no-spray cell
+        dose_grid: doseGrid(a),
+        score: r.result.score, grade: r.result.grade, breakdown: r.result.breakdown,
+        battery_end: r.finish.battery, completed: r.finish.reason === 'completed', reason: r.finish.reason,
+        parts_run: r.parts_run, collisions: r.log.filter((e) => e.type === 'collision').length,
+        battery_swaps: r.log.filter((e) => e.type === 'battery_swap').length,
+      };
+    }
   }
   return out;
 }

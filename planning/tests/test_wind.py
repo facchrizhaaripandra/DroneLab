@@ -165,8 +165,9 @@ def test_spray_plan_warns_when_one_battery_is_not_enough():
     from dronelab_planner.core.planner import Plan
     from dronelab_planner.integration.contract import spray_battery_note
     plan = Plan.from_routes([[]])
-    plan.metrics = {"energy": 140.0}
+    plan.metrics = {"energy": 140.0, "min_battery": -8.0}
     note = spray_battery_note(plan, {"speed": 4.5, "dir": 225})
-    assert note and "140%" in note and "angin 4.5 m/s" in note
-    plan.metrics = {"energy": 60.0}
+    assert note and "-8%" in note and "angin 4.5 m/s" in note and "60%" in note
+    # 140 % terpakai tetapi baterai diganti di H: tidak pernah di bawah cadangan
+    plan.metrics = {"energy": 140.0, "min_battery": 30.0}
     assert spray_battery_note(plan, None) is None
