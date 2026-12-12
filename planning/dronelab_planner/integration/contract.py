@@ -1,4 +1,4 @@
-"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.2.1.
+"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.2.2.
 
 Masuk  : {scenario, world, goal, params}
          params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
@@ -45,7 +45,7 @@ from dronelab_planner.integration.obstacles import (
 )
 from dronelab_planner.routing.model import DEFAULT_SERVICE_ALT
 
-CONTRACT_VERSION = "0.2.1"
+CONTRACT_VERSION = "0.2.2"
 
 # id misi gateway -> jenis masalah planner. Misi lain bukan tugas planner B.
 SCENARIO_KIND = {"m3_agri": "spray", "m4_delivery": "delivery"}
@@ -69,8 +69,10 @@ LS_SHARE = 0.6
 _DEFAULT_WORLDS = Path(__file__).resolve().parents[3] / "backend" / "worlds"
 _VARIANT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
-# Aksi waypoint planner -> aksi kontrak (fly/spray/drop/capture/hover).
-_ACTION = {"pickup": "hover", "drop": "drop", "hover": "hover", "rotate": "hover"}
+# Aksi waypoint planner -> aksi kontrak. v0.2.2 menambah pickup, land, takeoff (sebelumnya hover/fly);
+# params.op tetap dikirim selama satu versi supaya konsumen lama (adaptor C) tidak rusak.
+_ACTION = {"pickup": "pickup", "drop": "drop", "hover": "hover", "rotate": "hover",
+           "takeoff": "takeoff", "land": "land"}
 
 
 class PlanError(AdapterError):
@@ -187,7 +189,7 @@ def _speed_of(plan: Plan, mission: dict[str, Any]) -> float:
 
 
 def to_waypoints(plan: Plan, speed: float) -> list[dict[str, Any]]:
-    """Waypoint planner -> waypoint kontrak. Aksi asli disimpan di params.op.
+    """Waypoint planner -> waypoint kontrak (v0.2.2). Aksi asli juga disimpan di params.op.
 
     `spray` menandai titik yang dicapai sambil menyemprot (lajur semprot berakhir di sana).
     `refill` bukan gerakan (tangki terisi saat mendarat di H), jadi tidak dikirim.

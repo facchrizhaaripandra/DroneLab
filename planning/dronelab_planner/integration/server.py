@@ -9,8 +9,8 @@ Dokumentasi interaktif: http://127.0.0.1:8001/docs.
 
 Endpoint (JSON):
     GET  /health        -> {"status": "ok", "planner": "ok", "api_version": "1",
-                            "contract": "0.2.1"}
-    POST /plan          -> kontrak gateway v0.2.1, lihat integration/contract.py::plan_gateway
+                            "contract": "0.2.2"}
+    POST /plan          -> kontrak gateway v0.2.2, lihat integration/contract.py::plan_gateway
     POST /api/v1/plan   -> format lama {config} | {mission}, lihat adapter.py::plan_response
 Semua galat berbentuk {"error": {"code": ..., "message": ...}} seperti gateway:
 bad_json 400, bad_request 400, not_found 404, method_not_allowed 405, too_large 413,

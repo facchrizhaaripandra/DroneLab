@@ -59,7 +59,7 @@ curl localhost:8001/health
 curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
      -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
 ```
-**`POST /plan`: kontrak gateway v0.2.1** (`dronelab_planner/integration/contract.py`).
+**`POST /plan`: kontrak gateway v0.2.2** (`dronelab_planner/integration/contract.py`).
 - Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot) dan `m4_delivery` (pengiriman).
   Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
   dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).
@@ -75,8 +75,8 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   memakai `script`/`scripts` apa adanya; aksi asli tiap waypoint ada di `params.op` (penyelarasan dengan C: `docs/selaras_c.md`).
   Opsional: `params.planner` (`classical` | `rl`; `rl` jatuh ke klasik dengan peringatan bila bobot tidak ada atau gagal; tanpa field ini dipakai bawaan server: env `DRONELAB_PLANNER` atau `--planner`, selain itu `classical`. Editor simulator tidak mengirim field ini, jadi RL dari peramban memakai `DRONELAB_PLANNER=rl`), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
-- Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
-  `params.op`), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
+- Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`/`pickup`/`takeoff`/`land`,
+  kontrak v0.2.2; aksi asli planner tetap juga di `params.op` selama satu versi), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
   simulator), `script` (hanya bila ≤ 60 pernyataan; bila dipecah `null`), `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta{planner, model_version, seed, method}`.
 - Galat `{"error": {"code", "message"}}`: `bad_json`/`bad_request` 400, `not_found` 404, `method_not_allowed` 405,
   `too_large` 413, `unsupported_scenario`/`unknown_world`/`bad_config`/`bad_problem` 422, `internal` 500,

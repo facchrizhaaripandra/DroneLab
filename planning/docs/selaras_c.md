@@ -45,6 +45,8 @@ Sebabnya:
    menyemprot dengan kecepatan bawaan sampai 8 m/s (envelope M3 ≤ 4 m/s).
 2. **`pickup` tidak punya aksi di kontrak.** Enum `action` kontrak v0.2.1 hanya `fly/spray/drop/capture/hover`.
    B mengirim pickup sebagai `hover` dengan `params.op = "pickup"`. Aturan C menulis `hover(1)` saja.
+   (Sejak kontrak v0.2.2, 2026-12-12, B mengirim `action = "pickup"`; aturan C saat ini menulis `goto` saja
+   untuk aksi itu, jadi `pickup()` tetap hilang sampai C membacanya.)
 3. **`land()`/`takeoff()` hilang.** Langkah itu di tengah rencana (refill M3) menjadi `fly` lalu `goto`
    biasa. Di replay lahan isi ulang tetap tercatat sekali, jadi ini bukan penyebab utama di sana, tetapi
    perilakunya tidak lagi sama dengan rencana.
@@ -59,14 +61,15 @@ Sebabnya:
    planner hidup hanya ada satu penghasil rute.
 2. M4: minta rute ke `/plan` dulu (seperti M3). `delivery_script` dipakai hanya bila planner tidak
    terjangkau atau menjawab galat, dan beri `warnings` "rute cadangan C".
-3. Bila tetap menerjemahkan `waypoints` sendiri: baca `params.op` (`pickup`, `land`, `takeoff`, `spray`),
+3. Bila tetap menerjemahkan `waypoints` sendiri: baca `action` (v0.2.2: `pickup`, `land`, `takeoff`) atau `params.op`,
    tulis `speed(w.speed)` saat berubah, dan pecah per 60 pernyataan.
 4. `PLAN_URL` sekarang menunjuk gateway `/api/v1/plan` dan menyebut "kontrak v0.2". Kontrak yang berlaku
    v0.2.1 (`script`, `scripts`, `warnings`, `meta`); pastikan jalur gateway yang dipakai meneruskan field
    itu.
 
 **Ke A (kontrak):** pertimbangkan menambah `pickup` (dan `land`) ke enum `action` di v0.2.x, agar konsumen
-waypoint tidak harus membaca `params.op`. Sampai itu terjadi, `params.op` adalah sumber kebenaran aksi.
+waypoint tidak harus membaca `params.op`. **Selesai:** kontrak v0.2.2 (A 2f85ff9) menambah `pickup`, `land`,
+`takeoff`; B mengirimnya sejak 2026-12-12 dan tetap mengisi `params.op` selama satu versi.
 
 ## 4. Yang belum diuji
 
