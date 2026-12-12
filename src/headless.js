@@ -83,6 +83,7 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
     setGimbal: (deg) => { run.gimbal = Math.max(-90, Math.min(30, deg)); },
     grab: () => run.grab,
     hold: () => run.holdLeft(), // M3: takeoff() waits for the refill and the battery swap at H
+    sprayOff: () => { if (!run.spraying) return false; run.setSpray(false, sim); return true; },
     act(name, arg) {
       if (name === 'pickup' || name === 'drop') {
         if (run.def.id !== 'm4_delivery') return `${name}: tidak ada paket di mode ini`;

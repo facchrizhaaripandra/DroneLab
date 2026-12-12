@@ -152,7 +152,8 @@ class Replay(BaseModel):
 
 
 # ---- planner (role B), contract v0.1; script, scripts, warnings and meta added in v0.2.1 ----
-Action = Literal["fly", "spray", "drop", "capture", "hover"]
+# v0.2.2: pickup, land and takeoff (before, a planner sent them as hover + params.op)
+Action = Literal["fly", "spray", "drop", "capture", "hover", "pickup", "land", "takeoff"]
 
 
 class Waypoint(BaseModel):

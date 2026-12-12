@@ -183,6 +183,12 @@ const commander = new Commander({
   setGimbal: (deg) => drone.setGimbalPitch(deg),
   grab: () => (session && session.run ? session.run.grab : null),
   hold: () => (session && session.run ? session.run.holdLeft() : 0), // M3: refill and battery swap at H
+  sprayOff() {
+    const run = session && session.run;
+    if (!run || !run.spraying) return false;
+    run.setSpray(false, sim); // logs the spray event; the nozzle mesh follows run.spraying
+    return true;
+  },
   act(name, arg) {
     if (name === "pickup" || name === "drop") {
       const run = session && session.run;

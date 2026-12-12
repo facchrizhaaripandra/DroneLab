@@ -168,7 +168,10 @@
             "spray",
             "drop",
             "capture",
-            "hover"
+            "hover",
+            "pickup",
+            "land",
+            "takeoff"
           ],
           "title": "Action",
           "type": "string"
