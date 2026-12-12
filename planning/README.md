@@ -2,7 +2,7 @@
 
 Perencana jalur untuk skenario **penyiraman/pupuk** (coverage) dan **pengiriman** (routing) dengan satu antarmuka `Planner`.
 
-**Status:** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B). Belum: uji di simulator sungguhan, review oleh A dan C, dekomposisi sel, OR-Tools. Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`.
+**Status (2026-12-12):** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B), ditambah R1–R10: angin (`params.wind`), replan dari peta dosis (`params.progress`), jeda isi air/ganti baterai di H, dan planner RL beku (`params.planner = "rl"`, `rl_coverage-v3-s2`, `rl_delivery-v1-s0`). Semua uji simulator memakai runner headless A. Belum: uji lewat peramban, review oleh A dan C, dekomposisi sel, eksperimen pembanding OR-Tools (modul siap). Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`, `docs/angin.md`, `docs/replan.md`, `docs/rl.md`.
 
 ## Menjalankan
 Semua perintah di README ini dijalankan **dari folder `planning/`** (`cd planning`).

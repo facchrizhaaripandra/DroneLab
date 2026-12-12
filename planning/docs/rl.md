@@ -1,6 +1,9 @@
 # Jalur pembelajaran (RL) planner B
 
-Status: **R1 (usulan, menunggu persetujuan A); R2–R8 selesai; R9 tabel di bawah.**
+Status (2026-12-12): **R1 (usulan, menunggu persetujuan A); R2–R9 selesai; R10-3 selesai: kebijakan M3
+berangin `rl_coverage-v3-s2` dibekukan (bagian R10-3b), M4 tetap `rl_delivery-v1-s0`.** Tabel R8–R9 di bawah
+adalah hasil v1 sebelum R10 (tanpa angin, tanpa jeda di H); tabel terbaru ada di R10-3b dan
+`experiments/results/rl/rl_vs_klasik*.md`.
 Pustaka latih (`requirements-rl.txt`: PyTorch CPU, Gymnasium, stable-baselines3, sb3-contrib) hanya untuk
 `experiments/rl_train.py`; layanan `/plan` cukup numpy.
 
@@ -119,7 +122,7 @@ menurut model latih RL lebih baik di sawah dan lahan.
 
   Saat ekspor, aksi inferensi numpy diperiksa sama dengan aksi PyTorch.
 
-## R8–R9. Skor resmi simulator: RL vs klasik
+## R8–R9. Skor resmi simulator: RL vs klasik (v1, sebelum R10)
 
 Satu perintah (sekitar 30 s):
 

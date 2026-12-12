@@ -1,7 +1,19 @@
 # Usulan R10: planner yang menyesuaikan diri dengan angin (draf untuk dibahas dengan A)
 
-Status: **draf, belum disetujui.** Ditulis 9 Des 2026 oleh Peran B. R10 berprioritas P2 dan menurut daftar tugas
-baru dikerjakan setelah R1–R9 selesai. R1 masih menunggu persetujuan A.
+Status (2026-12-12): **dikerjakan.** Ditulis 9 Des 2026 oleh Peran B sebagai draf; ketiga tahap yang
+diusulkan sudah berjalan:
+
+- Tahap A (planner diberi angin run): A mengirim `params.wind` (24d3700); planner menggeser lajur
+  (`docs/angin.md`).
+- Tahap C (replan antar-bagian): A mengirim `params.progress` (24d3700); planner menyusun tambalan
+  hanya bila perkiraan skor naik (`docs/replan.md`).
+- Tahap B (RL dengan angin): lingkungan berangin lulus paritas 53/53, kebijakan
+  `rl_coverage-v3-s2` dibekukan (`docs/rl.md` R10-3 dan R10-3b).
+- Tambahan dari uji ujung-ke-ujung: jeda isi air dan ganti baterai di H (A, 26707f2;
+  `docs/permintaan_ke_A_r10.md`).
+
+R1 (keputusan K5 tentang RL) masih tercatat menunggu persetujuan A. Isi di bawah adalah usulan
+asli 9 Des dan tidak diubah.
 
 ## 1. Masalah
 

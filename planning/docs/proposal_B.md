@@ -1,6 +1,6 @@
 # Bagian B — Perencanaan Jalur (Coverage Path Planning dan Routing/VRP)
 
-Proyek: DroneLab3D (simulator drone berbasis web). Peran B bertanggung jawab atas satu kerangka perencana bersama (`Planner`) yang dipakai dua skenario: **penyiraman/pupuk** (coverage path planning, CPP) dan **pengiriman** (routing/VRP). Semua angka dalam bagian ini berasal dari `experiments/results/` dan dihitung dengan model buatan sendiri; belum dicocokkan dengan simulator sungguhan (lihat bagian 7 dan 10).
+Proyek: DroneLab3D (simulator drone berbasis web). Peran B bertanggung jawab atas satu kerangka perencana bersama (`Planner`) yang dipakai dua skenario: **penyiraman/pupuk** (coverage path planning, CPP) dan **pengiriman** (routing/VRP). Angka eksperimen di bagian 7 berasal dari `experiments/results/` dan dihitung dengan model buatan sendiri (rancangan awal). Angka integrasi di bagian 8 adalah skor resmi dari kode simulator A yang dijalankan headless (tanpa peramban); uji lewat peramban belum dilakukan (lihat bagian 8 dan 10).
 
 ## 1. Latar Belakang
 
@@ -29,7 +29,7 @@ Kedua masalah ini berbeda bentuknya tetapi sama perannya di platform: menerima d
 
 **Routing dan VRP.** Masalah rute kendaraan (VRP) mencari rute berbiaya minimum bagi satu atau lebih kendaraan dengan kendala seperti kapasitas; Toth dan Vigo (2014) adalah rujukan buku untuk ragam masalah dan metodenya [4]. Algoritma penghematan Clarke dan Wright (1964) membangun rute dengan menggabungkan dua rute bila penggabungan itu menghemat jarak [5]. Heuristik tetangga terdekat (Nearest Neighbor) sederhana tetapi kualitasnya dapat jauh dari optimal; analisisnya ada pada Rosenkrantz, Stearns, dan Lewis (1977) [6]. Perbaikan lokal 2-opt memotong dua sisi rute dan menyambungnya ulang bila rute menjadi lebih pendek [7]; Or-opt memindahkan sepotong simpul ke posisi lain. Simulated Annealing menerima langkah yang lebih buruk dengan peluang yang mengecil sehingga dapat keluar dari optimum lokal [8]. Penghindaran zona larang di bidang datar dapat memakai graf visibilitas, yaitu graf yang menghubungkan sudut-sudut rintangan yang saling terlihat [9].
 
-**OR-Tools.** Panduan tugas menyebut OR-Tools sebagai pembanding VRP. Pustaka ini tidak terpasang di lingkungan kerja kami dan rujukan resminya belum kami verifikasi, sehingga tidak dimasukkan ke daftar pustaka. Sebagai gantinya dipakai pembanding buatan sendiri (bagian 6 dan 7); modul pembanding OR-Tools dapat ditambahkan setelah pustaka dipasang.
+**OR-Tools.** Panduan tugas menyebut OR-Tools sebagai pembanding VRP. Modul pembandingnya sudah ditulis (`routing/ortools_solver.py`) dan pustakanya sekarang terpasang (versi 9.15; tes `test_ortools_order_is_valid_and_not_worse_than_nn` lulus), tetapi eksperimen pembanding (`run_routing.py --ortools`) belum dijalankan dan rujukan resminya belum kami verifikasi, sehingga tidak dimasukkan ke daftar pustaka. Gap di bagian 6 dan 7 tetap terhadap pembanding buatan sendiri.
 
 ## 4. Desain Kerangka Perencana Bersama
 
@@ -67,7 +67,9 @@ Perencana baru (misalnya inspeksi dari C) cukup mewarisi `Planner` dan didaftark
 4. Sisipkan siklus isi ulang bila tangki tak cukup untuk lajur berikutnya.
 5. Simulasikan, nilai dengan kriteria di atas, simpan yang terbaik.
 
-**Belum dibangun:** dekomposisi sel untuk lahan non-konveks dengan rintangan di dalam (`coverage/cell_decomp.py` hanya penanda); pemeriksaan baterai di tengah sortie penyemprotan; penghindaran noFly pada skenario spray.
+**Model simulator (sejak integrasi).** Untuk misi M3 sungguhan perencana memakai model yang meniru kode simulator: dosis per sel dari `src/agri.js` (`core/simdose.py`, termasuk profil percepatan, hanyutan semprot oleh angin, dan cakupan harapan di bawah hembusan acak), kecepatan semprot 3,5 m/s, titik ancang-ancang 12 m sebelum tiap lajur, lajur sejajar angin bila angin ≥ 2 m/s dan digeser melawan hanyutan, air per lajur dihitung dengan kecepatan melawan angin, jeda isi air dan ganti baterai di H, serta lompatan naik-seberang-turun di atas rintangan (`integration/obstacles.py`). Bila simulator mengirim peta dosis sesudah terbang (`params.progress`), perencana hanya menyusun lajur tambalan, dan hanya bila perkiraan skor run naik (`docs/replan.md`). Kesesuaian model dengan simulator diuji: lihat `docs/rl.md` (paritas 53/53 berangin).
+
+**Belum dibangun:** dekomposisi sel untuk lahan non-konveks dengan rintangan di dalam (`coverage/cell_decomp.py` hanya penanda); pemeriksaan baterai di tengah sortie penyemprotan (sekarang hanya peringatan bila baterai diperkirakan < 5 %); penghindaran noFly pada skenario spray.
 
 ## 6. Metode Routing/VRP (Pengiriman)
 
@@ -96,7 +98,7 @@ Perencana baru (misalnya inspeksi dari C) cukup mewarisi `Planner` dan didaftark
 | Ablasi | sudut saja; ketinggian saja | NN + 2-opt/Or-opt; Clarke-Wright saja |
 | Metrik | energi (%), jarak, waktu, coverage, dosis benar, belokan, isi ulang, pelanggaran | jarak, energi, sortie, waktu hitung, gap terhadap pembanding, pelanggaran |
 
-Pengujian otomatis: 95 tes (`python -m pytest -q`) mencakup geometri, metrik, pabrik, coverage, routing, integrasi HTTP, dan eksperimen.
+Pengujian otomatis: 240 tes (`python -m pytest -q`, 2026-12-12) mencakup geometri, metrik, pabrik, coverage, routing, integrasi HTTP, dan eksperimen.
 
 ### Hasil ringkas
 
@@ -124,7 +126,9 @@ Kolom "Hemat" adalah rata-rata persentase per seed (bukan persentase dari rata-r
 
 **Dengan platform A (gateway).** Perencana tersedia sebagai pustaka Python (`dronelab_planner.integration.contract.plan_gateway`) dan sebagai server HTTP/JSON FastAPI (`python -m dronelab_planner.integration.server`, port **8001**, kontrak gateway v0.2.1). Endpoint `POST /plan` menerima `{scenario, world, goal, params}` (dunia dari `world`, atau `params.variant` dari `backend/worlds/`; batas dari `params.limits`) dan menjawab `waypoints` (dengan `speed` dan `action`), `stats`, `script`, `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta`. Galat `{"error": {code, message}}` dengan kode HTTP yang sesuai; `POST /api/v1/plan` tetap ada sebagai format lama. Skrip memakai `takeoff(h)`, `goto(x, z, y)`, `speed(v)`, `spray("on"/"off")`, `hover(s)`, `pickup()`, `drop()`, `land()`; isi ulang berupa terbang ke H dan `land()`. Server memakai FastAPI dengan OpenAPI di `/docs` (`docs/asumsi.md` butir 27).
 
-Status: skrip keempat dunia uji (`sawah`, `lahan`, `kota`, `acak`) lolos `parse()` simulator dan sudah dijalankan dengan runner headless simulator. Skor resmi tanpa angin: cakupan M3 99% (sawah dan lahan), M4 100 gold (kota dan acak), 0 tabrakan; selisih dengan angin dan sebabnya di `docs/hasil_integrasi.md`.
+Status (2026-12-12): skrip keempat dunia uji (`sawah`, `lahan`, `kota`, `acak`) lolos `parse()` simulator dan dijalankan dengan runner headless simulator; skor resmi sebagai satu run (semua bagian) memakai kode skor simulator. A sekarang mengirim angin run (`params.wind`) dan peta dosis untuk replan (`params.progress`), dan simulator membuat jeda isi air/ganti baterai di H. Uji ujung-ke-ujung gateway A → perencana B → run headless pada 10 petak sawah acak: semua selesai (skor 79–92 pada angin 4,5 m/s, 97–98 tenang). Pada 24 calon petak sawah + lahan, perencana klasik: tenang skor sawah rata-rata 91,9, angin 4,5 m/s 86,1, semua selesai, 0 tabrakan (`experiments/results/rl/rl_vs_klasik_angin.md`). Belum: uji lewat peramban, tempat angin dan hembusan diundi tiap run.
+
+**Jalur pembelajaran (RL, `docs/rl.md`).** Sebagai tambahan, urutan lajur M3 dan urutan paket M4 dapat dipilih kebijakan RL beku (`params.planner = "rl"`, inferensi numpy). Kebijakan M3 `rl_coverage-v3-s2` dilatih di lingkungan berangin yang lulus uji paritas dengan simulator, dengan reward = perkiraan skor resmi M3, dan dipakai hanya bila perkiraan skornya lebih tinggi dari urutan klasik. Hasil skor resmi pada 75 kasus (24 petak + lahan × tenang, 3 m/s, 4,5 m/s): rata-rata +0,2 poin terhadap klasik (13 lebih baik, 4 lebih buruk), sama saat tenang. Ini bukan keunggulan yang meyakinkan; perencana klasik tetap bawaan.
 
 **Batas ruang lingkup.** B tidak memiliki fisika, PID, atau mesin misi drone (milik A di `src/`). B menghasilkan rute dan skrip; eksekusinya oleh `commander` simulator. Lintasan di sekitar rintangan memakai lompatan naik-seberang-turun (`integration/obstacles.py`), bukan A* atau RRT*; perencana jalur berbasis graf seperti itu tidak termasuk pekerjaan B saat ini. Rute M4 dimiliki B; aturan rute C tetap sebagai cadangan (`docs/selaras_c.md`).
 
@@ -139,10 +143,11 @@ Jadwal mengikuti panduan (20 hari; dapat disesuaikan dengan tenggat sebenarnya).
 | 1 Persiapan dan kesepakatan | 1–2 | format JSON, struktur, spesifikasi | selesai |
 | 2 Kerangka bersama | 3–4 | `Planner`, pabrik, geometri, metrik, visualisasi, tes | selesai |
 | 3 Coverage | 5–8 | baseline, optimasi, isi ulang tangki | selesai (dekomposisi sel belum) |
-| 4 Routing/VRP | 9–12 | NN, Clarke-Wright + 2-opt, kendala baterai | selesai (OR-Tools, jendela waktu belum) |
-| 5 Integrasi | 13–14 | server HTTP, skrip simulator | selesai; replay di simulator headless (`docs/hasil_integrasi.md`) |
+| 4 Routing/VRP | 9–12 | NN, Clarke-Wright + 2-opt, kendala baterai | selesai (jendela waktu belum; modul OR-Tools ada, eksperimen pembanding belum) |
+| 5 Integrasi | 13–14 | server HTTP, skrip simulator | selesai; replay di simulator headless dan uji gateway A → B → run headless (`docs/hasil_integrasi.md`, `docs/angin.md`); uji peramban belum |
 | 6 Evaluasi | 15–17 | CSV, tabel, grafik, analisis | selesai |
 | 7 Penulisan | 18–20 | proposal B, README, review silang | proposal dan README selesai; review silang menunggu A dan C |
+| Lanjutan R1–R10 | – | RL urutan, angin, replan, jeda di H | selesai; kebijakan beku `rl_coverage-v3-s2` dan `rl_delivery-v1-s0` (`docs/rl.md`) |
 
 Pembagian kerja: **B** (bagian ini) memegang kerangka perencana, coverage, routing, adaptor skrip, eksperimen. **A** memegang mesin misi, gateway, format JSON/WebSocket, sistem skor, dan parameter simulasi. **C** memegang persepsi dan skenario inspeksi. Sambungan antarperan dirinci di `docs/review_silang.md`.
 
@@ -151,8 +156,9 @@ Pembagian kerja: **B** (bagian ini) memegang kerangka perencana, coverage, routi
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
 | Format data tidak cocok dengan A | misi ditolak atau skrip salah | skema JSON dan contoh di `docs/contoh_integrasi/`; validasi masukan; tes integrasi; sepakati dengan A |
-| Angka dosis/baterai di model berbeda dari simulator | penghematan coverage bisa bergeser | model dosis meniru `src/agri.js` (`core/simdose.py`) dan dikalibrasi dengan replay simulator; selisih dengan angin dicatat di `docs/hasil_integrasi.md` |
-| Skrip tidak diterima simulator (batas 60 pernyataan, status antar skrip tak diketahui) | lahan besar gagal dijalankan | skrip dipecah otomatis; uji pada simulator, tanyakan perilaku antar skrip |
+| Angka dosis/baterai di model berbeda dari simulator | penghematan coverage bisa bergeser | model dosis meniru `src/agri.js` (`core/simdose.py`) dan diuji paritas dengan replay simulator (tanpa angin semua lulus, berangin 53/53 dalam 5 poin cakupan dan 10 % waktu); konstanta dicek terhadap `sim-params.json` (`rl/simparams.py`) |
+| Skrip tidak diterima simulator (batas 60 pernyataan) | lahan besar gagal dijalankan | skrip dipecah otomatis per sortie; replay headless menerbangkan semua bagian dalam satu run dengan baterai dan tangki berlanjut |
+| Angin dan hembusan di peramban berbeda dari uji headless | skor di peramban bisa lebih rendah | perencana menerima `params.wind`; cakupan dihitung sebagai harapan di bawah hembusan acak; uji dengan beberapa seed hembusan; uji peramban masih perlu dilakukan |
 | VRP lambat untuk node besar | waktu tunggu lama | perbaikan lokal dibatasi waktu (20 detik); 60 node selesai sekitar 1,2 detik |
 | Lahan non-konveks atau berintangan | rencana kurang bagus | pemindaian garis sudah menangani polygon cekung; dekomposisi sel disimpan sebagai pekerjaan lanjutan |
 | Pembanding bukan OR-Tools | klaim "dekat optimal" lebih lemah | gap dilaporkan terhadap Simulated Annealing dengan jelas; modul OR-Tools bisa ditambah bila pustaka terpasang |
