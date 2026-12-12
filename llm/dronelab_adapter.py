@@ -81,9 +81,20 @@ _hooks: dict[str, Callable] = {}
 _sweep_lock = threading.Lock()
 
 
-def configure(*, run_yolo: Callable, decode_image: Callable, write_log: Callable):
+CONTRACT_VERSION = "0.2.2"  # kontrak antarperan yang diikuti layanan ini (backend/contracts/contract-v0.2.md)
+GATEWAY_PATHS = {"/health", "/command", "/detect", "/decide"}
+
+
+def configure(*, run_yolo: Optional[Callable], decode_image: Optional[Callable], write_log: Callable,
+              yolo_status: Optional[Callable] = None, yolo_unavailable: type = RuntimeError):
     """Dipanggil dari main.py agar adapter memakai model YOLO dan logger yang sama."""
-    _hooks.update(run_yolo=run_yolo, decode_image=decode_image, write_log=write_log)
+    _hooks.update(run_yolo=run_yolo, decode_image=decode_image, write_log=write_log,
+                  yolo_status=yolo_status, yolo_unavailable=yolo_unavailable)
+
+
+def api_error(status: int, code: str, message: str) -> JSONResponse:
+    """Galat untuk gateway: {"error": {"code", "message"}} (kontrak, format galat)."""
+    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
 
 
 # --- Model request dari gateway ---
@@ -523,10 +534,14 @@ def _count_statements(lines: list[str]) -> int:
 # --- Endpoint ---
 @router.get("/health")
 def gateway_health():
+    """200 bila Ollama dan modelnya siap (YOLO tidak wajib: /command tetap jalan tanpanya), 503 bila tidak."""
     o = check_ollama()
     ok = bool(o["reachable"] and o["model_available"])
+    status_fn = _hooks.get("yolo_status")
     body = {"status": "ok" if ok else "down", "llm": ok, "model": o["model"],
-            "worlds": WORLDS_DIR.exists()}
+            "ollama": {k: o[k] for k in ("url", "reachable", "model_available") if k in o},
+            "yolo": status_fn() if status_fn else {"loaded": False, "available": False},
+            "contract": CONTRACT_VERSION, "worlds": WORLDS_DIR.exists()}
     return body if ok else JSONResponse(body, status_code=503)
 
 
@@ -820,7 +835,7 @@ def gateway_command(body: CommandBody):
     try:
         scene, world, world_notes = load_scene(ctx)
     except UnknownWorld as e:
-        return JSONResponse({"error": {"code": "unknown_world", "message": str(e)}}, status_code=422)
+        return api_error(422, "unknown_world", str(e))
     mission_id = str(ctx.get("mission_id", ""))
     yaw0 = float((ctx.get("pose") or {}).get("yaw") or 0.0)
     log: dict[str, Any] = {"source": "dronelab_gateway", "command": text, "scene_id": scene.scene_id,
@@ -869,7 +884,7 @@ def gateway_command(body: CommandBody):
         intent, meta = call_ollama(guarded, scene)
     except OllamaUnavailable as e:
         write_log({**log, "status": "ollama_error", "error": str(e)})
-        raise HTTPException(status_code=503, detail=str(e))
+        return api_error(503, "llm_down", f"Ollama tidak siap: {e}")
     except ValidationError as e:
         return done("rejected", [], ["Keluaran LLM tidak sesuai skema MissionIntent setelah 2 percobaan."],
                     error=str(e)[:300])
@@ -933,21 +948,33 @@ def gateway_command(body: CommandBody):
 
 @router.post("/detect")
 def gateway_detect(body: DetectBody):
-    if "run_yolo" not in _hooks:
-        raise HTTPException(status_code=503, detail="YOLO belum dikonfigurasi.")
+    """Deteksi YOLO. Tanpa YOLO: 501 detector_unavailable (gateway: ai_not_supported, AI tetap "terhubung")."""
     s = body.image_b64.strip()
     if s.startswith("data:"):
         _, _, s = s.partition(",")
     try:
         img = base64.b64decode(s, validate=True)
     except (binascii.Error, ValueError):
-        raise HTTPException(status_code=400, detail="image_b64 bukan base64 yang valid.")
-    frame = _hooks["decode_image"](img)
-    res = _hooks["run_yolo"](frame, 0.4)
+        return api_error(400, "bad_image", "image_b64 bukan base64 yang valid.")
+    if not _hooks.get("run_yolo") or not _hooks.get("decode_image"):
+        return api_error(501, "detector_unavailable", "YOLO belum dikonfigurasi di layanan AI.")
+    try:
+        frame = _hooks["decode_image"](img)
+        res = _hooks["run_yolo"](frame, 0.4)
+    except _hooks.get("yolo_unavailable", RuntimeError) as e:
+        return api_error(501, "detector_unavailable", str(e))
+    except HTTPException as e:  # gambar rusak atau terlalu besar
+        return api_error(e.status_code, "bad_image", str(e.detail))
     dets = [{"cls": o["label"], "conf": o["confidence"],
              "bbox": [o["bbox"]["x1"], o["bbox"]["y1"], o["bbox"]["x2"], o["bbox"]["y2"]],
              "world_pos": None} for o in res["objects"]]
     return {"frame_id": body.frame_id, "detections": dets, "model": "yolo"}
+
+
+@router.post("/decide")
+def gateway_decide():
+    """Belum ada kebijakan /decide (opsional di kontrak); jawab jelas agar gateway memberi ai_not_supported."""
+    return api_error(501, "not_supported", "Layanan AI Peran C belum menyediakan /decide.")
 
 
 def spray_command(text: str, low: str, scene: Scene, world: Optional[dict], mission_id: str, done,
@@ -960,7 +987,7 @@ def spray_command(text: str, low: str, scene: Scene, world: Optional[dict], miss
     try:
         intent, meta = call_ollama(text, scene)
     except OllamaUnavailable as e:
-        raise HTTPException(status_code=503, detail=str(e))
+        return api_error(503, "llm_down", f"Ollama tidak siap: {e}")
     except ValidationError as e:
         return done("rejected", [], ["Keluaran LLM tidak sesuai skema MissionIntent setelah 2 percobaan."],
                     error=str(e)[:300], mission_action="spray")

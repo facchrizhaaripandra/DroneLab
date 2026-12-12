@@ -89,7 +89,9 @@ def test_delivery_to_a_rooftop_descends_to_the_roof_not_to_the_ground(ai):
     r = ai["command"]("antar paket", mission_id="m4_delivery", variant="kota", world=world)
 
     lines = r.json()["script"].splitlines()
-    heights = [float(ln.rstrip(");").split(", ")[2]) for ln in lines if ln.startswith(f"goto({x}, {z}, ")]
+    heights = [
+        float(ln.rstrip(");").split(", ")[2]) for ln in lines if ln.startswith(f"goto({x}, {z}, ")
+    ]
     assert heights and min(heights) == roof + 1.5
     assert max(heights) > roof + 3  # datang dan pergi di atas atap
     assert lines[lines.index("drop();") + 1] == f"goto({x}, {z}, {max(heights):g});"

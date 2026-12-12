@@ -14,7 +14,9 @@ dibaca otomatis dari `../backend/worlds` dan kotak tabrakan dari `../public/scen
    browser membuka `http://localhost:5173/`.
 4. Setelah mengubah kode AI, cukup `llm\restart_ai.bat`.
 
-Bobot YOLO (`yolov8n.pt`) tidak disimpan di repo; Ultralytics mengunduhnya otomatis saat pertama dijalankan.
+Bobot YOLO (`yolov8n.pt`) tidak disimpan di repo; Ultralytics mengunduhnya otomatis saat pertama dimuat.
+YOLO dimuat di latar belakang saat start. Tanpa `ultralytics`, `opencv`, atau bobotnya, layanan tetap hidup:
+`/command` dan `/health` jalan, `/detect` menjawab 501 `detector_unavailable`.
 
 ## Perubahan di LLM-V.2
 
@@ -114,6 +116,7 @@ lalu jalankan uvicorn di jendela yang sama.
 | `DRONELAB_VARIANT` | kosong | Varian dunia bila simulator tidak mengirimnya, mis. `gedung-acak`; kosong = varian pertama |
 | `LOG_DIR` | `%USERPROFILE%\.dronelab3d\logs` | Folder log navigasi. Sengaja di luar folder proyek agar penulisan log tidak me-refresh halaman (Live Server) |
 | `YOLO_MODEL_PATH` | `yolov8n.pt` | Lokasi bobot YOLO |
+| `YOLO_PRELOAD` | `1` | `0` = YOLO baru dimuat saat `/detect` pertama, tidak dipanaskan saat start |
 
 ## API navigasi
 
@@ -168,9 +171,13 @@ Server ini menjadi layanan AI "Peran C" yang dipanggil gateway lewat `DETECTOR_U
 
 | Jalur | Isi |
 |---|---|
-| `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak. HUD: "Server AI terhubung" / "AI offline" |
+| `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `contract` (versi kontrak). HUD: "Server AI terhubung" / "AI offline" |
 | `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}`; varian yang tidak ada → 422 `unknown_world` |
 | `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections", "model"}` (YOLO) |
+| `POST /decide` | Belum tersedia: 501 `not_supported` |
+
+Galat ke gateway selalu `{"error": {"code", "message"}}`: `unknown_world` (422), `bad_request` (422), `bad_image` (400),
+`llm_down` (503, Ollama mati: gateway menampilkan "AI offline"), `detector_unavailable` dan `not_supported` (501).
 
 Cara menjalankan dengan salinan lokal di folder `dronelab/` (di dalam repo pakai `siapkan.bat` dan `jalankan_semua.bat`, lihat bagian atas):
 
