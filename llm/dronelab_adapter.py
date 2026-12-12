@@ -45,7 +45,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-import planner
+import route_planner as planner
 from navigator import (
     OllamaUnavailable,
     call_ollama,
@@ -55,17 +55,13 @@ from navigator import (
     normalize_intent,
     validate_intent,
 )
-from planner import PlanningError, Scene, SceneLimits, SceneObject, Vec3, compile_route
+from route_planner import PlanningError, Scene, SceneLimits, SceneObject, Vec3, compile_route
 
 router = APIRouter(tags=["DroneLab3D (gateway Peran C)"])
 
 def _default_worlds() -> Path:
-    """Folder data dunia simulator: salinan di ./dronelab (folder lokal) atau ../backend (di dalam repo DroneLab)."""
-    here = Path(__file__).resolve().parent
-    for cand in (here / "dronelab" / "backend" / "worlds", here.parent / "backend" / "worlds"):
-        if cand.is_dir():
-            return cand
-    return here / "dronelab" / "backend" / "worlds"
+    """Folder data dunia simulator di repo ini: ../backend/worlds (relatif terhadap llm/)."""
+    return Path(__file__).resolve().parent.parent / "backend" / "worlds"
 
 
 WORLDS_DIR = Path(os.getenv("DRONELAB_WORLDS") or _default_worlds())

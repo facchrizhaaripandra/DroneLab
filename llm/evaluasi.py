@@ -38,7 +38,7 @@ from navigator import (
     normalize_intent,
     validate_intent,
 )
-from planner import PlanningError, Scene, compile_route
+from route_planner import PlanningError, Scene, compile_route
 
 ROOT = Path(__file__).parent
 FIELDS = ["target_ids", "pattern", "altitude_m", "max_distance_m", "return_policy", "land_at", "foto"]

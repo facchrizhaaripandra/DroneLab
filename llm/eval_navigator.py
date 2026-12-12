@@ -20,7 +20,7 @@ from navigator import (
     normalize_intent,
     validate_intent,
 )
-from planner import PlanningError, compile_route, default_scene
+from route_planner import PlanningError, compile_route, default_scene
 
 # (instruksi, status yang diharapkan, pemeriksaan tambahan opsional)
 CASES = [

@@ -26,7 +26,7 @@ from navigator import (
     validate_intent,
     warm_up,
 )
-from planner import PlanningError, Scene, compile_route, default_scene
+from route_planner import PlanningError, Scene, compile_route, default_scene
 
 # --- KONFIGURASI (bisa diubah lewat environment variable) ---
 YOLO_MODEL_PATH = os.getenv("YOLO_MODEL_PATH", "yolov8n.pt")
@@ -127,7 +127,7 @@ def require_api_key(x_api_key: Optional[str] = Header(default=None)):
 # --- MODEL DATA (PYDANTIC) ---
 class DroneCommandRequest(BaseModel):
     command: str = Field(min_length=1, max_length=1000)
-    scene: Optional[Scene] = None  # jika kosong, dipakai scene demo (lihat planner.default_scene)
+    scene: Optional[Scene] = None  # jika kosong, dipakai scene demo (lihat route_planner.default_scene)
 
 class VisionBase64Request(BaseModel):
     image_base64: str  # String gambar format base64 (bisa dengan atau tanpa prefix 'data:image/...')

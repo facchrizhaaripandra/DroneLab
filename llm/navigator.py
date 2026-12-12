@@ -2,7 +2,7 @@
 
 Alur: instruksi + daftar objek scene -> Ollama -> MissionIntent (JSON sesuai
 skema) -> normalisasi -> validator -> perencana rute. LLM tidak memilih koordinat; koordinat
-dihitung di planner.py.
+dihitung di route_planner.py.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Literal, Optional
 import requests
 from pydantic import BaseModel, Field, ValidationError
 
-from planner import Scene
+from route_planner import Scene
 
 # 127.0.0.1, bukan "localhost": di Windows "localhost" dicoba lewat IPv6 dulu dan menambah jeda ~2 detik.
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
