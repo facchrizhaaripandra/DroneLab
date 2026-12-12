@@ -136,6 +136,11 @@ headless dengan kode simulator, tanpa angin. Tabel ditulis ke
 identik, karena kebijakan dan replay headless sama-sama deterministik, jadi sebarannya 0. Kolom "Model B"
 adalah perkiraan planner, bukan skor resmi.
 
+Catatan 2026-12-12: tabel ini riwayat R3 (model `rl_coverage-v1-s0`, rumus skor M3 sebelum A `26707f2`,
+skor sawah per bagian). Angka yang berlaku, dengan rumus sekarang dan skor satu run, ada di
+`experiments/results/rl/rl_vs_klasik.md`: sawah klasik 98 dan RL v3 98, lahan 99 (RL jatuh ke klasik), kota
+98, acak 97 gold.
+
 | Dunia | Planner | Skor resmi (per bagian) | Cakupan | Terbuang | Waktu sim (s) | Baterai terpakai (%) | Pelanggaran zona | Misi selesai | Model B: panjang (m) / waktu (s) / energi |
 |---|---|---|---|---|---|---|---|---|---|
 | m3_agri/sawah | classical | 69.0 (73 silver, 65 bronze) | 99.0% | 5.6% | 310.5 | 38 | noSpray 0.0 L | ya | 1096 / 302 / 37.7 |

@@ -21,8 +21,8 @@ Kode C tidak diubah oleh B. Yang perlu diubah di sisi C ditulis sebagai perminta
 **Mengapa B tidak memakai 35 m dan `return_home()`.** `return_home()` di simulator (`src/autopilot.js`)
 selalu naik dulu ke ≥ 34 m, baru terbang ke H dan mendarat. Untuk M3 (semprot di 3–8 m) dan M4 kota/acak
 (rute klasik B di 20 m) itu menambah naik-turun ≥ 14 m tiap kali pulang. Planner B memeriksa tabrakan
-segmen demi segmen, jadi tidak perlu ketinggian aman global. Skor resmi M4 dengan pilihan B: 100 gold di
-kota dan acak, 0 tabrakan, 0 s di zona terlarang (`docs/hasil_integrasi.md`).
+segmen demi segmen, jadi tidak perlu ketinggian aman global. Skor resmi M4 dengan pilihan B: 98 dan 97 gold di
+kota dan acak (rumus sekarang; 100 gold pada 2026-12-07), 0 tabrakan, 0 s di zona terlarang (`docs/hasil_integrasi.md`).
 
 ## 2. Uji: waypoint B yang diterjemahkan ulang oleh aturan C
 
@@ -32,12 +32,18 @@ melihat akibatnya, aturan fungsi itu disalin apa adanya (tanpa mengimpor `llm/`)
 `/plan` B untuk keempat dunia, lalu dijalankan dengan `parse()` + `runHeadless` simulator
 (`experiments/replay_parts.mjs`). Pembanding: skrip B apa adanya.
 
+Diulang 2026-12-12 dengan planner sekarang (aksi v0.2.2) dan rumus skor sekarang (A `26707f2`, satu run):
+
 | Dunia | Skrip B apa adanya (skor resmi) | Waypoint B → aturan C (skor resmi) |
 |---|---|---|
-| m3_agri/sawah | 2 bagian (59, 33), cakupan 99% | 88 pernyataan dalam satu skrip: **ditolak C** (> 60) |
-| m3_agri/lahan | cakupan 99%, envelope 100% | cakupan **50%**, envelope **29%**, 17 L keluar lahan, 1,7 L di noSpray |
-| m4_delivery/kota | 100 gold | **25, tanpa peringkat**: tidak ada `pickup()` |
-| m4_delivery/acak | 100 gold | **25, tanpa peringkat**: tidak ada `pickup()` |
+| m3_agri/sawah | **98 gold**, 3 bagian (20, 44, 37), cakupan 98% | 106 pernyataan dalam satu skrip: **ditolak C** (> 60) |
+| m3_agri/lahan | **99 gold**, cakupan 100%, envelope 100% | **61 bronze**: cakupan 52%, envelope 29%, 17 L keluar lahan, 1,9 L di noSpray |
+| m4_delivery/kota | **98 gold** | **25, tanpa peringkat**: tidak ada `pickup()`, paket tidak dijatuhkan |
+| m4_delivery/acak | **97 gold** | **25, tanpa peringkat**: tidak ada `pickup()`, paket tidak dijatuhkan |
+
+Aturan C diambil apa adanya dari `llm/dronelab_adapter.py` (`plan_waypoints_to_script`, `return_home`).
+Riwayat 2026-12-07 (rumus lama): sawah 88 pernyataan ditolak, lahan cakupan 50%, kota dan acak 25; skrip
+B apa adanya sawah cakupan 99%, lahan 99%, kota dan acak 100 gold.
 
 Sebabnya:
 

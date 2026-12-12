@@ -37,9 +37,9 @@ menjalankan aturan itu di simulator headless dengan waypoint B:
 
 | Dunia | Skrip B apa adanya | Waypoint B → aturan C |
 |---|---|---|
-| M3 sawah | cakupan 99 % (2 bagian) | ditolak (> 60 pernyataan) |
-| M3 lahan | cakupan 99 % | cakupan 50 %, envelope 29 % (tidak ada `speed()`) |
-| M4 kota / acak | 100 gold | 25, tanpa peringkat (tidak ada `pickup()`) |
+| M3 sawah | 98 gold, cakupan 98 % (3 bagian) | ditolak (> 60 pernyataan) |
+| M3 lahan | 99 gold, cakupan 100 % | 61 bronze: cakupan 52 %, envelope 29 % (tidak ada `speed()`) |
+| M4 kota / acak | 98 / 97 gold | 25, tanpa peringkat (tidak ada `pickup()`) |
 
 Permintaan dan pertanyaan:
 
