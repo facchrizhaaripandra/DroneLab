@@ -4,54 +4,10 @@ Tanpa Ollama, YOLO, dan cv2: hanya router adapter yang dipasang, LLM dan planner
 Jalankan dari folder llm/:  python -m pytest tests -q
 """
 
-import copy
 import json
-import sys
-from pathlib import Path
 
-import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
-LLM = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(LLM))
-
-import dronelab_adapter as adapter  # noqa: E402
-from navigator import MissionIntent, build_system_prompt  # noqa: E402
-
-WORLDS = LLM.parent / "backend" / "worlds"
-
-
-def stored_world(name: str) -> dict:
-    """Berkas dunia dalam bentuk context.world yang dikirim gateway."""
-    w = json.loads((WORLDS / f"{name}.json").read_text(encoding="utf-8"))
-    return {k: copy.deepcopy(w.get(k)) for k in ("mission_id", "variant", "seed", "limits", "config")}
-
-
-@pytest.fixture
-def ai(monkeypatch):
-    app = FastAPI()
-    app.include_router(adapter.router)
-    seen = {"scenes": [], "logs": [], "intent": MissionIntent(needs_clarification=True)}
-
-    def fake_llm(_text, scene):
-        seen["scenes"].append(scene)
-        return seen["intent"], {"model": "tiruan", "latency_ms": 0}
-
-    def fake_plan(mission_id, world, goal, _text):
-        seen["plan"] = {"mission_id": mission_id, "world": world, "goal": goal}
-        return None, "planner tiruan"
-
-    monkeypatch.setattr(adapter, "call_ollama", fake_llm)
-    monkeypatch.setattr(adapter, "request_plan", fake_plan)
-    monkeypatch.setitem(adapter._hooks, "write_log", seen["logs"].append)
-    client = TestClient(app)
-
-    def command(text, **context):
-        return client.post("/command", json={"text": text, "context": context})
-
-    seen["command"] = command
-    return seen
+from conftest import stored_world
+from navigator import MissionIntent, build_system_prompt
 
 
 def test_delivery_flies_to_the_parcel_of_the_run(ai):

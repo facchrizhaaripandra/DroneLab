@@ -25,8 +25,7 @@ Bobot YOLO (`yolov8n.pt`) tidak disimpan di repo; Ultralytics mengunduhnya otoma
   gedung tidak ditanyakan lagi. Frasa "2 kali" tidak lagi dibaca sebagai "gedung 2".
 - Misi penyiraman/pemupukan (M3): instruksi semprot, siram, dan pupuk dikenali dan divalidasi (zona
   larangan semprot, lahan yang tidak ada, batas ketinggian). Rute diminta ke perencana jalur Peran B lewat
-  gateway `POST /api/v1/plan`; bila perencana belum tersedia, dipakai rute sapu bawaan (nosel mati di atas
-  gubuk, naik dulu melewati penghalang). Bentuk `goal` untuk `/plan` masih perlu disepakati dengan Peran B.
+  gateway `POST /api/v1/plan`; bila perencana belum tersedia, dipakai rute cadangan C (lihat "Cara kerja `/command`").
 - Pemeriksaan tabrakan memakai collider scene setinggi minimal 0,3 m, sama dengan simulator (atap tipis
   seperti gubuk ikut dihitung).
 - `evaluasi_dronelab.py` + `dataset/instruksi_uji_pendahuluan.json`: uji pendahuluan 48 instruksi × 3
@@ -170,7 +169,7 @@ Server ini menjadi layanan AI "Peran C" yang dipanggil gateway lewat `DETECTOR_U
 | Jalur | Isi |
 |---|---|
 | `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak. HUD: "Server AI terhubung" / "AI offline" |
-| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "source": "llm", "warnings"}`; varian yang tidak ada → 422 `unknown_world` |
+| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}`; varian yang tidak ada → 422 `unknown_world` |
 | `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections", "model"}` (YOLO) |
 
 Cara menjalankan dengan salinan lokal di folder `dronelab/` (di dalam repo pakai `siapkan.bat` dan `jalankan_semua.bat`, lihat bagian atas):
@@ -200,9 +199,14 @@ Cara kerja `/command`:
   Bila jalur menabrak dan pengguna tidak menyebut ketinggian, ketinggian dinaikkan otomatis.
 - Bahasa skrip simulator tidak punya komentar. Penolakan dan klarifikasi dikirim sebagai `script` kosong
   plus `warnings`, sehingga muncul di log editor tanpa ada perintah yang dijalankan.
-- Aturan khusus: M4 "antar paket" dibuat aturan (depo → klinik → pulang, memutari zona terlarang).
-- M3 (penyiraman/semprot): instruksi semprot dikenali AI; rute dari perencana Peran B (`/plan`) atau rute
-  sapu bawaan bila perencana belum tersedia (lihat "Perubahan di LLM-V.2").
+- M3 (semprot/siram/pupuk) dan M4 (antar paket): AI menafsirkan instruksinya, lalu rute diminta ke planner
+  Peran B (`POST /api/v1/plan` lewat gateway, dengan `params.run_id` atau `params.variant` dan dunia run itu).
+  `scripts` dari planner dipakai apa adanya. Bila rute lebih dari satu bagian (maks. 60 perintah per bagian),
+  jawaban berisi `script` = bagian 1 dan `scripts` = semua bagian. Bila planner hanya mengirim waypoint,
+  waypoint diterjemahkan (aksi v0.2.2 `pickup`, `drop`, `land`, `takeoff`, dan `speed(v)`) lalu dipecah.
+- Rute cadangan C, hanya bila planner tidak terjangkau atau menolak (peringatan "Rute cadangan C"):
+  M4 mengambil dan mengantar ketiga paket run itu berurutan (memutari zona terlarang, turun ke 1,5 m di atas
+  permukaan titik, termasuk helipad atap); M3 sapuan sederhana (nosel mati di atas gubuk).
 - Server AI saja bisa dijalankan ulang dengan `jalankan_ai.bat` (gateway dan simulator tetap terbuka).
 
 Tes tanpa Ollama dan YOLO (butuh `fastapi`, `pydantic`, `requests`, `httpx`, `pytest`), dari folder `llm/`:

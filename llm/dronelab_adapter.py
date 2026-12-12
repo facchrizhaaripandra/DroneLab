@@ -430,23 +430,39 @@ _ALT_WORDS = re.compile(r"\b(ketinggian|setinggi|tinggi)\b|\d+\s*(m|meter)\b")
 _DELIVERY_WORDS = re.compile(r"\b(antar|antarkan|kirim|kirimkan|bawa|ambil paket|paket)\b")
 
 
-def delivery_script(scene: Scene) -> list[str]:
-    """Depo -> klinik dengan menghindari zona terlarang (satu titik belok bila jalur lurus terhalang)."""
-    depo, klinik = scene.get("DEPO"), scene.get("KLINIK")
-    if depo is None or klinik is None:
+def parcels_of(mission: dict) -> list[tuple[dict, dict]]:
+    """Paket run ini berurutan [(ambil, antar)]: mission.parcels (diacak tiap run), atau pickup/drop."""
+    out = [(p["pickup"], p["drop"]) for p in mission.get("parcels") or []
+           if isinstance(p, dict) and p.get("pickup") and p.get("drop")]
+    if not out and mission.get("pickup") and mission.get("drop"):
+        out = [(mission["pickup"], mission["drop"])]
+    return out
+
+
+def delivery_script(scene: Scene, parcels: Optional[list[tuple[dict, dict]]] = None) -> list[str]:
+    """Rute cadangan C: ambil dan antar tiap paket berurutan sambil menghindari zona terlarang.
+
+    Dipakai bila perencana Peran B tidak terjangkau. Tanpa `parcels` dipakai objek DEPO dan KLINIK.
+    """
+    if parcels is None:
+        depo, klinik = scene.get("DEPO"), scene.get("KLINIK")
+        if depo is None or klinik is None:
+            raise ScriptError("Titik depo atau klinik tidak ada di dunia misi ini.")
+        parcels = [tuple({"x": o.position.x, "z": o.position.z, "y": o.position.y - o.size.y / 2}
+                         for o in (depo, klinik))]
+    if not parcels:
         raise ScriptError("Titik depo atau klinik tidak ada di dunia misi ini.")
+    # (x, z, tinggi permukaan); helipad di atap gedung punya tinggi > 0
+    stops = [tuple((float(s["x"]), float(s["z"]), float(s.get("y") or 0.0)) for s in pair) for pair in parcels]
     zones = [o for o in scene.objects if o.type == "no_fly"]
     obstacles = [o for o in scene.objects if o.type in ("building", "obstacle", "tree", "scene3d")]
-    # tinggi permukaan titik ambil/antar (helipad di atap gedung > 0)
-    depo_y, klinik_y = (o.position.y - o.size.y / 2 for o in (depo, klinik))
     # di atas gedung tertinggi (scene Blender tidak mencantumkan gedungnya) dan di atas atap tujuan
-    alt = min(ALT_MAX_DSL, max(CARRY_ALT_M, depo_y + 5, klinik_y + 5))
+    alt = min(ALT_MAX_DSL, max(CARRY_ALT_M, *(s[2] + 5 for pair in stops for s in pair)))
 
     def blocked(a, b, objs, h):
         wa = planner.Waypoint(x=a[0], y=h, z=a[1])
         wb = planner.Waypoint(x=b[0], y=h, z=b[1])
         return any(planner._segment_hits_box(wa, wb, *o.bounds(pad=planner.CLEARANCE_M)) for o in objs)
-
 
     blockers = zones + [o for o in obstacles if o.top + planner.CLEARANCE_M > alt]
     corners: list[tuple[float, float]] = []
@@ -460,7 +476,7 @@ def delivery_script(scene: Scene) -> list[str]:
                 corners.append(c)
 
     def leg(a, b) -> list[tuple[float, float]]:
-        """Jalur terpendek lewat sudut-sudut penghalang (graf visibilitas + Dijkstra)."""
+        """Jalur terpendek lewat sudut-sudut penghalang (graf visibilitas + Dijkstra), tanpa titik awal."""
         nodes = [a, b, *corners]
         dist = {0: 0.0}
         prev: dict[int, int] = {}
@@ -484,17 +500,17 @@ def delivery_script(scene: Scene) -> list[str]:
         return path[::-1]
 
     here = (scene.home.x, scene.home.z)
-    p, q = (depo.position.x, depo.position.z), (klinik.position.x, klinik.position.z)
     lines = [f"takeoff({_f(alt)});"]
-    for x, z in leg(here, p):
-        lines.append(f"goto({_f(x)}, {_f(z)}, {_f(alt)});")
-    lines += [f"goto({_f(p[0])}, {_f(p[1])}, {_f(depo_y + 1.5)});", "pickup();",
-              f"goto({_f(p[0])}, {_f(p[1])}, {_f(alt)});"]
-    for x, z in leg(p, q):
-        lines.append(f"goto({_f(x)}, {_f(z)}, {_f(alt)});")
-    lines += [f"goto({_f(q[0])}, {_f(q[1])}, {_f(klinik_y + 1.5)});", "drop();"]
-    if klinik_y > 0:  # naik lagi dari atap sebelum pulang
-        lines.append(f"goto({_f(q[0])}, {_f(q[1])}, {_f(alt)});")
+    for n, (pick, drop) in enumerate(stops):
+        last = n == len(stops) - 1
+        for spot, act in ((pick, "pickup();"), (drop, "drop();")):
+            for x, z in leg(here, spot[:2]):
+                lines.append(f"goto({_f(x)}, {_f(z)}, {_f(alt)});")
+            lines += [f"goto({_f(spot[0])}, {_f(spot[1])}, {_f(spot[2] + 1.5)});", act]
+            # naik lagi sebelum kaki berikutnya; return_home naik sendiri kecuali dari atap
+            if act == "pickup();" or not last or spot[2] > 0:
+                lines.append(f"goto({_f(spot[0])}, {_f(spot[1])}, {_f(alt)});")
+            here = spot[:2]
     lines.append("return_home();")
     return lines
 
@@ -521,8 +537,8 @@ def _reply(status: str, script_lines: list[str], warnings: list[str], **extra) -
 
 # --- Misi penyiraman/pemupukan (M3): AI menafsirkan, rute dari perencana jalur Peran B ---
 # Peran C mengenali instruksi semprot, menafsirkan sasaran/ketinggian/kebijakan kembali dengan LLM, memvalidasi,
-# lalu meminta rute ke perencana jalur Peran B lewat gateway (POST /api/v1/plan, kontrak v0.2). Bila perencana
-# belum tersedia, dipakai rute sapu bawaan yang sederhana agar misi tetap bisa dicoba.
+# lalu meminta rute ke perencana jalur Peran B lewat gateway (POST /api/v1/plan, kontrak v0.2.2) dan memakai
+# `scripts` apa adanya. Bila perencana tidak terjangkau, dipakai rute cadangan C (sapuan sederhana).
 _SPRAY_WORDS = re.compile(
     r"\b(semprot\w*|menyemprot\w*|penyemprotan|siram\w*|menyiram\w*|penyiraman|pupuk\w*|memupuk\w*|"
     r"pemupukan)\b", re.IGNORECASE)
@@ -579,10 +595,20 @@ def plan_goal(intent, fields: list[str], zones: list[str], scene: Scene, alt: fl
             "return_policy": intent.return_policy, "land_at": intent.land_at}
 
 
-def request_plan(mission_id: str, world: dict, goal: dict, text: str) -> tuple[Optional[list[dict]], str]:
-    """Minta rute ke perencana Peran B. Mengembalikan (waypoints atau None, keterangan)."""
-    body = json.dumps({"scenario": mission_id, "world": world, "goal": goal,
-                       "params": {"source": "peran_c", "instruction": text}}).encode("utf-8")
+def request_plan(mission_id: str, world: dict, goal: dict, text: str,
+                 context: Optional[dict] = None) -> tuple[Optional[dict], str]:
+    """Minta rute ke perencana Peran B lewat gateway. Mengembalikan (jawaban /plan atau None, keterangan).
+
+    params.run_id (run resmi) atau params.variant memberi tahu gateway dunia dan angin run itu;
+    `world` dikirim juga agar planner memakai target yang sama dengan yang diterbangkan.
+    """
+    ctx = context or {}
+    params: dict[str, Any] = {"source": "peran_c", "instruction": text}
+    if ctx.get("run_id") is not None:
+        params["run_id"] = ctx["run_id"]
+    elif ctx.get("variant"):
+        params["variant"] = ctx["variant"]
+    body = json.dumps({"scenario": mission_id, "world": world, "goal": goal, "params": params}).encode("utf-8")
     req = urllib.request.Request(PLAN_URL, data=body, headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=PLAN_TIMEOUT_S) as r:
@@ -591,39 +617,98 @@ def request_plan(mission_id: str, world: dict, goal: dict, text: str) -> tuple[O
         return None, f"perencana jalur menjawab HTTP {e.code}"
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
         return None, f"perencana jalur tidak terjangkau ({type(e).__name__})"
-    wps = data.get("waypoints") if isinstance(data, dict) else None
-    if not isinstance(wps, list) or not wps:
-        return None, "jawaban perencana jalur tidak berisi waypoints"
-    return wps, "rute dari perencana jalur Peran B"
+    if not isinstance(data, dict):
+        return None, "jawaban perencana jalur tidak dikenali"
+    return data, "rute dari perencana jalur Peran B"
+
+
+def plan_parts(data: dict, return_policy: str) -> Optional[list[str]]:
+    """Skrip dari jawaban /plan: `scripts` atau `script` apa adanya; bila hanya ada waypoint, diterjemahkan."""
+    parts = [p for p in data.get("scripts") or [] if isinstance(p, str) and p.strip()]
+    if not parts and isinstance(data.get("script"), str) and data["script"].strip():
+        parts = [data["script"]]
+    if not parts and data.get("waypoints"):
+        parts = ["\n".join(p) for p in split_parts(plan_waypoints_to_script(data["waypoints"], return_policy))]
+    return parts or None
+
+
+def planner_notes(data: dict, parts: list[str]) -> list[str]:
+    out = [f"Planner: {w}" for w in data.get("warnings") or [] if isinstance(w, str)]
+    if len(parts) > 1:
+        out.append(f"Rute dibagi {len(parts)} bagian (maks. {MAX_STATEMENTS} perintah per bagian); "
+                   "bagian 1 dimuat, bagian berikutnya ada di `scripts`.")
+    return out
 
 
 def plan_waypoints_to_script(wps: list[dict], return_policy: str) -> list[str]:
-    """Waypoint kontrak v0.2 -> skrip editor.
+    """Waypoint kontrak v0.2.2 -> skrip editor (dipakai bila planner tidak mengirim skrip).
 
-    Asumsi yang perlu disepakati dengan Peran B: action "spray" berarti nosel menyala sepanjang segmen menuju
-    waypoint itu; "fly" berarti nosel mati. "capture" = foto setelah tiba, "drop" = lepas paket, "hover" = melayang
-    params.s detik (bawaan 1). Field `speed` belum bisa diteruskan karena perintah goto di editor tidak punya
-    parameter kecepatan.
+    "spray" = nosel menyala sepanjang segmen menuju waypoint itu, "fly" = nosel mati. Setelah tiba:
+    "pickup" -> pickup(), "drop" -> drop(), "capture" -> photo(), "hover" -> hover(params.s), "land" -> land().
+    "takeoff" -> takeoff(y) di tempat. `speed` diteruskan dengan speed(v) saat nilainya berubah.
     """
-    first_alt = max(1.0, min(ALT_MAX_DSL, float(wps[0].get("y", SPRAY_ALT_DEFAULT))))
-    lines, spraying = [f"takeoff({_f(first_alt)});"], False
+    lines: list[str] = []
+    spraying, airborne, speed_now = False, False, None
     for w in wps:
         act = w.get("action", "fly")
+        y = max(0.0, min(ALT_MAX_DSL, float(w["y"])))
+        if act == "takeoff":
+            lines.append(f"takeoff({_f(max(1.0, y))});")
+            airborne = True
+            continue
+        if not airborne:
+            lines.append(f"takeoff({_f(max(1.0, y))});")
+            airborne = True
         on = act == "spray"
-        if on != spraying:
-            lines.append('spray("on");' if on else 'spray("off");')
-            spraying = on
-        lines.append(f"goto({_f(float(w['x']))}, {_f(float(w['z']))}, {_f(float(w['y']))});")
-        if act == "capture":
+        if spraying and not on:  # nosel mati dulu, baru kecepatan transit
+            lines.append('spray("off");')
+            spraying = False
+        if w.get("speed") is not None:
+            v = round(max(0.5, min(8.0, float(w["speed"]))), 1)
+            if v != speed_now:
+                lines.append(f"speed({_f(v)});")
+                speed_now = v
+        if on and not spraying:  # kecepatan semprot dulu, baru nosel menyala
+            lines.append('spray("on");')
+            spraying = True
+        lines.append(f"goto({_f(float(w['x']))}, {_f(float(w['z']))}, {_f(y)});")
+        if act in ("pickup", "drop", "land"):
+            lines.append(f"{act}();")
+            airborne = act != "land"
+        elif act == "capture":
             lines.append("photo();")
-        elif act == "drop":
-            lines.append("drop();")
         elif act == "hover":
             lines.append(f"hover({_f(float((w.get('params') or {}).get('s', 1)))});")
     if spraying:
         lines.append('spray("off");')
-    lines.append("return_home();" if return_policy == "return_home" else "land();")
+    if airborne:
+        lines.append("return_home();" if return_policy == "return_home" else "land();")
     return lines
+
+
+def split_parts(lines: list[str], limit: int = MAX_STATEMENTS) -> list[list[str]]:
+    """Pecah skrip tanpa blok menjadi bagian <= limit pernyataan, tidak pernah saat nosel menyala.
+
+    Potongan dipilih sesudah land() bila ada, selain itu titik terakhir yang aman sebelum batas.
+    """
+    parts: list[list[str]] = []
+    start = 0
+    while _count_statements(lines[start:]) > limit:
+        spraying, safe, landed = False, [], []
+        for i in range(start, len(lines)):
+            if _count_statements(lines[start:i + 1]) > limit:
+                break
+            ln = lines[i]
+            spraying = True if ln == 'spray("on");' else False if ln == 'spray("off");' else spraying
+            if not spraying:
+                safe.append(i + 1)
+                if ln == "land();":
+                    landed.append(i + 1)
+        cut = (landed or safe or [start + limit])[-1]
+        parts.append(lines[start:cut])
+        start = cut
+    parts.append(lines[start:])
+    return parts
 
 
 def _clear(a: tuple, b: tuple, plan: Scene) -> bool:
@@ -752,21 +837,29 @@ def gateway_command(body: CommandBody):
         write_log(rec)
         return _reply(status, lines, warnings, **extra)
 
-    # M4: antar paket tidak dimodelkan MissionIntent; dikerjakan aturan deterministik.
+    # M4: antar paket tidak dimodelkan MissionIntent. Rute dari planner Peran B; aturan C hanya cadangan.
     if mission_id == "m4_delivery" and _DELIVERY_WORDS.search(low):
+        data, how = request_plan(mission_id, world or {}, {"type": "delivery"}, text, ctx)
+        parts = plan_parts(data, "return_home") if data else None
+        if parts:
+            return done("ok", parts[0].splitlines(), ["Rute antar paket dari planner Peran B.",
+                                                      *planner_notes(data, parts)],
+                        mode="planner", route_source="planner", **({"scripts": parts} if len(parts) > 1 else {}))
         try:
-            lines = delivery_script(planning_scene(scene, world))
+            parcels = parcels_of((world or {}).get("config", {}).get("mission", {})) if world else None
+            lines = delivery_script(planning_scene(scene, world), parcels)
             _check_script(lines, scene)
         except ScriptError as e:
-            return done("rejected", [], [str(e)])
-        return done("ok", lines, ["Rute antar paket dibuat aturan (bukan LLM): depo -> klinik -> pulang."],
-                    mode="rule")
+            return done("rejected", [], [str(e)], route_source="fallback")
+        n = sum(ln == "drop();" for ln in lines)
+        return done("ok", lines, [f"Rute cadangan C ({n} paket, aturan, bukan LLM) karena {how}."],
+                    mode="rule", route_source="fallback")
 
     guarded = text
 
     # M3 (dan misi lain yang punya lahan): instruksi semprot ditangani jalur khusus.
     if wants_spray(low) and any(o.type == "field" for o in scene.objects):
-        return spray_command(text, low, scene, world, mission_id, done)
+        return spray_command(text, low, scene, world, mission_id, done, ctx)
 
     violations = command_violations(guarded)
     if violations:
@@ -857,7 +950,8 @@ def gateway_detect(body: DetectBody):
     return {"frame_id": body.frame_id, "detections": dets, "model": "yolo"}
 
 
-def spray_command(text: str, low: str, scene: Scene, world: Optional[dict], mission_id: str, done):
+def spray_command(text: str, low: str, scene: Scene, world: Optional[dict], mission_id: str, done,
+                  ctx: Optional[dict] = None):
     """Jalur semprot: pengaman teks (tanpa kata semprot) -> LLM -> normalisasi -> validasi -> /plan atau rute bawaan."""
     masked = _SPRAY_WORDS.sub(" ", text)
     violations = command_violations(masked)
@@ -891,17 +985,18 @@ def spray_command(text: str, low: str, scene: Scene, world: Optional[dict], miss
                         f"{_f(SPRAY_ALT_GOOD[0])}-{_f(SPRAY_ALT_GOOD[1])} m; cakupan bisa rendah.")
     plan = planning_scene(scene, world, intent.land_at)
     goal = plan_goal(intent, fields, zones, scene, alt)
-    wps, how = request_plan(mission_id, world or {}, goal, text)
+    data, how = request_plan(mission_id, world or {}, goal, text, ctx)
+    parts = plan_parts(data, intent.return_policy) if data else None
+    if parts:
+        msg = [f"Rute semprot dari planner Peran B, ditafsirkan {meta['model']}.", *warnings,
+               *planner_notes(data, parts)]
+        return done("ok", parts[0].splitlines(), msg, plan_goal=goal, route_source="planner",
+                    **({"scripts": parts} if len(parts) > 1 else {}), **extra)
     try:
-        if wps is not None:
-            lines = plan_waypoints_to_script(wps, intent.return_policy)
-            source = "planner"
-        else:
-            lines = fallback_spray_script(plan, fields, zones, alt, intent.return_policy)
-            source = "fallback"
-            warnings.append(f"Rute semprot dibuat perencana bawaan Peran C karena {how}.")
+        lines = fallback_spray_script(plan, fields, zones, alt, intent.return_policy)
         _check_script(lines, scene)
     except ScriptError as e:
-        return done("rejected", [], [f"Ditolak: {e}"], plan_goal=goal, route_source=how, **extra)
+        return done("rejected", [], [f"Ditolak: {e}"], plan_goal=goal, route_source="fallback", **extra)
+    warnings.append(f"Rute cadangan C karena {how}.")
     msg = [f"{_count_statements(lines)} perintah semprot dari {meta['model']}"] + warnings
-    return done("ok", lines, msg, plan_goal=goal, route_source=source, **extra)
+    return done("ok", lines, msg, plan_goal=goal, route_source="fallback", **extra)
