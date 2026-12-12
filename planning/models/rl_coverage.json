@@ -1,9 +1,9 @@
 {
   "task": "coverage",
-  "model_version": "rl_coverage-v1-s0",
-  "seed": 0,
+  "model_version": "rl_coverage-v3-s2",
+  "seed": 2,
   "steps": 200000,
-  "train_seconds": 745.2,
+  "train_seconds": 923.9,
   "algorithm": "MaskablePPO (sb3-contrib)",
   "hyperparameters": {
     "learning_rate": 0.0003,
@@ -16,25 +16,37 @@
       64
     ]
   },
-  "observation_size": 148,
+  "observation_size": 151,
   "action_size": 48,
   "gateway_share": 0.2,
-  "sha256": "59b662428593a9f63b21b234d9a76dac39919acc8afee1a22568c99cd4e43dc8",
+  "sha256": "ffeeb9c95322ba84b209fa6c23bdbc775c304933429192bf05476cd5eb5b6d17",
   "evaluation": {
     "eval_seeds": [
       1000000,
       1000049
     ],
-    "rl_mean": -6.861504516283476,
-    "classical_mean": -6.750668247197906,
-    "rl_better": 18,
-    "equal": 0,
-    "rl_worse": 32,
+    "rl_mean": -7.06307045668375,
+    "classical_mean": -7.553025441564298,
+    "rl_better": 23,
+    "equal": 6,
+    "rl_worse": 21,
     "gateway": {
       "sawah": {
-        "rl": -4.972369655748564,
-        "classical": -5.9090639400533504,
+        "rl": -2.97468359908693,
+        "classical": -3.0993863238704193,
         "order": [
+          [
+            3,
+            true
+          ],
+          [
+            5,
+            false
+          ],
+          [
+            6,
+            false
+          ],
           [
             4,
             true
@@ -44,10 +56,6 @@
             false
           ],
           [
-            6,
-            true
-          ],
-          [
             0,
             false
           ],
@@ -58,10 +66,40 @@
           [
             1,
             false
-          ],
+          ]
+        ]
+      },
+      "sawah angin 3/90": {
+        "rl": -9.605045088012957,
+        "classical": -13.261370317950224,
+        "order": [
           [
             3,
             true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            4,
+            false
+          ],
+          [
+            7,
+            false
+          ],
+          [
+            2,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            6,
+            false
           ],
           [
             5,
@@ -69,16 +107,62 @@
           ]
         ]
       },
-      "lahan": {
-        "rl": -5.055840812238632,
-        "classical": -5.504402156052337,
+      "sawah angin 4.5/225": {
+        "rl": -14.561448970552874,
+        "classical": -15.661835019846706,
         "order": [
+          [
+            6,
+            true
+          ],
+          [
+            9,
+            false
+          ],
+          [
+            10,
+            true
+          ],
+          [
+            5,
+            false
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            7,
+            false
+          ],
+          [
+            8,
+            false
+          ],
+          [
+            3,
+            false
+          ],
+          [
+            4,
+            true
+          ],
           [
             1,
             false
           ],
           [
             2,
+            false
+          ]
+        ]
+      },
+      "lahan": {
+        "rl": -1.8325434439178423,
+        "classical": -1.8325434439178423,
+        "order": [
+          [
+            4,
             true
           ],
           [
@@ -86,8 +170,64 @@
             false
           ],
           [
+            2,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
             3,
             true
+          ]
+        ]
+      },
+      "lahan angin 3/90": {
+        "rl": -10.98172905525847,
+        "classical": -11.207998617949372,
+        "order": [
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            4,
+            true
+          ],
+          [
+            3,
+            true
+          ]
+        ]
+      },
+      "lahan angin 4.5/225": {
+        "rl": -12.47028186274511,
+        "classical": -12.923501795084235,
+        "order": [
+          [
+            1,
+            false
+          ],
+          [
+            3,
+            false
+          ],
+          [
+            2,
+            false
+          ],
+          [
+            0,
+            false
           ],
           [
             4,

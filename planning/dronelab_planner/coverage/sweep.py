@@ -28,7 +28,12 @@ from dronelab_planner.core.geometry import (
 )
 from dronelab_planner.core.metrics import assign_times, swath_width
 from dronelab_planner.core.planner import Plan, Problem, Waypoint, make_wp
-from dronelab_planner.core.simdose import SAMPLE_DT, segment_time, wind_drift
+from dronelab_planner.core.simdose import (
+    SAMPLE_DT,
+    segment_time,
+    upwind_speed,
+    wind_drift,
+)
 
 Segment = tuple[Point, Point]
 
@@ -57,6 +62,9 @@ class SweepConfig:
     # urutan kunjungan dari luar (planner RL): ((indeks lajur, dibalik), ...) atas daftar
     # `sweep_lanes`; None = urutan sapuan biasa dengan arah dari ujung terdekat
     order: tuple[tuple[int, bool], ...] | None = None
+    # lajur dari luar (R10 tambalan): tiap lajur = daftar segmen ((x, z), (x, z)) di tempat
+    # semprot jatuh; menggantikan lajur sapuan biasa (zona, angin, ancang-ancang tetap berlaku)
+    lanes: tuple[tuple[tuple[tuple[float, float], tuple[float, float]], ...], ...] | None = None
 
 
 def choose_speed(params: dict, altitude: float, tune: bool, margin: float = 0.1) -> float:
@@ -209,7 +217,9 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
             lead = (p[0] - (q[0] - p[0]) / d * cfg.lead, p[1] - (q[1] - p[1]) / d * cfg.lead)
             n += any(segment_hits_rect(lead, p, inflate(r, LEAD_GAP)) for r in obstacles)
         return n
-    if cfg.spacing is None:
+    if cfg.lanes is not None:
+        lanes = [list(lane) for lane in cfg.lanes]
+    elif cfg.spacing is None:
         lanes = make_lanes(problem.area, cfg.angle_deg, w, float(params["overlap_ratio"]))
     else:
         lanes = make_lanes(problem.area, cfg.angle_deg, cfg.spacing, 0.0, cfg.shift)
@@ -242,18 +252,20 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
         lead["lead"] = cfg.lead                         # type: ignore[typeddict-unknown-key]
         wps.append(lead)
 
-    def liters(length: float) -> float:
+    def liters(length: float, ux: float = 0.0, uz: float = 0.0) -> float:
         """Cairan untuk satu potongan lajur. Mode model simulator: lama goto menurut profil
-        kecepatan (core/simdose.py) + satu sampel cadangan; selain itu panjang/kecepatan."""
+        kecepatan (core/simdose.py), melawan angin lebih lambat (`upwind_speed`, sama dengan
+        model dosis), + satu sampel cadangan; selain itu panjang/kecepatan."""
         if cfg.piece_overhead > 0:
-            return float(params["flow"]) * (segment_time(length, v) + SAMPLE_DT)
+            vv = upwind_speed(v, ux, uz, params.get("wind"))
+            return float(params["flow"]) * (segment_time(length, vv) + SAMPLE_DT)
         return length * liters_per_m + overhead
 
     def spray_piece(p: Point, q: Point) -> None:
         start, remaining = p, dist2d(p, q)
         ux, uz = (q[0] - p[0]) / remaining, (q[1] - p[1]) / remaining
         while True:
-            need = liters(remaining)
+            need = liters(remaining, ux, uz)
             if cfg.piece_overhead > 0 and state["tank"] < need <= cap:
                 # mode simulator: jangan memotong lajur yang muat satu tangki penuh (sambungan
                 # potongan menumpuk dosis karena drone melambat lalu mulai lagi di titik yang sama)
@@ -268,7 +280,7 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
                 state["spray_len"] += remaining
                 return
             reach = (state["tank"] - overhead) / liters_per_m
-            while reach > MIN_STEP and liters(reach) > state["tank"] + 1e-9:
+            while reach > MIN_STEP and liters(reach, ux, uz) > state["tank"] + 1e-9:
                 reach -= 0.25 * v                     # model waktu: kurangi sampai muat
             if reach > MIN_STEP:
                 x = (start[0] + ux * reach, start[1] + uz * reach)
@@ -325,5 +337,5 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
         "spray_length": state["spray_len"], "dose_nominal": float(params["flow"]) / (w * v),
         "refills_planned": state["refills"], "lane_spacing": cfg.spacing or w,
         "lead": cfg.lead, "lane_shift": cfg.shift,
-        "sweep_config": {k: v for k, v in asdict(cfg).items() if k != "order"},
+        "sweep_config": {k: v for k, v in asdict(cfg).items() if k not in ("order", "lanes")},
     })

@@ -1,4 +1,4 @@
-"""Kontrak gateway v0.2.1: POST /plan (B1), galat seragam (B2), batas dari params.limits (B5).
+"""Kontrak gateway v0.2.2: POST /plan (B1), galat seragam (B2), batas dari params.limits (B5).
 
 Jawaban divalidasi terhadap skema yang dibekukan gateway
 (backend/contracts/schemas/PlanResponse.json) dengan validator kecil tanpa dependensi, dan
@@ -124,13 +124,15 @@ def test_four_worlds_validate_with_gateway_pydantic_model(scenario, variant):
 def test_waypoint_actions_follow_contract():
     spray = plan_gateway(gateway_body("m3_agri", "sawah"))
     actions = {w["action"] for w in spray["waypoints"]}
-    assert "spray" in actions and actions <= {"fly", "spray", "hover"}
+    assert "spray" in actions and actions <= {"fly", "spray", "hover", "takeoff", "land"}
+    assert {"takeoff", "land"} <= actions                       # v0.2.2: refill di H = land, takeoff
     assert spray["stats"]["coverage_pct"] > 90
     assert all(w["speed"] > 0 for w in spray["waypoints"])
     delivery = plan_gateway(gateway_body("m4_delivery", "kota"))
     ops = [w["params"]["op"] for w in delivery["waypoints"]]
     acts = [w["action"] for w in delivery["waypoints"]]
-    assert acts[ops.index("pickup")] == "hover" and acts[ops.index("drop")] == "drop"
+    assert acts[ops.index("pickup")] == "pickup" and acts[ops.index("drop")] == "drop"
+    assert all(a == o for a, o in zip(acts, ops) if o in ("pickup", "takeoff", "land"))
     assert delivery["stats"]["coverage_pct"] == 0
     assert "refill" not in ops
 

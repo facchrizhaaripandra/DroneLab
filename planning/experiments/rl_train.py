@@ -29,6 +29,7 @@ PLANNING = HERE.parent
 sys.path.insert(0, str(PLANNING))
 
 from dronelab_planner.rl.env_coverage import (  # noqa: E402
+    EXTRA,
     MAX_LANES,
     CoverageEnv,
     best_config,
@@ -36,16 +37,24 @@ from dronelab_planner.rl.env_coverage import (  # noqa: E402
 )
 from dronelab_planner.rl.env_delivery import MAX_NODES, DeliveryEnv  # noqa: E402
 from dronelab_planner.rl.policy import MaskedPolicy, file_hash, models_dir, rollout  # noqa: E402
-from dronelab_planner.rl.worlds import gateway_problem, random_delivery, random_field  # noqa: E402
+from dronelab_planner.rl.worlds import (  # noqa: E402
+    curriculum_wind,
+    gateway_problem,
+    random_delivery,
+    random_field,
+)
 
 EVAL_SEEDS = range(1_000_000, 1_000_050)
 GATEWAY = {"coverage": ("m3_agri", ("sawah", "lahan")),
            "delivery": ("m4_delivery", ("kota", "acak"))}
+# angin dunia gateway M3 (R10-3): tenang + dua angin uji paritas
+GATEWAY_WINDS = (None, {"speed": 3.0, "dir": 90.0}, {"speed": 4.5, "dir": 225.0})
+VERSION = {"coverage": 3, "delivery": 1}      # v2: state + angin; v3: reward = perkiraan skor M3
 
 
 def make_env(task: str, seed: int) -> Any:
     if task == "coverage":
-        prob = random_field(seed)
+        prob = random_field(seed, wind=curriculum_wind(seed))
         return CoverageEnv(prob, quick_config(prob))
     return DeliveryEnv(random_delivery(seed))
 
@@ -54,10 +63,14 @@ def gateway_envs(task: str) -> list[tuple[str, Any]]:
     scen, variants = GATEWAY[task]
     out = []
     for v in variants:
-        prob, pre = gateway_problem(scen, v)
         if task == "coverage":
-            out.append((v, CoverageEnv(prob, best_config(prob, pre.options), pre.postprocess)))
+            for w in GATEWAY_WINDS:
+                prob, pre = gateway_problem(scen, v, **({"wind": w} if w else {}))
+                name = v if w is None else f"{v} angin {w['speed']:g}/{w['dir']:g}"
+                out.append((name, CoverageEnv(prob, best_config(prob, pre.options),
+                                              pre.postprocess)))
         else:
+            prob, pre = gateway_problem(scen, v)
             out.append((v, DeliveryEnv(prob)))
     return out
 
@@ -74,6 +87,8 @@ def classical_return(env: Any, task: str) -> float:
         actions = improve(env.inst, clarke_wright(env.inst), time_limit=2.0)
     total = 0.0
     for a in actions:
+        if task == "coverage" and not env.action_masks()[a]:
+            a ^= 1        # arah klasik tanpa ancang-ancang lurus (ditopeng untuk RL): arah sebaliknya
         _, r, _, _, _ = env.step(a)
         total += r
     return total
@@ -128,7 +143,7 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
     rng = random.Random(seed)
     fixed = gateway_envs(task)
     if task == "coverage":
-        size = (6 * MAX_LANES + 4, 2 * MAX_LANES)
+        size = (6 * MAX_LANES + EXTRA, 2 * MAX_LANES)
     else:
         size = (6 * MAX_NODES + 4, MAX_NODES)
 
@@ -183,7 +198,7 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
     out_dir.mkdir(parents=True, exist_ok=True)
     npz = out_dir / f"rl_{task}.npz"
     export(model, npz)
-    meta = {"task": task, "model_version": f"rl_{task}-v1-s{seed}", "seed": seed, "steps": steps,
+    meta = {"task": task, "model_version": f"rl_{task}-v{VERSION[task]}-s{seed}", "seed": seed, "steps": steps,
             "train_seconds": round(train_s, 1), "algorithm": "MaskablePPO (sb3-contrib)",
             "hyperparameters": hp, "observation_size": size[0], "action_size": size[1],
             "gateway_share": gateway_share, "sha256": file_hash(npz)}
@@ -199,7 +214,8 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
     meta["evaluation"] = evaluate(task, policy)
     (out_dir / f"rl_{task}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
-    res = HERE / "results" / "rl"
+    # kurva ke results/rl hanya untuk model yang dibekukan; latih coba ke folder --out
+    res = HERE / "results" / "rl" if out_dir.resolve() == models_dir().resolve() else out_dir
     res.mkdir(parents=True, exist_ok=True)
     with (res / f"{task}_kurva.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

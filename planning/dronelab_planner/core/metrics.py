@@ -5,8 +5,14 @@ tangki (L), muatan (kg), dan status semprot. Metrik lain dibangun di atasnya.
 
 Model (dari keterangan pemilik simulator):
 - laju drain saat terbang = (drain_idle + drain_speed*v + drain_kg*muatan) * drain_mul  [%/s]
+  dengan v = kecepatan terhadap UDARA |v_drone - angin| (src/main.js: menahan angin memakan
+  baterai; melayang di angin 4,5 m/s hampir dua kali lipat). Angin = params["wind"] {speed, dir}.
 - tidak ada drain saat di darat; baterai diisi penuh saat aksi `refill` di H
   (`battery_recharge_at_depot`, bawaan True; set False bila tidak ada pengisian ulang)
+- M3 (`pad_service`, R10): mendarat di H (`refill`) menahan drone selama jeda isi air dan ganti
+  baterai (core/padservice.py); baterai hanya diganti bila < 60 %, jeda ikut waktu run. Jeda
+  pendaratan terakhir tidak dihitung (run selesai di sana). `battery_start`: baterai awal bila
+  bukan penuh (tambalan sesudah sebagian run).
 - penyemprotan: flow (L/s) selama spray aktif; lebar semprot = clamp(0.8*y, 2, 7) m
 - dosis per sel = flow / (lebar * kecepatan)  [L/m2, satuan masih asumsi]
 
@@ -35,8 +41,9 @@ from .geometry import (
     segment_hits_rect,
     turn_angle,
 )
+from .padservice import pad_pause
 from .planner import Plan, Problem, Waypoint
-from .simdose import simulate_dose
+from .simdose import simulate_dose, upwind_speed
 
 EPS = 1e-9
 # kecepatan tegak simulator (src/config.js): naik/turun saat goto, takeoff(), land()
@@ -69,16 +76,33 @@ def grab_seconds(action: Any) -> float:
     return GRAB_S.get(action, 0.0) if action in GRAB_S and grab_enabled() else 0.0
 
 
-class _Clock:
-    """Penjumlah waktu terbang: gerak (`travel_time`) + biaya goto + biaya belok."""
+YAW_RATE = 90.0          # deg/s putaran penuh (src/config.js PHYS.maxYawRate)
+ROTATE_SETTLE_S = 0.5    # s tambahan sampai rotate() dianggap selesai (|galat| < 2, laju < 10)
 
-    def __init__(self) -> None:
+
+def rotate_seconds(w: Any) -> float:
+    """Detik untuk waypoint `rotate` (putar di tempat, dihitung seperti melayang); 0 lainnya."""
+    if not isinstance(w, dict) or w.get("action") != "rotate":
+        return 0.0
+    return abs(float(w.get("arg") or 0.0)) / YAW_RATE + ROTATE_SETTLE_S
+
+
+class _Clock:
+    """Penjumlah waktu terbang: gerak (`travel_time`) + biaya goto + biaya belok.
+    `wind` ({speed, dir}): gerak mendatar melawan angin lebih lambat (src/flight.js, sama dengan
+    model dosis `simdose.upwind_speed`)."""
+
+    def __init__(self, wind: dict[str, Any] | None = None) -> None:
         self.heading: float | None = None
+        self.wind = wind if wind and wind.get("speed") else None
 
     def step(self, a: tuple[float, float, float], b: tuple[float, float, float], action: Any,
              speed: float) -> float:
         if math.dist(a, b) <= EPS:
             return 0.0
+        horiz = math.hypot(b[0] - a[0], b[2] - a[2])
+        if self.wind is not None and horiz > EPS:
+            speed = upwind_speed(speed, (b[0] - a[0]) / horiz, (b[2] - a[2]) / horiz, self.wind)
         t = travel_time(a, b, action, speed) + GOTO_OVERHEAD_S
         if math.hypot(b[0] - a[0], b[2] - a[2]) > EPS:
             h = math.atan2(b[2] - a[2], b[0] - a[0])
@@ -184,6 +208,7 @@ def assign_times(wps: Sequence[Waypoint], speed: float,
         t += clock.step(prev, cur, w.get("action"), v)
         if w.get("action") == "hover":
             t += float(w.get("arg") or 0.0)
+        t += rotate_seconds(w)
         t += grab_seconds(w.get("action"))          # event pickup/drop dicatat setelah capit
         nw: Waypoint = dict(w)  # type: ignore[assignment]
         nw["t"] = t
@@ -199,7 +224,8 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     spray_liters, segments (daftar segmen dengan status spray & nomor pass).
     """
     speed = float(params["speed"])
-    battery = float(params["battery"])
+    full = float(params["battery"])
+    battery = float(params.get("battery_start", full))
     tank = float(params.get("tank_capacity", 0.0))
     capacity = tank
     flow = float(params.get("flow", 0.0))
@@ -215,24 +241,46 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     liters = 0.0
     distance = 0.0
     drained = 0.0   # total pemakaian baterai (tetap naik walau baterai diisi ulang)
+    pad = params.get("pad_service") or None
+    pending: tuple[float, float] | None = None   # (air kurang, baterai) saat mendarat di H
+    pad_s, swaps = 0.0, 0
     segments: list[dict[str, Any]] = []
+
+    wind = params.get("wind") or {}
+    ws = float(wind.get("speed") or 0.0)
+    wd = math.radians(float(wind.get("dir", 0.0)))
+    wx, wz = math.sin(wd) * ws, -math.cos(wd) * ws     # arah tiup, sama dengan src/flight.js
+
+    def airspeed(vx: float, vy: float, vz: float) -> float:
+        return math.sqrt((vx - wx) ** 2 + vy * vy + (vz - wz) ** 2)
 
     transit = params.get("transit_speed")
     speeds = segment_speeds(wps, speed, float(transit) if transit is not None else None)
-    clock = _Clock()
+    clock = _Clock(params.get("wind"))
     for w, v in zip(wps, speeds, strict=True):
+        if pending is not None:                     # lepas landas lagi: jeda di H dulu
+            secs, swap = pad_pause(pending[0], capacity, pending[1], pad)
+            t += secs
+            pad_s += secs
+            if swap:
+                battery = full
+                swaps += 1
+            pending = None
         cur = (w["x"], w["y"], w["z"])
         d = dist3d(pos, cur)
         dt = d / speed if speed > 0 else 0.0
         airborne = pos[1] > EPS or cur[1] > EPS
         if airborne and d > EPS:
-            use = (params["drain_idle"] + params["drain_speed"] * speed
+            k = speed / d
+            air = airspeed((cur[0] - pos[0]) * k, (cur[1] - pos[1]) * k, (cur[2] - pos[2]) * k)
+            use = (params["drain_idle"] + params["drain_speed"] * air
                    + params["drain_kg"] * payload) * mul * dt
             battery -= use
             drained += use
-        if w.get("action") == "hover":
-            hs = float(w.get("arg") or 0.0)
-            use = (params["drain_idle"] + params["drain_kg"] * payload) * mul * hs
+        if w.get("action") in ("hover", "rotate"):
+            hs = float(w.get("arg") or 0.0) if w.get("action") == "hover" else rotate_seconds(w)
+            use = (params["drain_idle"] + params["drain_speed"] * ws
+                   + params["drain_kg"] * payload) * mul * hs
             battery -= use
             drained += use
             t += hs
@@ -249,7 +297,8 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
         action = w.get("action")
         gs = grab_seconds(action)
         if gs:                                      # manuver capit: dihitung seperti melayang
-            use = (params["drain_idle"] + params["drain_kg"] * payload) * mul * gs
+            use = (params["drain_idle"] + params["drain_speed"] * ws
+                   + params["drain_kg"] * payload) * mul * gs
             battery -= use
             drained += use
             t += gs
@@ -263,17 +312,20 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
             payload = float(arg) if arg is not None else default_kg
         elif action == "drop":
             payload = 0.0
+        elif action == "refill" and pad:
+            pending = (capacity - tank, battery)
+            tank = capacity
         elif action == "refill":
             tank = capacity
             if params.get("battery_recharge_at_depot"):
-                battery = float(params["battery"])
+                battery = full
         min_batt = min(min_batt, battery)
         min_tank = min(min_tank, tank)
         pos = cur
 
     return {"total_time": t, "distance": distance, "final_battery": battery, "total_drain": drained,
             "min_battery": min_batt, "min_tank": min_tank, "spray_liters": liters,
-            "segments": segments}
+            "pad_s": pad_s, "battery_swaps": swaps, "segments": segments}
 
 
 def spray_grid_metrics(problem: Problem, params: dict[str, Any],
@@ -395,6 +447,9 @@ def compute_metrics(problem: Problem, plan: Plan) -> dict[str, Any]:
         "time": sim["total_time"],
         "energy": sim["total_drain"],   # total pemakaian baterai selama misi (%)
         "battery_end": sim["final_battery"],
+        "min_battery": sim["min_battery"],
+        "pad_s": sim["pad_s"],              # jeda di H (M3), sudah termasuk dalam "time"
+        "battery_swaps": sim["battery_swaps"],
         "turns": count_turns(wps, problem.depot),
         "refills": sum(1 for w in wps if w.get("action") == "refill"),
         "sorties": sum(1 for w in wps if w.get("action") == "takeoff"),

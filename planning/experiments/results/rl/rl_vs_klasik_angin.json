@@ -1,0 +1,3169 @@
+{
+ "seeds": 3,
+ "rows": [
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 01 (1 petak, [-44, -112]..[-16, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9897959183673469,
+   "time_s": 266.93,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 02 (1 petak, [52, -112]..[80, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9744897959183674,
+   "time_s": 282.33,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 03 (1 petak, [83, -112]..[111, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9744897959183674,
+   "time_s": 303.97,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 04 (1 petak, [-74, -82]..[-46, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9846938775510204,
+   "time_s": 269.85,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 05 (1 petak, [-44, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 0.9948453608247423,
+   "time_s": 336.73,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 06 (1 petak, [-14, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 1,
+   "time_s": 324.93,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 07 (1 petak, [16, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9795918367346939,
+   "time_s": 247.48,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 08 (1 petak, [-74, -52]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9897959183673469,
+   "time_s": 250.63,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 09 (1 petak, [-44, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 1,
+   "time_s": 329.37,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 10 (1 petak, [-14, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 1,
+   "time_s": 302.47,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 11 (1 petak, [16, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9897959183673469,
+   "time_s": 233.17,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 12 (1 petak, [52, -52]..[80, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9795918367346939,
+   "time_s": 250.72,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 13 (2 petak, [-44, -112]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9232673267326733,
+   "time_s": 604.87,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 14 (2 petak, [52, -112]..[112, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 88,
+   "scores": [
+    88
+   ],
+   "coverage": 0.9904761904761905,
+   "time_s": 583.65,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 15 (2 petak, [-74, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9653465346534653,
+   "time_s": 732.87,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 16 (2 petak, [-74, -82]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89
+   ],
+   "coverage": 0.9827586206896551,
+   "time_s": 547.33,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 17 (2 petak, [-44, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87,
+   "scores": [
+    87
+   ],
+   "coverage": 1,
+   "time_s": 745.13,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 18 (2 petak, [-44, -82]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 86,
+   "scores": [
+    86
+   ],
+   "coverage": 0.9276807980049875,
+   "time_s": 573.68,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 19 (2 petak, [-14, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9678217821782178,
+   "time_s": 690.52,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 20 (2 petak, [-14, -82]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 88,
+   "scores": [
+    88
+   ],
+   "coverage": 0.940149625935162,
+   "time_s": 544.67,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 21 (2 petak, [16, -82]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 91,
+   "scores": [
+    91
+   ],
+   "coverage": 0.9876847290640394,
+   "time_s": 480.4,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 22 (2 petak, [-74, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9628712871287128,
+   "time_s": 717.88,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 23 (2 petak, [-44, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87,
+   "scores": [
+    87
+   ],
+   "coverage": 1,
+   "time_s": 669.07,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "petak 24 (2 petak, [-14, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9678217821782178,
+   "time_s": 646.07,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": null,
+   "label": "tetap",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 99,
+   "scores": [
+    99
+   ],
+   "coverage": 1,
+   "time_s": 148.78,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 01 (1 petak, [-44, -112]..[-16, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 96,
+   "scores": [
+    96,
+    96,
+    96
+   ],
+   "coverage": 1,
+   "time_s": 389.8666666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 02 (1 petak, [52, -112]..[80, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 95,
+   "scores": [
+    95,
+    95,
+    95
+   ],
+   "coverage": 1,
+   "time_s": 397.6666666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 03 (1 petak, [83, -112]..[111, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 94.33333333333333,
+   "scores": [
+    94,
+    95,
+    94
+   ],
+   "coverage": 1,
+   "time_s": 420.22333333333336,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 04 (1 petak, [-74, -82]..[-46, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 363.07,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 05 (1 petak, [-44, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9896907216494846,
+   "time_s": 349.6333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 06 (1 petak, [-14, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9862542955326461,
+   "time_s": 348.6333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 07 (1 petak, [16, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 347.55,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 08 (1 petak, [-74, -52]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 338.62,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 09 (1 petak, [-44, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9896907216494846,
+   "time_s": 322.5566666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 10 (1 petak, [-14, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9896907216494846,
+   "time_s": 326.09333333333336,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 11 (1 petak, [16, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 318.5333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 12 (1 petak, [52, -52]..[80, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 333.26,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 13 (2 petak, [-44, -112]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85,
+    85,
+    85
+   ],
+   "coverage": 0.9678217821782178,
+   "time_s": 730.36,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 14 (2 petak, [52, -112]..[112, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 83,
+   "scores": [
+    83,
+    83,
+    83
+   ],
+   "coverage": 0.919047619047619,
+   "time_s": 631.9233333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 15 (2 petak, [-74, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87,
+   "scores": [
+    87,
+    87,
+    87
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 665.65,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 16 (2 petak, [-74, -82]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 85,
+   "scores": [
+    85,
+    85,
+    85
+   ],
+   "coverage": 0.9269293924466339,
+   "time_s": 570.4233333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 17 (2 petak, [-44, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87,
+   "scores": [
+    87,
+    87,
+    87
+   ],
+   "coverage": 0.9883333333333333,
+   "time_s": 649.46,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 18 (2 petak, [-44, -82]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 84,
+   "scores": [
+    84,
+    84,
+    84
+   ],
+   "coverage": 0.9443059019118869,
+   "time_s": 653.66,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 19 (2 petak, [-14, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87.33333333333333,
+   "scores": [
+    87,
+    87,
+    88
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 639.6366666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 20 (2 petak, [-14, -82]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 83,
+   "scores": [
+    83,
+    83,
+    83
+   ],
+   "coverage": 0.9351620947630922,
+   "time_s": 663.6866666666666,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 21 (2 petak, [16, -82]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 86,
+   "scores": [
+    86,
+    86,
+    86
+   ],
+   "coverage": 0.9975369458128078,
+   "time_s": 638.9666666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 22 (2 petak, [-74, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 88,
+   "scores": [
+    88,
+    88,
+    88
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 631.48,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 23 (2 petak, [-44, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 88,
+   "scores": [
+    88,
+    88,
+    88
+   ],
+   "coverage": 0.99,
+   "time_s": 611.5933333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 24 (2 petak, [-14, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89,
+    89,
+    89
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 595.8333333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "tetap",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87.66666666666667,
+   "scores": [
+    86,
+    88,
+    89
+   ],
+   "coverage": 0.8382352941176471,
+   "time_s": 151.81333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 01 (1 petak, [-44, -112]..[-16, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 90,
+   "scores": [
+    90,
+    90,
+    90
+   ],
+   "coverage": 0.9183673469387755,
+   "time_s": 399.26,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 02 (1 petak, [52, -112]..[80, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89,
+    89,
+    89
+   ],
+   "coverage": 0.9183673469387755,
+   "time_s": 426.59666666666664,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 03 (1 petak, [83, -112]..[111, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 86.66666666666667,
+   "scores": [
+    86,
+    87,
+    87
+   ],
+   "coverage": 0.9387755102040817,
+   "time_s": 519.3,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 04 (1 petak, [-74, -82]..[-46, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 90,
+   "scores": [
+    90,
+    90,
+    90
+   ],
+   "coverage": 0.9149659863945578,
+   "time_s": 380.55,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 05 (1 petak, [-44, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 92,
+   "scores": [
+    92,
+    92,
+    92
+   ],
+   "coverage": 0.9742268041237113,
+   "time_s": 439.11,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 06 (1 petak, [-14, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 90.66666666666667,
+   "scores": [
+    91,
+    91,
+    90
+   ],
+   "coverage": 0.9639175257731959,
+   "time_s": 450.18333333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 07 (1 petak, [16, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 93,
+   "scores": [
+    93,
+    93,
+    93
+   ],
+   "coverage": 0.9183673469387755,
+   "time_s": 363.30333333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 08 (1 petak, [-74, -52]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 93,
+   "scores": [
+    93,
+    92,
+    94
+   ],
+   "coverage": 0.9149659863945578,
+   "time_s": 349.50666666666666,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 09 (1 petak, [-44, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 92,
+   "scores": [
+    92,
+    92,
+    92
+   ],
+   "coverage": 0.9621993127147767,
+   "time_s": 407.24,
+   "nospray_l": 0.8761904761904762,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 10 (1 petak, [-14, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 93.66666666666667,
+   "scores": [
+    93,
+    94,
+    94
+   ],
+   "coverage": 0.9828178694158076,
+   "time_s": 397.53000000000003,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 11 (1 petak, [16, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 93,
+   "scores": [
+    93,
+    93,
+    93
+   ],
+   "coverage": 0.9183673469387755,
+   "time_s": 335.95,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 12 (1 petak, [52, -52]..[80, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 93,
+   "scores": [
+    93,
+    93,
+    93
+   ],
+   "coverage": 0.9200680272108843,
+   "time_s": 362.5566666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 13 (2 petak, [-44, -112]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 82,
+   "scores": [
+    82,
+    82,
+    82
+   ],
+   "coverage": 0.9579207920792079,
+   "time_s": 813.0933333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 14 (2 petak, [52, -112]..[112, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 79,
+   "scores": [
+    79,
+    79,
+    79
+   ],
+   "coverage": 0.9047619047619048,
+   "time_s": 915.0733333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 15 (2 petak, [-74, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 82,
+   "scores": [
+    82,
+    82,
+    82
+   ],
+   "coverage": 0.9595709570957095,
+   "time_s": 794.75,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 16 (2 petak, [-74, -82]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 81,
+   "scores": [
+    81,
+    81,
+    81
+   ],
+   "coverage": 0.9408866995073891,
+   "time_s": 795.7033333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 17 (2 petak, [-44, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 80,
+   "scores": [
+    80,
+    80,
+    80
+   ],
+   "coverage": 0.915,
+   "time_s": 782.5233333333333,
+   "nospray_l": 0.14285714285714285,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 18 (2 petak, [-44, -82]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 80,
+   "scores": [
+    80,
+    80,
+    80
+   ],
+   "coverage": 0.9285120532003325,
+   "time_s": 737.9566666666667,
+   "nospray_l": 0.7666666666666667,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 19 (2 petak, [-14, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 79.66666666666667,
+   "scores": [
+    79,
+    80,
+    80
+   ],
+   "coverage": 0.9174917491749175,
+   "time_s": 772.01,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 20 (2 petak, [-14, -82]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 80.33333333333333,
+   "scores": [
+    81,
+    80,
+    80
+   ],
+   "coverage": 0.9251870324189526,
+   "time_s": 735.0233333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 21 (2 petak, [16, -82]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 81,
+   "scores": [
+    81,
+    81,
+    81
+   ],
+   "coverage": 0.9425287356321839,
+   "time_s": 751.9766666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 22 (2 petak, [-74, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 81,
+   "scores": [
+    81,
+    81,
+    81
+   ],
+   "coverage": 0.9405940594059405,
+   "time_s": 746.4433333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 23 (2 petak, [-44, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 80,
+   "scores": [
+    80,
+    80,
+    80
+   ],
+   "coverage": 0.9175,
+   "time_s": 710.9933333333333,
+   "nospray_l": 1.1523809523809523,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 24 (2 petak, [-14, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 84.66666666666667,
+   "scores": [
+    85,
+    85,
+    84
+   ],
+   "coverage": 0.9719471947194719,
+   "time_s": 712.4833333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "classical",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "tetap",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [],
+   "score": 87.33333333333333,
+   "scores": [
+    87,
+    88,
+    87
+   ],
+   "coverage": 0.8137254901960784,
+   "time_s": 168.59,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 01 (1 petak, [-44, -112]..[-16, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9897959183673469,
+   "time_s": 266.93,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 02 (1 petak, [52, -112]..[80, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9744897959183674,
+   "time_s": 282.33,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 03 (1 petak, [83, -112]..[111, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9744897959183674,
+   "time_s": 303.97,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 04 (1 petak, [-74, -82]..[-46, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9846938775510204,
+   "time_s": 269.85,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 05 (1 petak, [-44, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 96.5 tidak lebih tinggi dari urutan klasik 97.9); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 0.9948453608247423,
+   "time_s": 336.73,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 06 (1 petak, [-14, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.9 tidak lebih tinggi dari urutan klasik 97.9); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 1,
+   "time_s": 324.93,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 07 (1 petak, [16, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9795918367346939,
+   "time_s": 247.48,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 08 (1 petak, [-74, -52]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9897959183673469,
+   "time_s": 250.63,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 09 (1 petak, [-44, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.8 tidak lebih tinggi dari urutan klasik 97.9); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 1,
+   "time_s": 329.37,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 10 (1 petak, [-14, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.1 tidak lebih tinggi dari urutan klasik 97.9); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98
+   ],
+   "coverage": 1,
+   "time_s": 302.47,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 11 (1 petak, [16, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 97,
+   "scores": [
+    97
+   ],
+   "coverage": 0.9897959183673469,
+   "time_s": 233.17,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 12 (1 petak, [52, -52]..[80, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.4 tidak lebih tinggi dari urutan klasik 97.4); memakai planner klasik."
+   ],
+   "score": 96,
+   "scores": [
+    96
+   ],
+   "coverage": 0.9795918367346939,
+   "time_s": 250.72,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 13 (2 petak, [-44, -112]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 86.0 tidak lebih tinggi dari urutan klasik 86.0); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9232673267326733,
+   "time_s": 604.87,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 14 (2 petak, [52, -112]..[112, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 87.8 tidak lebih tinggi dari urutan klasik 87.8); memakai planner klasik."
+   ],
+   "score": 88,
+   "scores": [
+    88
+   ],
+   "coverage": 0.9904761904761905,
+   "time_s": 583.65,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 15 (2 petak, [-74, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 84.0 tidak lebih tinggi dari urutan klasik 86.5); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9653465346534653,
+   "time_s": 732.87,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 16 (2 petak, [-74, -82]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 85.9 tidak lebih tinggi dari urutan klasik 89.3); memakai planner klasik."
+   ],
+   "score": 89,
+   "scores": [
+    89
+   ],
+   "coverage": 0.9827586206896551,
+   "time_s": 547.33,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 17 (2 petak, [-44, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 86.3 tidak lebih tinggi dari urutan klasik 86.3); memakai planner klasik."
+   ],
+   "score": 87,
+   "scores": [
+    87
+   ],
+   "coverage": 1,
+   "time_s": 745.13,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 18 (2 petak, [-44, -82]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 85.9 tidak lebih tinggi dari urutan klasik 85.9); memakai planner klasik."
+   ],
+   "score": 86,
+   "scores": [
+    86
+   ],
+   "coverage": 0.9276807980049875,
+   "time_s": 573.68,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 19 (2 petak, [-14, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 84.0 tidak lebih tinggi dari urutan klasik 86.5); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9678217821782178,
+   "time_s": 690.52,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 20 (2 petak, [-14, -82]..[14, -24])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 86,
+   "scores": [
+    86
+   ],
+   "coverage": 0.9251870324189526,
+   "time_s": 549.92,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 21 (2 petak, [16, -82]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 91.2 tidak lebih tinggi dari urutan klasik 91.2); memakai planner klasik."
+   ],
+   "score": 91,
+   "scores": [
+    91
+   ],
+   "coverage": 0.9876847290640394,
+   "time_s": 480.4,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 22 (2 petak, [-74, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 84.0 tidak lebih tinggi dari urutan klasik 86.5); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9628712871287128,
+   "time_s": 717.88,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 23 (2 petak, [-44, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 86.3 tidak lebih tinggi dari urutan klasik 86.3); memakai planner klasik."
+   ],
+   "score": 87,
+   "scores": [
+    87
+   ],
+   "coverage": 1,
+   "time_s": 669.07,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "petak 24 (2 petak, [-14, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 86.5 tidak lebih tinggi dari urutan klasik 86.5); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85
+   ],
+   "coverage": 0.9678217821782178,
+   "time_s": 646.07,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": null,
+   "label": "tetap",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 98.2 tidak lebih tinggi dari urutan klasik 98.2); memakai planner klasik."
+   ],
+   "score": 99,
+   "scores": [
+    99
+   ],
+   "coverage": 1,
+   "time_s": 148.78,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 01 (1 petak, [-44, -112]..[-16, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 94.2 tidak lebih tinggi dari urutan klasik 95.3); memakai planner klasik."
+   ],
+   "score": 96,
+   "scores": [
+    96,
+    96,
+    96
+   ],
+   "coverage": 1,
+   "time_s": 389.8666666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 02 (1 petak, [52, -112]..[80, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 93.7 tidak lebih tinggi dari urutan klasik 95.1); memakai planner klasik."
+   ],
+   "score": 95,
+   "scores": [
+    95,
+    95,
+    95
+   ],
+   "coverage": 1,
+   "time_s": 397.6666666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 03 (1 petak, [83, -112]..[111, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 92.9 tidak lebih tinggi dari urutan klasik 94.4); memakai planner klasik."
+   ],
+   "score": 94.33333333333333,
+   "scores": [
+    94,
+    95,
+    94
+   ],
+   "coverage": 1,
+   "time_s": 420.22333333333336,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 04 (1 petak, [-74, -82]..[-46, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 94.5 tidak lebih tinggi dari urutan klasik 98.8); memakai planner klasik."
+   ],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 363.07,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 05 (1 petak, [-44, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 94.6 tidak lebih tinggi dari urutan klasik 98.3); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9896907216494846,
+   "time_s": 349.6333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 06 (1 petak, [-14, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.7 tidak lebih tinggi dari urutan klasik 98.3); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9862542955326461,
+   "time_s": 348.6333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 07 (1 petak, [16, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 94.8 tidak lebih tinggi dari urutan klasik 98.9); memakai planner klasik."
+   ],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 347.55,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 08 (1 petak, [-74, -52]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 94.4 tidak lebih tinggi dari urutan klasik 98.9); memakai planner klasik."
+   ],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 338.62,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 09 (1 petak, [-44, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 98.2 tidak lebih tinggi dari urutan klasik 98.3); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9896907216494846,
+   "time_s": 322.5566666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 10 (1 petak, [-14, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 98.0 tidak lebih tinggi dari urutan klasik 98.3); memakai planner klasik."
+   ],
+   "score": 98,
+   "scores": [
+    98,
+    98,
+    98
+   ],
+   "coverage": 0.9896907216494846,
+   "time_s": 326.09333333333336,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 11 (1 petak, [16, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 98.6 tidak lebih tinggi dari urutan klasik 98.9); memakai planner klasik."
+   ],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 318.5333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 12 (1 petak, [52, -52]..[80, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 97.8 tidak lebih tinggi dari urutan klasik 98.9); memakai planner klasik."
+   ],
+   "score": 99,
+   "scores": [
+    99,
+    99,
+    99
+   ],
+   "coverage": 1,
+   "time_s": 333.26,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 13 (2 petak, [-44, -112]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.9 tidak lebih tinggi dari urutan klasik 82.9); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85,
+    85,
+    85
+   ],
+   "coverage": 0.9678217821782178,
+   "time_s": 730.36,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 14 (2 petak, [52, -112]..[112, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.7 tidak lebih tinggi dari urutan klasik 82.9); memakai planner klasik."
+   ],
+   "score": 83,
+   "scores": [
+    83,
+    83,
+    83
+   ],
+   "coverage": 0.919047619047619,
+   "time_s": 631.9233333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 15 (2 petak, [-74, -82]..[-16, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 88,
+   "scores": [
+    88,
+    88,
+    88
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 627.5366666666666,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 16 (2 petak, [-74, -82]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 83.1 tidak lebih tinggi dari urutan klasik 86.0); memakai planner klasik."
+   ],
+   "score": 85,
+   "scores": [
+    85,
+    85,
+    85
+   ],
+   "coverage": 0.9269293924466339,
+   "time_s": 570.4233333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 17 (2 petak, [-44, -82]..[14, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 88,
+   "scores": [
+    88,
+    88,
+    88
+   ],
+   "coverage": 0.99,
+   "time_s": 604.3433333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 18 (2 petak, [-44, -82]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 85.1 tidak lebih tinggi dari urutan klasik 85.2); memakai planner klasik."
+   ],
+   "score": 84,
+   "scores": [
+    84,
+    84,
+    84
+   ],
+   "coverage": 0.9443059019118869,
+   "time_s": 653.66,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 19 (2 petak, [-14, -82]..[44, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89,
+    89,
+    89
+   ],
+   "coverage": 0.9933993399339934,
+   "time_s": 594.1333333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 20 (2 petak, [-14, -82]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 85.0 tidak lebih tinggi dari urutan klasik 85.2); memakai planner klasik."
+   ],
+   "score": 83,
+   "scores": [
+    83,
+    83,
+    83
+   ],
+   "coverage": 0.9351620947630922,
+   "time_s": 663.6866666666666,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 21 (2 petak, [16, -82]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 85.6 tidak lebih tinggi dari urutan klasik 86.2); memakai planner klasik."
+   ],
+   "score": 86,
+   "scores": [
+    86,
+    86,
+    86
+   ],
+   "coverage": 0.9975369458128078,
+   "time_s": 638.9666666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 22 (2 petak, [-74, -52]..[-16, -24])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89,
+    89,
+    89
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 593.99,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 23 (2 petak, [-44, -52]..[14, -24])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89,
+    89,
+    89
+   ],
+   "coverage": 0.99,
+   "time_s": 586.9233333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "petak 24 (2 petak, [-14, -52]..[44, -24])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 90,
+   "scores": [
+    90,
+    90,
+    90
+   ],
+   "coverage": 0.995049504950495,
+   "time_s": 553.7633333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    3.0,
+    90.0
+   ],
+   "label": "tetap",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 89,
+   "scores": [
+    89,
+    89,
+    89
+   ],
+   "coverage": 0.8725490196078431,
+   "time_s": 168.89666666666668,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 01 (1 petak, [-44, -112]..[-16, -84])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 91,
+   "scores": [
+    91,
+    91,
+    91
+   ],
+   "coverage": 0.9846938775510204,
+   "time_s": 461.0866666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 02 (1 petak, [52, -112]..[80, -84])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 90.66666666666667,
+   "scores": [
+    91,
+    91,
+    90
+   ],
+   "coverage": 0.9914965986394558,
+   "time_s": 486.4733333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 03 (1 petak, [83, -112]..[111, -84])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 90,
+   "scores": [
+    90,
+    90,
+    90
+   ],
+   "coverage": 0.9914965986394558,
+   "time_s": 501.56,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 04 (1 petak, [-74, -82]..[-46, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 91.33333333333333,
+   "scores": [
+    92,
+    91,
+    91
+   ],
+   "coverage": 0.9778911564625851,
+   "time_s": 448.71,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 05 (1 petak, [-44, -82]..[-16, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 93.66666666666667,
+   "scores": [
+    93,
+    94,
+    94
+   ],
+   "coverage": 0.9828178694158076,
+   "time_s": 396.44,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 06 (1 petak, [-14, -82]..[14, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 91,
+   "scores": [
+    91,
+    91,
+    91
+   ],
+   "coverage": 0.9587628865979382,
+   "time_s": 423.8,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 07 (1 petak, [16, -82]..[44, -54])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 92,
+   "scores": [
+    92,
+    92,
+    92
+   ],
+   "coverage": 0.9880952380952381,
+   "time_s": 437.52666666666664,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 08 (1 petak, [-74, -52]..[-46, -24])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 92.33333333333333,
+   "scores": [
+    92,
+    93,
+    92
+   ],
+   "coverage": 0.9863945578231292,
+   "time_s": 426.47333333333336,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 09 (1 petak, [-44, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 90.7 tidak lebih tinggi dari urutan klasik 91.9); memakai planner klasik."
+   ],
+   "score": 92,
+   "scores": [
+    92,
+    92,
+    92
+   ],
+   "coverage": 0.9621993127147767,
+   "time_s": 407.24,
+   "nospray_l": 0.8761904761904762,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 10 (1 petak, [-14, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 91.9 tidak lebih tinggi dari urutan klasik 96.1); memakai planner klasik."
+   ],
+   "score": 93.66666666666667,
+   "scores": [
+    93,
+    94,
+    94
+   ],
+   "coverage": 0.9828178694158076,
+   "time_s": 397.53000000000003,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 11 (1 petak, [16, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 92.6 tidak lebih tinggi dari urutan klasik 92.7); memakai planner klasik."
+   ],
+   "score": 93,
+   "scores": [
+    93,
+    93,
+    93
+   ],
+   "coverage": 0.9183673469387755,
+   "time_s": 335.95,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 12 (1 petak, [52, -52]..[80, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 91.5 tidak lebih tinggi dari urutan klasik 91.6); memakai planner klasik."
+   ],
+   "score": 93,
+   "scores": [
+    93,
+    93,
+    93
+   ],
+   "coverage": 0.9200680272108843,
+   "time_s": 362.5566666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 13 (2 petak, [-44, -112]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 83.0 tidak lebih tinggi dari urutan klasik 83.2); memakai planner klasik."
+   ],
+   "score": 82,
+   "scores": [
+    82,
+    82,
+    82
+   ],
+   "coverage": 0.9579207920792079,
+   "time_s": 813.0933333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 14 (2 petak, [52, -112]..[112, -84])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 80.5 tidak lebih tinggi dari urutan klasik 80.8); memakai planner klasik."
+   ],
+   "score": 79,
+   "scores": [
+    79,
+    79,
+    79
+   ],
+   "coverage": 0.9047619047619048,
+   "time_s": 915.0733333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 15 (2 petak, [-74, -82]..[-16, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 83.0 tidak lebih tinggi dari urutan klasik 83.1); memakai planner klasik."
+   ],
+   "score": 82,
+   "scores": [
+    82,
+    82,
+    82
+   ],
+   "coverage": 0.9595709570957095,
+   "time_s": 794.75,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 16 (2 petak, [-74, -82]..[-46, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 83.3 tidak lebih tinggi dari urutan klasik 83.5); memakai planner klasik."
+   ],
+   "score": 81,
+   "scores": [
+    81,
+    81,
+    81
+   ],
+   "coverage": 0.9408866995073891,
+   "time_s": 795.7033333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 17 (2 petak, [-44, -82]..[14, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.5 tidak lebih tinggi dari urutan klasik 82.6); memakai planner klasik."
+   ],
+   "score": 80,
+   "scores": [
+    80,
+    80,
+    80
+   ],
+   "coverage": 0.915,
+   "time_s": 782.5233333333333,
+   "nospray_l": 0.14285714285714285,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 18 (2 petak, [-44, -82]..[-16, -24])",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 82,
+   "scores": [
+    82,
+    82,
+    82
+   ],
+   "coverage": 0.970074812967581,
+   "time_s": 865.83,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 19 (2 petak, [-14, -82]..[44, -54])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.9 tidak lebih tinggi dari urutan klasik 83.0); memakai planner klasik."
+   ],
+   "score": 79.66666666666667,
+   "scores": [
+    79,
+    80,
+    80
+   ],
+   "coverage": 0.9174917491749175,
+   "time_s": 772.01,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 20 (2 petak, [-14, -82]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.3 tidak lebih tinggi dari urutan klasik 82.5); memakai planner klasik."
+   ],
+   "score": 80.33333333333333,
+   "scores": [
+    81,
+    80,
+    80
+   ],
+   "coverage": 0.9251870324189526,
+   "time_s": 735.0233333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 21 (2 petak, [16, -82]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 83.3 tidak lebih tinggi dari urutan klasik 83.5); memakai planner klasik."
+   ],
+   "score": 81,
+   "scores": [
+    81,
+    81,
+    81
+   ],
+   "coverage": 0.9425287356321839,
+   "time_s": 751.9766666666667,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 22 (2 petak, [-74, -52]..[-16, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.8 tidak lebih tinggi dari urutan klasik 82.8); memakai planner klasik."
+   ],
+   "score": 81,
+   "scores": [
+    81,
+    81,
+    81
+   ],
+   "coverage": 0.9405940594059405,
+   "time_s": 746.4433333333334,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 23 (2 petak, [-44, -52]..[14, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 82.3 tidak lebih tinggi dari urutan klasik 82.4); memakai planner klasik."
+   ],
+   "score": 80,
+   "scores": [
+    80,
+    80,
+    80
+   ],
+   "coverage": 0.9175,
+   "time_s": 710.9933333333333,
+   "nospray_l": 1.1523809523809523,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "petak 24 (2 petak, [-14, -52]..[44, -24])",
+   "planner_used": "classical",
+   "model_version": null,
+   "warnings": [
+    "Planner RL tidak dipakai (perkiraan skor rencana RL 83.1 tidak lebih tinggi dari urutan klasik 83.2); memakai planner klasik."
+   ],
+   "score": 84.66666666666667,
+   "scores": [
+    85,
+    85,
+    84
+   ],
+   "coverage": 0.9719471947194719,
+   "time_s": 712.4833333333333,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  },
+  {
+   "planner": "rl",
+   "wind": [
+    4.5,
+    225.0
+   ],
+   "label": "tetap",
+   "planner_used": "rl",
+   "model_version": "rl_coverage-v3-s2",
+   "warnings": [],
+   "score": 86.66666666666667,
+   "scores": [
+    88,
+    86,
+    86
+   ],
+   "coverage": 0.8137254901960784,
+   "time_s": 184.06666666666666,
+   "nospray_l": 0,
+   "collisions": 0,
+   "completed": true
+  }
+ ]
+}

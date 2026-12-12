@@ -53,6 +53,26 @@ Usulan lebih pendek dari baseline pada 5 dari 5 seed di semua ukuran; energi tur
 
 **Mengapa selisih kecil (± 2 %).** Jarak didominasi bolak-balik ke titik antar yang jauh (sekitar 20–160 m dari H), sedangkan titik ambil dekat H. Urutan hanya mengubah sebagian kecil panjang rute. Gap usulan terhadap pembanding SA di bawah 0,2 %, jadi hasilnya mendekati terbaik yang ditemukan SA; ini bukan bukti optimal.
 
+## 3a. Pembanding OR-Tools (2026-12-12)
+
+`python experiments/run_routing.py --ortools` (ortools 9.15, batas waktu 20 s untuk OR-Tools,
+Simulated Annealing, dan perbaikan lokal; 3 seed; hasil `experiments/results/routing_results_ortools.csv`).
+Jarak dihitung ulang dengan model biaya yang sama (`RoutingInstance.cost`); gap terhadap SA 20 s.
+Instans dibangun ulang oleh pembangkit sekarang, jadi jaraknya tidak sama dengan tabel bagian 3
+(5 seed, dibuat lebih awal); bandingkan antar metode di tabel ini saja.
+
+| Ukuran | Nearest Neighbor | Clarke-Wright | Usulan (CW + 2-opt + Or-opt) | OR-Tools 20 s |
+|---|---|---|---|---|
+| 10 node | 2839,7 m (gap 1,73 %) | 2833,9 m (1,47 %) | 2801,5 m (0,34 %), 0,01 s | 2800,6 m (0,29 %) |
+| 30 node | 8030,7 m (1,80 %) | 7974,4 m (1,09 %) | **7903,9 m (0,20 %)**, 0,20 s | 7907,4 m (0,25 %) |
+| 60 node | 15824,8 m (1,64 %) | 15762,2 m (1,24 %) | **15602,1 m (0,21 %)**, 3,3 s | 15623,1 m (0,34 %) |
+
+Semua solusi layak (0 pelanggaran, sortie sama). Usulan setara dengan OR-Tools (selisih ≤ 0,13 %):
+OR-Tools sedikit lebih pendek pada 10 node (0,9 m), usulan sedikit lebih pendek pada 30 dan 60 node,
+dengan waktu hitung jauh lebih kecil (0,01–3,3 s vs 20 s). Per seed: OR-Tools lebih pendek pada 3 dari 9
+instans (10 node seed 1 dan 2, 30 node seed 2; selisih 6–35 m), usulan lebih pendek pada 6. Model OR-Tools di sini: satu sortie =
+satu kendaraan, dimensi energi baterai (asumsi butir 38); bukan bukti optimal.
+
 ## 4. Kapan usulan unggul
 - **Coverage:** unggul besar ketika ketinggian bisa dinaikkan tanpa melanggar dosis dan tangki sering habis (lahan sedang–besar); sebagai contoh refill turun dari 24 ke 13 pada lahan besar. Unggul kecil bila hanya sudut yang berubah (lahan persegi panjang).
 - **Routing:** unggul konsisten tetapi tipis; makin banyak node dan makin berat batas baterai, makin besar peluang perbaikan lokal. Biayanya waktu hitung: 1,2 s untuk 60 node versus 0,01 s untuk baseline.

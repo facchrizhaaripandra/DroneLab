@@ -1,0 +1,1802 @@
+[
+  {
+    "case": "sawah petak 01, angin 1.5 m/s ke 0°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 243.9859445590319,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 255.17399999999998,
+      "collisions": 0,
+      "coverage": 98.16326530612245,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        97.96,
+        97.96,
+        98.47,
+        98.47,
+        97.96
+      ]
+    },
+    "time_rel": 0.04384480958470719,
+    "zone_same": true,
+    "coverage_diff": 1.8367346938775455,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 1.5 m/s ke 0°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 244.41422744239856,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 255.546,
+      "collisions": 0,
+      "coverage": 98.06122448979593,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        97.96,
+        98.47,
+        97.96,
+        97.45,
+        98.47
+      ]
+    },
+    "time_rel": 0.043560738800847744,
+    "zone_same": true,
+    "coverage_diff": 1.9387755102040671,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 1.5 m/s ke 0°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 311.7040669304254,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 314.92600000000004,
+      "collisions": 0,
+      "coverage": 98.6734693877551,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.47,
+        98.98,
+        97.96,
+        98.47,
+        99.49
+      ]
+    },
+    "time_rel": 0.010230762368221796,
+    "zone_same": true,
+    "coverage_diff": 1.3265306122448948,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 1.5 m/s ke 0°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 262.54323781963336,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 270.598,
+      "collisions": 0,
+      "coverage": 98.46938775510205,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.98,
+        97.96,
+        98.47,
+        98.47,
+        98.47
+      ]
+    },
+    "time_rel": 0.029766525178924644,
+    "zone_same": true,
+    "coverage_diff": 1.5306122448979522,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 3 m/s ke 90°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 341.313536852114,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 363.176,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.06019798430481637,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 3 m/s ke 90°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 360.0911671904228,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 380.06000000000006,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.052541264036144904,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 3 m/s ke 90°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 367.7939192163335,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 387.44,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.05070741478336385,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 3 m/s ke 90°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 374.41993902146595,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 393.694,
+      "collisions": 0,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.04895695890344802,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 4.5 m/s ke 225°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 437.120285353448,
+      "coverage": 99.8299319727891,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 464.90600000000006,
+      "collisions": 0,
+      "coverage": 98.77551020408164,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.98,
+        98.47,
+        99.49,
+        98.47,
+        98.47
+      ]
+    },
+    "time_rel": 0.059766306837408065,
+    "zone_same": true,
+    "coverage_diff": 1.0544217687074564,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 4.5 m/s ke 225°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 423.5639459840444,
+      "coverage": 99.8299319727891,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 454.2,
+      "collisions": 0,
+      "coverage": 98.57142857142858,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        97.96,
+        97.96,
+        98.98,
+        98.98,
+        98.98
+      ]
+    },
+    "time_rel": 0.06745058127687276,
+    "zone_same": true,
+    "coverage_diff": 1.2585034013605139,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 4.5 m/s ke 225°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 409.50656632126186,
+      "coverage": 97.84580498866212,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 426.47799999999995,
+      "collisions": 0,
+      "coverage": 97.34693877551021,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        96.94,
+        97.45,
+        97.45,
+        96.94,
+        97.96
+      ]
+    },
+    "time_rel": 0.039794394268257906,
+    "zone_same": true,
+    "coverage_diff": 0.4988662131519135,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 01, angin 4.5 m/s ke 225°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 416.99180973941316,
+      "coverage": 98.9795918367347,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 434.826,
+      "collisions": 0,
+      "coverage": 98.77551020408164,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.98,
+        97.96,
+        97.96,
+        100.0,
+        98.98
+      ]
+    },
+    "time_rel": 0.041014544347823874,
+    "zone_same": true,
+    "coverage_diff": 0.20408163265305745,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 1.5 m/s ke 0°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 266.55550775273457,
+      "coverage": 99.48453608247422,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 290.544,
+      "collisions": 0,
+      "coverage": 99.79381443298969,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.48,
+        100.0,
+        100.0,
+        100.0,
+        99.48
+      ]
+    },
+    "time_rel": 0.08256405999526892,
+    "zone_same": true,
+    "coverage_diff": -0.3092783505154699,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 1.5 m/s ke 0°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 258.8365565632964,
+      "coverage": 99.48453608247422,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 284.838,
+      "collisions": 0,
+      "coverage": 99.58762886597938,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        99.48,
+        99.48,
+        99.48,
+        99.48
+      ]
+    },
+    "time_rel": 0.09128502319460041,
+    "zone_same": true,
+    "coverage_diff": -0.10309278350516138,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 1.5 m/s ke 0°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 301.8667929997397,
+      "coverage": 99.48453608247422,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 321.854,
+      "collisions": 0,
+      "coverage": 99.89690721649484,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        100.0,
+        99.48,
+        100.0
+      ]
+    },
+    "time_rel": 0.06210022867592231,
+    "zone_same": true,
+    "coverage_diff": -0.4123711340206171,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 1.5 m/s ke 0°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 324.6871530704034,
+      "coverage": 99.31271477663229,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 339.64399999999995,
+      "collisions": 0,
+      "coverage": 99.89690721649484,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        99.48
+      ]
+    },
+    "time_rel": 0.044036835420606775,
+    "zone_same": true,
+    "coverage_diff": -0.584192439862548,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 3 m/s ke 90°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 292.3801456715713,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 310.812,
+      "collisions": 0,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.97,
+        98.97,
+        98.97,
+        98.97,
+        98.97
+      ]
+    },
+    "time_rel": 0.059302260943685244,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 3 m/s ke 90°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 290.70502361926344,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 309.49799999999993,
+      "collisions": 0,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.97,
+        98.97,
+        98.97,
+        98.97,
+        98.97
+      ]
+    },
+    "time_rel": 0.060720833028764305,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": true
+  },
+  {
+    "case": "sawah petak 10, angin 3 m/s ke 90°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 309.2787397353485,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 327.43600000000004,
+      "collisions": 0,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.97,
+        98.97,
+        98.97,
+        98.97,
+        98.97
+      ]
+    },
+    "time_rel": 0.055452852663273246,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 3 m/s ke 90°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 303.637361690274,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 322.25,
+      "collisions": 0,
+      "coverage": 98.96907216494846,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.97,
+        98.97,
+        98.97,
+        98.97,
+        98.97
+      ]
+    },
+    "time_rel": 0.057758381100778834,
+    "zone_same": true,
+    "coverage_diff": 0.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 4.5 m/s ke 225°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 316.8539770105204,
+      "coverage": 97.76632302405497,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 347.65600000000006,
+      "collisions": 0,
+      "coverage": 97.31958762886597,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        97.94,
+        96.91,
+        96.91,
+        97.94,
+        96.91
+      ]
+    },
+    "time_rel": 0.08859914107473957,
+    "zone_same": true,
+    "coverage_diff": 0.44673539518899474,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 4.5 m/s ke 225°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 346.74998294878645,
+      "coverage": 97.59450171821305,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 373.19,
+      "collisions": 0,
+      "coverage": 96.90721649484537,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        96.91,
+        97.42,
+        95.36,
+        97.42,
+        97.42
+      ]
+    },
+    "time_rel": 0.07084867507493112,
+    "zone_same": true,
+    "coverage_diff": 0.6872852233676809,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 4.5 m/s ke 225°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 327.27098830127443,
+      "coverage": 97.42268041237114,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 342.87,
+      "collisions": 0,
+      "coverage": 97.01030927835052,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        96.91,
+        96.91,
+        96.39,
+        97.42,
+        97.42
+      ]
+    },
+    "time_rel": 0.04549541137668964,
+    "zone_same": true,
+    "coverage_diff": 0.4123711340206171,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 10, angin 4.5 m/s ke 225°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 326.7375326733317,
+      "coverage": 97.76632302405497,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 343.19000000000005,
+      "collisions": 0,
+      "coverage": 97.01030927835052,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        97.42,
+        96.39,
+        96.39,
+        97.42,
+        97.42
+      ]
+    },
+    "time_rel": 0.047939821459449104,
+    "zone_same": true,
+    "coverage_diff": 0.7560137457044505,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 1.5 m/s ke 0°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 508.60192906803394,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 556.972,
+      "collisions": 0,
+      "coverage": 99.04761904761905,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.05,
+        99.05,
+        99.05,
+        99.05,
+        99.05
+      ]
+    },
+    "time_rel": 0.08684470840897934,
+    "zone_same": true,
+    "coverage_diff": 0.952380952380949,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 1.5 m/s ke 0°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 509.8730665053967,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 558.3340000000001,
+      "collisions": 0,
+      "coverage": 99.23809523809523,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.76,
+        99.05,
+        99.05,
+        99.76,
+        98.57
+      ]
+    },
+    "time_rel": 0.08679559814484403,
+    "zone_same": true,
+    "coverage_diff": 0.7619047619047734,
+    "pass": true,
+    "masked": true
+  },
+  {
+    "case": "sawah petak 14, angin 1.5 m/s ke 0°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 507.37844379566974,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 557.4559999999999,
+      "collisions": 0,
+      "coverage": 98.85714285714286,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.52,
+        98.57,
+        99.05,
+        99.05,
+        98.1
+      ]
+    },
+    "time_rel": 0.08983230282628615,
+    "zone_same": true,
+    "coverage_diff": 1.1428571428571388,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 1.5 m/s ke 0°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 507.4729941025384,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 557.4399999999999,
+      "collisions": 0,
+      "coverage": 98.42857142857142,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.05,
+        97.86,
+        98.81,
+        98.1,
+        98.33
+      ]
+    },
+    "time_rel": 0.08963656339240376,
+    "zone_same": true,
+    "coverage_diff": 1.5714285714285836,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 3 m/s ke 90°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 606.391747444045,
+      "coverage": 100.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 654.9399999999999,
+      "collisions": 0,
+      "coverage": 99.95238095238095,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        99.76,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.07412625974280843,
+    "zone_same": true,
+    "coverage_diff": 0.047619047619051,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 3 m/s ke 90°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 613.815816095235,
+      "coverage": 99.84126984126983,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 665.714,
+      "collisions": 0,
+      "coverage": 99.57142857142857,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.29,
+        99.52,
+        100.0,
+        99.29,
+        99.76
+      ]
+    },
+    "time_rel": 0.0779586788091658,
+    "zone_same": true,
+    "coverage_diff": 0.26984126984126533,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 3 m/s ke 90°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 611.1116068177803,
+      "coverage": 99.94708994708994,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 664.366,
+      "collisions": 0,
+      "coverage": 99.47619047619047,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.05,
+        99.76,
+        100.0,
+        99.29,
+        99.29
+      ]
+    },
+    "time_rel": 0.08015821577597243,
+    "zone_same": true,
+    "coverage_diff": 0.47089947089946804,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 3 m/s ke 90°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 615.7800023441773,
+      "coverage": 99.86772486772487,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 667.4220000000001,
+      "collisions": 0,
+      "coverage": 99.95238095238095,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        99.76,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.07737533023457843,
+    "zone_same": true,
+    "coverage_diff": -0.08465608465607488,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 4.5 m/s ke 225°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 883.4209619379498,
+      "coverage": 99.6031746031746,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 944.0019999999998,
+      "collisions": 0,
+      "coverage": 95.57142857142858,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        95.48,
+        95.48,
+        95.71,
+        95.71,
+        95.48
+      ]
+    },
+    "time_rel": 0.06417469249222998,
+    "zone_same": true,
+    "coverage_diff": 4.03174603174601,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 4.5 m/s ke 225°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 884.829444733603,
+      "coverage": 99.44444444444446,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 938.586,
+      "collisions": 0,
+      "coverage": 97.76190476190476,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.57,
+        97.86,
+        96.43,
+        97.86,
+        98.1
+      ]
+    },
+    "time_rel": 0.057273979439707134,
+    "zone_same": true,
+    "coverage_diff": 1.6825396825396979,
+    "pass": true,
+    "masked": true
+  },
+  {
+    "case": "sawah petak 14, angin 4.5 m/s ke 225°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 905.0943001593689,
+      "coverage": 96.03174603174604,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 949.1700000000001,
+      "collisions": 0,
+      "coverage": 96.0952380952381,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        95.48,
+        96.43,
+        96.9,
+        95.48,
+        96.19
+      ]
+    },
+    "time_rel": 0.04643604395485651,
+    "zone_same": true,
+    "coverage_diff": -0.06349206349206327,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 14, angin 4.5 m/s ke 225°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 899.5026963629223,
+      "coverage": 96.61375661375662,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 948.658,
+      "collisions": 0,
+      "coverage": 96.71428571428572,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        96.19,
+        96.43,
+        97.62,
+        96.67,
+        96.67
+      ]
+    },
+    "time_rel": 0.05181562126401478,
+    "zone_same": true,
+    "coverage_diff": -0.10052910052910136,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 1.5 m/s ke 0°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 664.5408467456588,
+      "coverage": 99.58333333333334,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 698.3280000000002,
+      "collisions": 0,
+      "coverage": 99.9,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.75,
+        100.0,
+        100.0,
+        99.75,
+        100.0
+      ]
+    },
+    "time_rel": 0.048382927871059765,
+    "zone_same": true,
+    "coverage_diff": -0.3166666666666629,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 1.5 m/s ke 0°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 657.7719827972068,
+      "coverage": 99.05555555555554,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 692.0440000000001,
+      "collisions": 0,
+      "coverage": 98.9,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        98.75,
+        98.75,
+        99.25,
+        98.75,
+        99.0
+      ]
+    },
+    "time_rel": 0.04952288756609888,
+    "zone_same": true,
+    "coverage_diff": 0.15555555555553724,
+    "pass": true,
+    "masked": true
+  },
+  {
+    "case": "sawah petak 17, angin 1.5 m/s ke 0°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 756.6076051742218,
+      "coverage": 99.5,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 783.092,
+      "collisions": 0,
+      "coverage": 99.7,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.5,
+        99.75,
+        99.75,
+        100.0,
+        99.5
+      ]
+    },
+    "time_rel": 0.033820285261218566,
+    "zone_same": true,
+    "coverage_diff": -0.20000000000000284,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 1.5 m/s ke 0°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 730.3253059259763,
+      "coverage": 99.58333333333334,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 763.804,
+      "collisions": 0,
+      "coverage": 99.85,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        99.5,
+        100.0,
+        99.75
+      ]
+    },
+    "time_rel": 0.043831524938365965,
+    "zone_same": true,
+    "coverage_diff": -0.2666666666666515,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 3 m/s ke 90°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 529.0692466230694,
+      "coverage": 99.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 575.382,
+      "collisions": 0,
+      "coverage": 98.9,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.0,
+        98.5,
+        99.0,
+        99.0,
+        99.0
+      ]
+    },
+    "time_rel": 0.08049044526406905,
+    "zone_same": true,
+    "coverage_diff": 0.09999999999999432,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 3 m/s ke 90°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 527.5692223884346,
+      "coverage": 98.5,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 572.992,
+      "collisions": 0,
+      "coverage": 98.9,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.0,
+        99.0,
+        98.5,
+        99.0,
+        99.0
+      ]
+    },
+    "time_rel": 0.07927296997438948,
+    "zone_same": true,
+    "coverage_diff": -0.4000000000000057,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 3 m/s ke 90°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 518.8912445585532,
+      "coverage": 98.5,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 564.3080000000001,
+      "collisions": 0,
+      "coverage": 98.9,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.0,
+        99.0,
+        98.5,
+        99.0,
+        99.0
+      ]
+    },
+    "time_rel": 0.08048221085195825,
+    "zone_same": true,
+    "coverage_diff": -0.4000000000000057,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 3 m/s ke 90°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 528.1330870387466,
+      "coverage": 99.0,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 577.008,
+      "collisions": 0,
+      "coverage": 98.8,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        99.0,
+        99.0,
+        98.5,
+        98.5,
+        99.0
+      ]
+    },
+    "time_rel": 0.08470404736373408,
+    "zone_same": true,
+    "coverage_diff": 0.20000000000000284,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 4.5 m/s ke 225°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 843.3580241145836,
+      "coverage": 95.41666666666669,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 894.0319999999999,
+      "collisions": 0,
+      "coverage": 95.45,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        96.5,
+        96.75,
+        93.0,
+        95.75,
+        95.25
+      ]
+    },
+    "time_rel": 0.0566802708241051,
+    "zone_same": true,
+    "coverage_diff": -0.03333333333331723,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 4.5 m/s ke 225°: urutan dibalik",
+    "kind": "spray",
+    "env": {
+      "time": 875.9430265521966,
+      "coverage": 95.77777777777777,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 924.892,
+      "collisions": 0,
+      "coverage": 93.15,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        92.75,
+        94.0,
+        92.75,
+        93.25,
+        93.0
+      ]
+    },
+    "time_rel": 0.05292398836599678,
+    "zone_same": true,
+    "coverage_diff": 2.6277777777777658,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 4.5 m/s ke 225°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 861.2640875121602,
+      "coverage": 93.25,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 906.316,
+      "collisions": 0,
+      "coverage": 94.25,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        94.75,
+        95.0,
+        93.25,
+        93.5,
+        94.75
+      ]
+    },
+    "time_rel": 0.04970883498453054,
+    "zone_same": true,
+    "coverage_diff": -1.0,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "sawah petak 17, angin 4.5 m/s ke 225°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 859.1540237383012,
+      "coverage": 91.66666666666669,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 911.1619999999999,
+      "collisions": 0,
+      "coverage": 91.0,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        91.0,
+        90.25,
+        92.5,
+        91.5,
+        89.75
+      ]
+    },
+    "time_rel": 0.05707873710898685,
+    "zone_same": true,
+    "coverage_diff": 0.6666666666666856,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 1.5 m/s ke 0°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 141.08015908266628,
+      "coverage": 98.69281045751634,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 150.612,
+      "collisions": 0,
+      "coverage": 99.70588235294117,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        98.53,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.06328739354987459,
+    "zone_same": true,
+    "coverage_diff": -1.0130718954248294,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 1.5 m/s ke 0°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 129.8736780700398,
+      "coverage": 95.58823529411765,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 141.19,
+      "collisions": 0,
+      "coverage": 68.82352941176471,
+      "zone": true,
+      "zone_amount": 6.850000000000002,
+      "coverage_seeds": [
+        67.65,
+        69.12,
+        70.59,
+        67.65,
+        69.12
+      ]
+    },
+    "time_rel": 0.08014959933394855,
+    "zone_same": false,
+    "coverage_diff": 26.764705882352942,
+    "pass": false,
+    "masked": true
+  },
+  {
+    "case": "lahan tetap, angin 1.5 m/s ke 0°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 164.94282195799414,
+      "coverage": 98.69281045751634,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 171.18800000000002,
+      "collisions": 0,
+      "coverage": 99.70588235294117,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        98.53,
+        100.0,
+        100.0
+      ]
+    },
+    "time_rel": 0.03648140081083881,
+    "zone_same": true,
+    "coverage_diff": -1.0130718954248294,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 1.5 m/s ke 0°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 161.74219621684395,
+      "coverage": 98.69281045751634,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 169.51,
+      "collisions": 0,
+      "coverage": 99.41176470588235,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        100.0,
+        100.0,
+        98.53,
+        100.0,
+        98.53
+      ]
+    },
+    "time_rel": 0.04582504739045508,
+    "zone_same": true,
+    "coverage_diff": -0.7189542483660034,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 3 m/s ke 90°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 140.03906661768082,
+      "coverage": 87.25490196078432,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 148.816,
+      "collisions": 0,
+      "coverage": 84.11764705882354,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        80.88,
+        83.82,
+        86.76,
+        85.29,
+        83.82
+      ]
+    },
+    "time_rel": 0.05897842558810333,
+    "zone_same": true,
+    "coverage_diff": 3.1372549019607874,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 3 m/s ke 90°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 129.2981312929234,
+      "coverage": 84.80392156862744,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 138.41799999999998,
+      "collisions": 0,
+      "coverage": 87.94117647058823,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        89.71,
+        88.24,
+        86.76,
+        89.71,
+        85.29
+      ]
+    },
+    "time_rel": 0.06588643606378211,
+    "zone_same": true,
+    "coverage_diff": -3.1372549019607874,
+    "pass": true,
+    "masked": true
+  },
+  {
+    "case": "lahan tetap, angin 3 m/s ke 90°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 139.71739896401834,
+      "coverage": 85.7843137254902,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 148.658,
+      "collisions": 0,
+      "coverage": 83.82352941176471,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        83.82,
+        82.35,
+        86.76,
+        83.82,
+        82.35
+      ]
+    },
+    "time_rel": 0.06014207803133127,
+    "zone_same": true,
+    "coverage_diff": 1.9607843137254832,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 3 m/s ke 90°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 153.3213230311042,
+      "coverage": 87.25490196078432,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 160.526,
+      "collisions": 0,
+      "coverage": 86.47058823529412,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        86.76,
+        86.76,
+        88.24,
+        85.29,
+        85.29
+      ]
+    },
+    "time_rel": 0.04488168252430009,
+    "zone_same": true,
+    "coverage_diff": 0.7843137254902075,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 4.5 m/s ke 225°: urutan klasik",
+    "kind": "spray",
+    "env": {
+      "time": 165.83751406301957,
+      "coverage": 81.5359477124183,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 156.44,
+      "collisions": 0,
+      "coverage": 80.88235294117648,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        80.88,
+        79.41,
+        82.35,
+        80.88,
+        80.88
+      ]
+    },
+    "time_rel": 0.060071043614290276,
+    "zone_same": true,
+    "coverage_diff": 0.6535947712418277,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 4.5 m/s ke 225°: urutan dibalik (ditopeng)",
+    "kind": "spray",
+    "env": {
+      "time": 147.11854479990947,
+      "coverage": 81.69934640522875,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 139.35399999999998,
+      "collisions": 0,
+      "coverage": 79.11764705882352,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        80.88,
+        77.94,
+        75.0,
+        80.88,
+        80.88
+      ]
+    },
+    "time_rel": 0.05571813367330315,
+    "zone_same": true,
+    "coverage_diff": 2.5816993464052302,
+    "pass": true,
+    "masked": true
+  },
+  {
+    "case": "lahan tetap, angin 4.5 m/s ke 225°: urutan acak 0",
+    "kind": "spray",
+    "env": {
+      "time": 158.54653549593456,
+      "coverage": 81.69934640522877,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 151.178,
+      "collisions": 0,
+      "coverage": 79.99999999999999,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        80.88,
+        77.94,
+        80.88,
+        82.35,
+        77.94
+      ]
+    },
+    "time_rel": 0.04874079228415885,
+    "zone_same": true,
+    "coverage_diff": 1.6993464052287806,
+    "pass": true,
+    "masked": false
+  },
+  {
+    "case": "lahan tetap, angin 4.5 m/s ke 225°: urutan acak 1",
+    "kind": "spray",
+    "env": {
+      "time": 143.4218999843578,
+      "coverage": 81.37254901960785,
+      "zone": false,
+      "zone_amount": 0
+    },
+    "sim": {
+      "ok": true,
+      "time": 138.892,
+      "collisions": 0,
+      "coverage": 77.6470588235294,
+      "zone": false,
+      "zone_amount": 0,
+      "coverage_seeds": [
+        77.94,
+        77.94,
+        76.47,
+        77.94,
+        77.94
+      ]
+    },
+    "time_rel": 0.03261454932147134,
+    "zone_same": true,
+    "coverage_diff": 3.7254901960784395,
+    "pass": true,
+    "masked": false
+  }
+]

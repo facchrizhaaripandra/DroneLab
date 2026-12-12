@@ -33,6 +33,10 @@ class RoutingPlanner(Planner):
         if method not in METHODS:
             raise ValueError(f"method tidak dikenal: {method!r}; pilih salah satu dari {METHODS}")
         inst = RoutingInstance(problem, reserve=self.config.get("battery_reserve"))
+        if inst.fixed_order:
+            # paket undian simulator: urutan daftar adalah urutan yang diterima simulator
+            order = list(range(inst.n))
+            return inst.build_plan(order, {"method": method, "fixed_order": True})
         if method == "nearest_neighbor":
             order = nearest_neighbor(inst)
         elif method == "clarke_wright":

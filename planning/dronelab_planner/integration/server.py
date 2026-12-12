@@ -9,8 +9,8 @@ Dokumentasi interaktif: http://127.0.0.1:8001/docs.
 
 Endpoint (JSON):
     GET  /health        -> {"status": "ok", "planner": "ok", "api_version": "1",
-                            "contract": "0.2.1"}
-    POST /plan          -> kontrak gateway v0.2.1, lihat integration/contract.py::plan_gateway
+                            "contract": "0.2.2"}
+    POST /plan          -> kontrak gateway v0.2.2, lihat integration/contract.py::plan_gateway
     POST /api/v1/plan   -> format lama {config} | {mission}, lihat adapter.py::plan_response
 Semua galat berbentuk {"error": {"code": ..., "message": ...}} seperti gateway:
 bad_json 400, bad_request 400, not_found 404, method_not_allowed 405, too_large 413,
@@ -200,10 +200,16 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=int(os.environ.get("PLANNER_PORT", DEFAULT_PORT)))
     ap.add_argument("--cors", action="store_true", help="izinkan CORS (pengembangan)")
     ap.add_argument("--verbose", action="store_true", help="log setiap permintaan")
+    ap.add_argument("--planner", choices=("classical", "rl"), default=None,
+                    help="planner bila permintaan tidak mengirim params.planner "
+                         "(sama dengan env DRONELAB_PLANNER; bawaan classical)")
     args = ap.parse_args()
+    if args.planner:
+        os.environ["DRONELAB_PLANNER"] = args.planner
     server = create_server(args.host, args.port, args.cors, args.verbose)
+    from dronelab_planner.integration.contract import default_planner
     print(f"Planner B siap di http://{args.host}:{server.server_address[1]}  "
-          "(Ctrl+C untuk berhenti; dokumentasi di /docs)")
+          f"(planner bawaan: {default_planner()}; Ctrl+C untuk berhenti; dokumentasi di /docs)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -29,6 +29,7 @@ def load_sim_params() -> dict[str, Any]:
 def planner_constants() -> dict[str, float]:
     """Konstanta yang dipakai planner B dan lingkungan latih, dengan kunci jalur sim-params."""
     from dronelab_planner.core import simdose
+    from dronelab_planner.core.padservice import M3_SCORE, PAD_SERVICE
     from dronelab_planner.core.planner import DEFAULT_COMMON
     from dronelab_planner.integration.adapter import MAX_STATEMENTS
 
@@ -42,6 +43,8 @@ def planner_constants() -> dict[str, float]:
         "battery_default.drain_kg": DEFAULT_COMMON["drain_kg"],
         "flight.max_alt": DEFAULT_COMMON["y_max"],
         "dsl.max_statements": MAX_STATEMENTS,
+        **{f"pad_service.{k}": v for k, v in PAD_SERVICE.items()},
+        **{f"m3_score.{k}": v for k, v in M3_SCORE.items()},
     }
 
 

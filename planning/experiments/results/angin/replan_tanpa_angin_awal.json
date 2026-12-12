@@ -1,0 +1,1622 @@
+[
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9132653061224489,
+    "nospray_l": 0,
+    "waste": 0.1603151122381893,
+    "run_score": 92,
+    "completed": true,
+    "time_s": 246.86,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 1,
+    "coverage": 1,
+    "nospray_l": 0,
+    "waste": 0.1846584699453557,
+    "run_score": 95,
+    "completed": true,
+    "time_s": 345.06,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 1,
+    "nospray_l": 0,
+    "waste": 0.15232630757220986,
+    "run_score": 96,
+    "completed": true,
+    "time_s": 339.78,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.826530612244898,
+    "nospray_l": 0,
+    "waste": 0.1364096896011795,
+    "run_score": 74,
+    "completed": false,
+    "time_s": 248,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 1,
+    "coverage": 0.9948979591836735,
+    "nospray_l": 0,
+    "waste": 0.15798695115655756,
+    "run_score": 89,
+    "completed": true,
+    "time_s": 499.88,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 2,
+    "coverage": 0.9795918367346939,
+    "nospray_l": 0,
+    "waste": 0.08635205589365004,
+    "run_score": 93,
+    "completed": true,
+    "time_s": 431.4,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.8316326530612245,
+    "nospray_l": 0,
+    "waste": 0.21685845261483724,
+    "run_score": 72,
+    "completed": false,
+    "time_s": 247.66,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 1,
+    "coverage": 1,
+    "nospray_l": 0,
+    "waste": 0.194033361847733,
+    "run_score": 88,
+    "completed": true,
+    "time_s": 476.93,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 2,
+    "coverage": 0.9795918367346939,
+    "nospray_l": 0,
+    "waste": 0.18606609186363518,
+    "run_score": 92,
+    "completed": true,
+    "time_s": 384.98,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.7346938775510204,
+    "nospray_l": 0,
+    "waste": 0.23042757179207515,
+    "run_score": 67,
+    "completed": false,
+    "time_s": 249.56,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.7346938775510204,
+    "nospray_l": 0,
+    "waste": 0.23042757179207515,
+    "run_score": 67,
+    "completed": false,
+    "time_s": 249.56,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 5,
+    "replans": 1,
+    "coverage": 0.826530612244898,
+    "nospray_l": 0,
+    "waste": 0.17006257041326617,
+    "run_score": 65,
+    "completed": false,
+    "time_s": 664.87,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.7346938775510204,
+    "nospray_l": 0,
+    "waste": 0.2776844070961706,
+    "run_score": 66,
+    "completed": false,
+    "time_s": 248.85,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 1,
+    "coverage": 0.923469387755102,
+    "nospray_l": 0,
+    "waste": 0.21920428541346135,
+    "run_score": 78,
+    "completed": true,
+    "time_s": 531.97,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 2,
+    "coverage": 0.9285714285714286,
+    "nospray_l": 0,
+    "waste": 0.21451156696565502,
+    "run_score": 83,
+    "completed": true,
+    "time_s": 451.65,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.6581632653061225,
+    "nospray_l": 0,
+    "waste": 0.354555348258706,
+    "run_score": 61,
+    "completed": false,
+    "time_s": 252.48,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.6581632653061225,
+    "nospray_l": 0,
+    "waste": 0.354555348258706,
+    "run_score": 61,
+    "completed": false,
+    "time_s": 252.48,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 01",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.6581632653061225,
+    "nospray_l": 0,
+    "waste": 0.354555348258706,
+    "run_score": 61,
+    "completed": false,
+    "time_s": 252.48,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9484536082474226,
+    "nospray_l": 0,
+    "waste": 0.118358585858586,
+    "run_score": 95,
+    "completed": true,
+    "time_s": 269.57,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 1,
+    "coverage": 0.979381443298969,
+    "nospray_l": 0,
+    "waste": 0.1259604654522586,
+    "run_score": 95,
+    "completed": true,
+    "time_s": 353.52,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 2,
+    "coverage": 0.9845360824742269,
+    "nospray_l": 0,
+    "waste": 0.07062753783684,
+    "run_score": 96,
+    "completed": true,
+    "time_s": 340.95,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9690721649484536,
+    "nospray_l": 0,
+    "waste": 0.10577777773068286,
+    "run_score": 96,
+    "completed": true,
+    "time_s": 271.43,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 1,
+    "coverage": 0.9690721649484536,
+    "nospray_l": 0,
+    "waste": 0.10577777773068286,
+    "run_score": 96,
+    "completed": true,
+    "time_s": 319.51,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 2,
+    "coverage": 0.9948453608247423,
+    "nospray_l": 0,
+    "waste": 0.10664550264550292,
+    "run_score": 97,
+    "completed": true,
+    "time_s": 320.41,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.8865979381443299,
+    "nospray_l": 0,
+    "waste": 0.17055555541105955,
+    "run_score": 76,
+    "completed": false,
+    "time_s": 270.15,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.8865979381443299,
+    "nospray_l": 0,
+    "waste": 0.17055555541105955,
+    "run_score": 76,
+    "completed": false,
+    "time_s": 270.15,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 2,
+    "coverage": 0.9484536082474226,
+    "nospray_l": 0,
+    "waste": 0.07378875807274207,
+    "run_score": 91,
+    "completed": true,
+    "time_s": 430.29,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.7010309278350515,
+    "nospray_l": 2.583333333333333,
+    "waste": 0.2042863968688412,
+    "run_score": 66,
+    "completed": false,
+    "time_s": 274.5,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.7010309278350515,
+    "nospray_l": 2.583333333333333,
+    "waste": 0.2042863968688412,
+    "run_score": 66,
+    "completed": false,
+    "time_s": 274.5,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 3,
+    "coverage": 0.8711340206185567,
+    "nospray_l": 2.583333333333333,
+    "waste": 0.20192591038588378,
+    "run_score": 72,
+    "completed": false,
+    "time_s": 486.37,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.6752577319587629,
+    "nospray_l": 0,
+    "waste": 0.2442771073326051,
+    "run_score": 64,
+    "completed": false,
+    "time_s": 271.28,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 5,
+    "replans": 1,
+    "coverage": 0.8247422680412371,
+    "nospray_l": 0,
+    "waste": 0.21192834760229953,
+    "run_score": 65,
+    "completed": false,
+    "time_s": 574.73,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 3,
+    "coverage": 0.7164948453608248,
+    "nospray_l": 0,
+    "waste": 0.1005695281051072,
+    "run_score": 59,
+    "completed": false,
+    "time_s": 560.97,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.5515463917525774,
+    "nospray_l": 1.7,
+    "waste": 0.2864926601940897,
+    "run_score": 57,
+    "completed": false,
+    "time_s": 279.68,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.5515463917525774,
+    "nospray_l": 1.7,
+    "waste": 0.2864926601940897,
+    "run_score": 57,
+    "completed": false,
+    "time_s": 279.68,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 10",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 5,
+    "replans": 3,
+    "coverage": 0.6649484536082474,
+    "nospray_l": 1.7,
+    "waste": 0.21174067893802684,
+    "run_score": 59,
+    "completed": false,
+    "time_s": 548.54,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9547619047619048,
+    "nospray_l": 0,
+    "waste": 0.12306289881494921,
+    "run_score": 84,
+    "completed": true,
+    "time_s": 516.75,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9547619047619048,
+    "nospray_l": 0,
+    "waste": 0.12306289881494921,
+    "run_score": 84,
+    "completed": true,
+    "time_s": 516.75,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 5,
+    "replans": 4,
+    "coverage": 1,
+    "nospray_l": 0,
+    "waste": 0.08766441724808391,
+    "run_score": 79,
+    "completed": true,
+    "time_s": 717.45,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.930952380952381,
+    "nospray_l": 0,
+    "waste": 0.13696323756564674,
+    "run_score": 83,
+    "completed": true,
+    "time_s": 519.02,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.930952380952381,
+    "nospray_l": 0,
+    "waste": 0.13696323756564674,
+    "run_score": 83,
+    "completed": true,
+    "time_s": 519.02,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 1,
+    "coverage": 1,
+    "nospray_l": 0,
+    "waste": 0.12041381467579228,
+    "run_score": 78,
+    "completed": true,
+    "time_s": 732.02,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9023809523809524,
+    "nospray_l": 0,
+    "waste": 0.16331746031745933,
+    "run_score": 69,
+    "completed": true,
+    "time_s": 525.46,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.9023809523809524,
+    "nospray_l": 0,
+    "waste": 0.16331746031745933,
+    "run_score": 69,
+    "completed": true,
+    "time_s": 525.46,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 1,
+    "coverage": 0.9666666666666667,
+    "nospray_l": 0,
+    "waste": 0.09135361001397761,
+    "run_score": 67,
+    "completed": true,
+    "time_s": 706.21,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.719047619047619,
+    "nospray_l": 0,
+    "waste": 0.21563067150635082,
+    "run_score": 62,
+    "completed": false,
+    "time_s": 529.42,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.719047619047619,
+    "nospray_l": 0,
+    "waste": 0.21563067150635082,
+    "run_score": 62,
+    "completed": false,
+    "time_s": 529.42,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.719047619047619,
+    "nospray_l": 0,
+    "waste": 0.21563067150635082,
+    "run_score": 62,
+    "completed": false,
+    "time_s": 529.42,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.8238095238095238,
+    "nospray_l": 0,
+    "waste": 0.20322826639552474,
+    "run_score": 60,
+    "completed": false,
+    "time_s": 535.32,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 1,
+    "coverage": 0.9880952380952381,
+    "nospray_l": 0,
+    "waste": 0.17808380370374713,
+    "run_score": 66,
+    "completed": true,
+    "time_s": 754.24,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 3,
+    "coverage": 0.9904761904761905,
+    "nospray_l": 0,
+    "waste": 0.10434578213540782,
+    "run_score": 67,
+    "completed": true,
+    "time_s": 807.27,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.669047619047619,
+    "nospray_l": 0,
+    "waste": 0.2661358092690596,
+    "run_score": 53,
+    "completed": false,
+    "time_s": 543.58,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.669047619047619,
+    "nospray_l": 0,
+    "waste": 0.2661358092690596,
+    "run_score": 53,
+    "completed": false,
+    "time_s": 543.58,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 14",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 0,
+    "coverage": 0.669047619047619,
+    "nospray_l": 0,
+    "waste": 0.2661358092690596,
+    "run_score": 53,
+    "completed": false,
+    "time_s": 543.58,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.9575,
+    "nospray_l": 4.1000000000000005,
+    "waste": 0.07835481422912126,
+    "run_score": 80,
+    "completed": true,
+    "time_s": 651.66,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.9575,
+    "nospray_l": 4.1000000000000005,
+    "waste": 0.07835481422912126,
+    "run_score": 80,
+    "completed": true,
+    "time_s": 651.66,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 3,
+    "coverage": 0.99,
+    "nospray_l": 0,
+    "waste": 0.059794628751974825,
+    "run_score": 82,
+    "completed": true,
+    "time_s": 634.96,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.9525,
+    "nospray_l": 4.050000000000001,
+    "waste": 0.08506944408965501,
+    "run_score": 80,
+    "completed": true,
+    "time_s": 656.17,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.9525,
+    "nospray_l": 4.050000000000001,
+    "waste": 0.08506944408965501,
+    "run_score": 80,
+    "completed": true,
+    "time_s": 656.17,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 3,
+    "coverage": 0.9575,
+    "nospray_l": 0,
+    "waste": 0.03743295804112887,
+    "run_score": 81,
+    "completed": true,
+    "time_s": 663.66,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.905,
+    "nospray_l": 8.033333333333335,
+    "waste": 0.11504928016710808,
+    "run_score": 75,
+    "completed": true,
+    "time_s": 652.63,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 6,
+    "replans": 1,
+    "coverage": 0.9325,
+    "nospray_l": 8.033333333333335,
+    "waste": 0.11958942192111223,
+    "run_score": 75,
+    "completed": true,
+    "time_s": 889.76,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 3,
+    "coverage": 0.99,
+    "nospray_l": 0,
+    "waste": 0.08493353028065012,
+    "run_score": 79,
+    "completed": true,
+    "time_s": 647.4,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.74,
+    "nospray_l": 10.416666666666668,
+    "waste": 0.15957575378417965,
+    "run_score": 62,
+    "completed": false,
+    "time_s": 663.75,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.74,
+    "nospray_l": 10.416666666666668,
+    "waste": 0.15957575378417965,
+    "run_score": 62,
+    "completed": false,
+    "time_s": 663.75,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 7,
+    "replans": 6,
+    "coverage": 0.82,
+    "nospray_l": 0,
+    "waste": 0.1169015652249048,
+    "run_score": 66,
+    "completed": false,
+    "time_s": 1204.24,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.845,
+    "nospray_l": 11.75,
+    "waste": 0.13315696668252447,
+    "run_score": 66,
+    "completed": false,
+    "time_s": 654.34,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 6,
+    "replans": 1,
+    "coverage": 0.9225,
+    "nospray_l": 11.75,
+    "waste": 0.13322891904628445,
+    "run_score": 74,
+    "completed": true,
+    "time_s": 914.07,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 5,
+    "replans": 4,
+    "coverage": 0.9675,
+    "nospray_l": 0,
+    "waste": 0.09344248785819777,
+    "run_score": 77,
+    "completed": true,
+    "time_s": 726.26,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 4,
+    "replans": 0,
+    "coverage": 0.6,
+    "nospray_l": 15.716666666666665,
+    "waste": 0.229718873632058,
+    "run_score": 54,
+    "completed": false,
+    "time_s": 673.62,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 10,
+    "replans": 1,
+    "coverage": 0.5775,
+    "nospray_l": 15.716666666666665,
+    "waste": 0.24318807126670267,
+    "run_score": 53,
+    "completed": false,
+    "time_s": 1459.73,
+    "collisions": 0
+  },
+  {
+    "world": "sawah petak 17",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 8,
+    "replans": 2,
+    "coverage": 0.735,
+    "nospray_l": 15.716666666666665,
+    "waste": 0.17375987597069292,
+    "run_score": 61,
+    "completed": false,
+    "time_s": 1195.8,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 1,
+    "replans": 0,
+    "coverage": 0.8823529411764706,
+    "nospray_l": 18.949999999999992,
+    "waste": 0.17631578947368415,
+    "run_score": 76,
+    "completed": false,
+    "time_s": 139.43,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.9558823529411765,
+    "nospray_l": 18.949999999999992,
+    "waste": 0.19420903954802246,
+    "run_score": 93,
+    "completed": true,
+    "time_s": 175.66,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      1.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.9558823529411765,
+    "nospray_l": 18.949999999999992,
+    "waste": 0.19420903954802246,
+    "run_score": 93,
+    "completed": true,
+    "time_s": 175.66,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 1,
+    "replans": 0,
+    "coverage": 0.8235294117647058,
+    "nospray_l": 6.550000000000002,
+    "waste": 0.18521126760563372,
+    "run_score": 73,
+    "completed": false,
+    "time_s": 139.93,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 3,
+    "replans": 1,
+    "coverage": 0.8088235294117647,
+    "nospray_l": 6.550000000000002,
+    "waste": 0.18303571556295659,
+    "run_score": 72,
+    "completed": false,
+    "time_s": 298.56,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      1.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 8,
+    "replans": 8,
+    "coverage": 0.8088235294117647,
+    "nospray_l": 6.550000000000002,
+    "waste": 0.18303571556295659,
+    "run_score": 64,
+    "completed": false,
+    "time_s": 1001.56,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 1,
+    "replans": 0,
+    "coverage": 0.75,
+    "nospray_l": 36.566666666666684,
+    "waste": 0.24976076555023924,
+    "run_score": 68,
+    "completed": false,
+    "time_s": 140.22,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.8676470588235294,
+    "nospray_l": 36.566666666666684,
+    "waste": 0.2338232412306487,
+    "run_score": 74,
+    "completed": false,
+    "time_s": 179.84,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      3.0,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.8676470588235294,
+    "nospray_l": 36.566666666666684,
+    "waste": 0.2338232412306487,
+    "run_score": 74,
+    "completed": false,
+    "time_s": 179.84,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 1,
+    "replans": 0,
+    "coverage": 0.7352941176470589,
+    "nospray_l": 8.933333333333339,
+    "waste": 0.3141779788838612,
+    "run_score": 66,
+    "completed": false,
+    "time_s": 141.28,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.8088235294117647,
+    "nospray_l": 8.933333333333339,
+    "waste": 0.2951443569553806,
+    "run_score": 70,
+    "completed": false,
+    "time_s": 259.46,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      3.0,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 5,
+    "replans": 4,
+    "coverage": 0.8382352941176471,
+    "nospray_l": 8.933333333333339,
+    "waste": 0.2905684754521964,
+    "run_score": 69,
+    "completed": false,
+    "time_s": 480.84,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 1,
+    "replans": 0,
+    "coverage": 0.6470588235294118,
+    "nospray_l": 51.266666666666694,
+    "waste": 0.35326953748006384,
+    "run_score": 60,
+    "completed": false,
+    "time_s": 141.35,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.7794117647058824,
+    "nospray_l": 51.266666666666694,
+    "waste": 0.3063492047474279,
+    "run_score": 68,
+    "completed": false,
+    "time_s": 182.92,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      4.5,
+      90.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.7794117647058824,
+    "nospray_l": 51.266666666666694,
+    "waste": 0.3063492047474279,
+    "run_score": 68,
+    "completed": false,
+    "time_s": 182.92,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "sekali",
+    "base_wind": false,
+    "parts": 1,
+    "replans": 0,
+    "coverage": 0.6176470588235294,
+    "nospray_l": 10.600000000000001,
+    "waste": 0.42765647743813756,
+    "run_score": 57,
+    "completed": false,
+    "time_s": 143.4,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "akhir",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.8382352941176471,
+    "nospray_l": 10.600000000000001,
+    "waste": 0.34283536178309815,
+    "run_score": 70,
+    "completed": false,
+    "time_s": 254.93,
+    "collisions": 0
+  },
+  {
+    "world": "lahan tetap",
+    "wind": [
+      4.5,
+      225.0
+    ],
+    "mode": "antar",
+    "base_wind": false,
+    "parts": 2,
+    "replans": 1,
+    "coverage": 0.8382352941176471,
+    "nospray_l": 10.600000000000001,
+    "waste": 0.34283536178309815,
+    "run_score": 70,
+    "completed": false,
+    "time_s": 254.93,
+    "collisions": 0
+  }
+]

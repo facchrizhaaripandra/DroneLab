@@ -16,6 +16,12 @@ docs/hasil_integrasi.md): semprot dinyalakan saat drone masih bergerak ~1,5 m/s,
 ke batas `speed()` dengan konstanta waktu ~0,5 s, dan turun ke ~1 m/s di ujung segmen
 (perlambatan ~4 m/s^2). Angin bisa ditambahkan (`wind` = {speed, dir}); jatuhnya semprot
 bergeser alt/4 * kecepatan angin searah tiupan, seperti simulator.
+
+Angin juga memengaruhi gerak drone (src/flight.js): saat terbang melawan angin, komponen kecepatan
+ke arah datangnya angin dikurangi pecahan k = min(0,6; 0,5 * angin / WIND_RESIST), jadi drone
+lebih lambat dan dosis per sel naik (angin 4,5 m/s: lajur tepat melawan angin ~21 % lebih
+lambat). Ini ditiru. Hembusan (gust) yang mendorong drone bolak-balik dan arah angin yang
+berayun TIDAK ditiru (acak menurut waktu sim); itu sisa selisih model vs resmi pada angin kencang.
 """
 from __future__ import annotations
 
@@ -36,6 +42,14 @@ DECEL = 4.0             # m/s^2, perlambatan di ujung goto
 END_SPEED = 1.0         # m/s, kecepatan saat goto dianggap sampai
 FALL_SPEED = 4.0        # m/s, kecepatan jatuh semprotan (geser angin)
 SWATH = (0.8, 2.0, 7.0)  # faktor, min, max (src/agri.js SWATH)
+WIND_RESIST = 10.7      # m/s, src/config.js windResist
+# Hembusan (src/flight.js): gust(t) = G x (sin(0,9t) sin(2,3t + 1) + 0,5 sin(0,37t)); bagian
+# G x 0,45 x angin lolos dari koreksi kontroler dan mendorong drone sepanjang arah angin, jadi
+# kecepatan di lajur (sejajar angin) naik-turun dan dosis lokal ikut berubah. Browser mengundi G
+# 0,15-0,45 per run (src/sky.js), headless 0,3.
+GUST_SHARE = 0.3
+GUST_PUSH = 0.45
+GUST_LEVELS = 9         # jumlah titik sebaran faktor dosis (kuantil)
 
 
 def swath(y: float) -> float:
@@ -56,6 +70,25 @@ def wind_drift(wind: dict[str, Any] | None, y: float) -> tuple[float, float]:
     d = math.radians(float(wind.get("dir", 0.0)))
     t = y / FALL_SPEED * float(wind["speed"])
     return (math.sin(d) * t, -math.cos(d) * t)
+
+
+def _gust_shape(n: int = GUST_LEVELS) -> np.ndarray:
+    """Kuantil (k + 0,5) / n dari bentuk hembusan sin(0,9t) sin(2,3t + 1) + 0,5 sin(0,37t)."""
+    t = np.arange(0.0, 4000.0, 0.05)
+    g = np.sin(0.9 * t) * np.sin(2.3 * t + 1.0) + 0.5 * np.sin(0.37 * t)
+    return np.quantile(g, (np.arange(n) + 0.5) / n)
+
+
+_GUST_SHAPE = _gust_shape()
+
+
+def gust_dose_factors(speed: float, wind: dict[str, Any] | None) -> np.ndarray | None:
+    """Sebaran faktor dosis lokal akibat hembusan: v / (v + dorongan), satu per kuantil hembusan
+    (sama berbobot). None bila tanpa angin. Lihat `DoseGrid.summary(factors)`."""
+    if not wind or not wind.get("speed") or speed <= 0:
+        return None
+    push = GUST_PUSH * float(wind["speed"]) * float(wind.get("gust", GUST_SHARE)) * _GUST_SHAPE
+    return speed / np.maximum(0.2 * speed, speed + push)
 
 
 def segment_samples(length: float, speed: float, dt: float = SAMPLE_DT) -> np.ndarray:
@@ -127,14 +160,23 @@ class DoseGrid:
         np.add.at(self.nospray_cells, (ii[ns], jj[ns]), vv[ns])
         np.add.at(self.dose, (ii[~ns], jj[~ns]), vv[~ns])
 
-    def summary(self) -> dict[str, float]:
+    def summary(self, factors: np.ndarray | None = None) -> dict[str, float]:
+        """`factors`: sebaran faktor dosis hembusan (`gust_dose_factors`). Bila ada, cakupan =
+        cakupan harapan: rata-rata bagian sel tepat dosis bila dosis tiap sel dikali faktor itu
+        (hembusan acak per run, jadi sel di dekat batas lo/hi bisa keluar batas)."""
         target = ~self.nospray
         n_target = int(target.sum())
         good = (self.dose >= self.lo - 1e-9) & (self.dose <= self.hi + 1e-9) & target
+        if factors is not None and n_target:
+            d = self.dose[target][None, :] * np.asarray(factors)[:, None]
+            share = ((d >= self.lo - 1e-9) & (d <= self.hi + 1e-9)).mean(axis=0)
+            coverage = 100.0 * float(share.sum()) / n_target
+        else:
+            coverage = 100.0 * int(good.sum()) / n_target if n_target else 0.0
         excess = float(np.clip(self.dose - self.hi, 0.0, None)[target].sum())
         wasted = self.outside + self.nospray_dose + excess
         return {
-            "coverage": 100.0 * int(good.sum()) / n_target if n_target else 0.0,
+            "coverage": coverage,
             "sprayed": (100.0 * int(((self.dose > 0) & target).sum()) / n_target
                         if n_target else 0.0),
             "under": int(((self.dose < self.lo - 1e-9) & target).sum()),
@@ -145,14 +187,39 @@ class DoseGrid:
         }
 
 
+def upwind_speed(speed: float, ux: float, uz: float, wind: dict[str, Any] | None) -> float:
+    """Kecepatan nyata drone yang diperintah `speed` ke arah satuan (ux, uz) dalam angin `wind`
+    (src/flight.js: komponen melawan angin dikurangi k)."""
+    if not wind or not wind.get("speed"):
+        return speed
+    ws = float(wind["speed"])
+    d = math.radians(float(wind.get("dir", 0.0)))
+    along = ux * math.sin(d) - uz * math.cos(d)
+    if along >= 0:
+        return speed
+    k = min(0.6, ws / WIND_RESIST * 0.5)
+    # sim: v - k (v . d) d; drone menjaga garis lurus, jadi yang dihitung komponen sepanjang lajur
+    return speed * (1.0 - k * along * along)
+
+
 def simulate_dose(area: Sequence[tuple[float, float]], no_spray: Sequence[Any],
                   params: dict[str, Any], wps: Sequence[Waypoint],
-                  wind: dict[str, float] | None = None) -> dict[str, Any]:
-    """Nilai jalur semprot dengan model simulator. Kembalikan ringkasan + tangki + waktu semprot."""
+                  wind: dict[str, float] | None = None,
+                  initial: np.ndarray | None = None, gust: bool = True) -> dict[str, Any]:
+    """Nilai jalur semprot dengan model simulator. Kembalikan ringkasan + tangki + waktu semprot.
+
+    `initial`: dosis (liter per sel, bentuk (nx, nz), tata letak src/agri.js) yang sudah ada
+    sebelum jalur ini (R10: replan dari keadaan nyata). `gust`: cakupan harapan di bawah
+    hembusan acak (`gust_dose_factors`); False = cakupan dosis rata-rata."""
     cell, flow = float(params["cell"]), float(params["flow"])
     capacity = float(params["tank_capacity"])
     speed = float(params["speed"])
     grid = DoseGrid(area, cell, no_spray, float(params["dose_lo"]), float(params["dose_hi"]))
+    if initial is not None:
+        if initial.shape != grid.dose.shape:
+            raise ValueError(f"dosis awal {initial.shape} tidak cocok dengan grid lahan "
+                             f"{grid.dose.shape}")
+        grid.dose = grid.dose + np.where(grid.nospray, 0.0, initial)
     tank, empties, empty, spray_time = capacity, 0, False, 0.0
     drift = wind_drift(wind, FALL_SPEED)          # geser per meter ketinggian = drift / 4
     spraying = False
@@ -166,7 +233,9 @@ def simulate_dose(area: Sequence[tuple[float, float]], no_spray: Sequence[Any],
             dx, dz, dy = w["x"] - ax, w["z"] - az, w["y"] - ay
             length = math.sqrt(dx * dx + dz * dz + dy * dy)
             if length > 1e-9:
-                s = segment_samples(length, speed)
+                flat = math.hypot(dx, dz)
+                v = (upwind_speed(speed, dx / flat, dz / flat, wind) if flat > 1e-9 else speed)
+                s = segment_samples(length, v)
                 amt = np.full(len(s), flow * SAMPLE_DT)
                 spray_time += len(s) * SAMPLE_DT
                 # tangki: keluarkan sampai habis
@@ -189,6 +258,6 @@ def simulate_dose(area: Sequence[tuple[float, float]], no_spray: Sequence[Any],
             spraying = False
         if act != "refill":
             prev = w
-    out = grid.summary()
+    out = grid.summary(gust_dose_factors(speed, wind) if gust else None)
     out.update({"empties": empties, "spray_time": spray_time})
     return out

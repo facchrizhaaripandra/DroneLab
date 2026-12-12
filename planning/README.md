@@ -2,7 +2,7 @@
 
 Perencana jalur untuk skenario **penyiraman/pupuk** (coverage) dan **pengiriman** (routing) dengan satu antarmuka `Planner`.
 
-**Status:** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B). Belum: uji di simulator sungguhan, review oleh A dan C, dekomposisi sel, OR-Tools. Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`.
+**Status (2026-12-12):** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B), ditambah R1–R10: angin (`params.wind`), replan dari peta dosis (`params.progress`), jeda isi air/ganti baterai di H, dan planner RL beku (`params.planner = "rl"`, `rl_coverage-v3-s2`, `rl_delivery-v1-s0`). Uji simulator memakai runner headless A; pembanding OR-Tools sudah dijalankan (setara dengan usulan). Uji peramban M3 sawah/lahan dan M4 kota/acak: skor 79–97, termasuk 3 run planner RL (`DRONELAB_PLANNER=rl`, skor 90, 89, 79); bawaan tetap klasik (`docs/angin.md`). Belum: review oleh A dan C, dekomposisi sel. Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`, `docs/angin.md`, `docs/replan.md`, `docs/rl.md`.
 
 ## Menjalankan
 Semua perintah di README ini dijalankan **dari folder `planning/`** (`cd planning`).
@@ -53,13 +53,13 @@ Planner bisa dipakai dua cara:
 **1. Server HTTP/JSON terpisah** (FastAPI + Uvicorn, seperti gateway A), port bawaan **8001**
 (ubah dengan `--port` atau variabel lingkungan `PLANNER_PORT`; host dengan `PLANNER_HOST`):
 ```bash
-python -m dronelab_planner.integration.server                 # http://127.0.0.1:8001   (--port, --cors, --verbose)
+python -m dronelab_planner.integration.server                 # http://127.0.0.1:8001   (--port, --cors, --verbose, --planner rl)
 uvicorn dronelab_planner.integration.server:app --port 8001   # setara; dokumentasi OpenAPI di /docs
 curl localhost:8001/health
 curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
      -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
 ```
-**`POST /plan`: kontrak gateway v0.2.1** (`dronelab_planner/integration/contract.py`).
+**`POST /plan`: kontrak gateway v0.2.2** (`dronelab_planner/integration/contract.py`).
 - Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot) dan `m4_delivery` (pengiriman).
   Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
   dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).
@@ -73,10 +73,10 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   Hasil replay di simulator (B8/B9): `docs/hasil_integrasi.md`, ulangi dengan `python experiments/replay_worlds.py`.
   Server memakai FastAPI (`docs/asumsi.md` butir 27); OpenAPI di `/docs` dan `/openapi.json`. Konsumen jawaban sebaiknya
   memakai `script`/`scripts` apa adanya; aksi asli tiap waypoint ada di `params.op` (penyelarasan dengan C: `docs/selaras_c.md`).
-  Opsional: `params.planner` (`classical` | `rl`; `rl` jatuh ke klasik dengan peringatan bila bobot tidak ada atau gagal), `params.method`,
+  Opsional: `params.planner` (`classical` | `rl`; `rl` jatuh ke klasik dengan peringatan bila bobot tidak ada atau gagal; tanpa field ini dipakai bawaan server: env `DRONELAB_PLANNER` atau `--planner`, selain itu `classical`. Editor simulator tidak mengirim field ini, jadi RL dari peramban memakai `DRONELAB_PLANNER=rl`), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
-- Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
-  `params.op`), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
+- Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`/`pickup`/`takeoff`/`land`,
+  kontrak v0.2.2; aksi asli planner tetap juga di `params.op` selama satu versi), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor
   simulator), `script` (hanya bila ≤ 60 pernyataan; bila dipecah `null`), `scripts` (≤ 60 pernyataan per bagian), `warnings`, `meta{planner, model_version, seed, method}`.
 - Galat `{"error": {"code", "message"}}`: `bad_json`/`bad_request` 400, `not_found` 404, `method_not_allowed` 405,
   `too_large` 413, `unsupported_scenario`/`unknown_world`/`bad_config`/`bad_problem` 422, `internal` 500,
@@ -106,6 +106,21 @@ python experiments/analyze.py                                        # tabel (.m
 ```
 Hasil: `experiments/results/` (`coverage_results_*.csv`, `routing_results_ablasi.csv`, `tabel_*.md`, `ringkasan_*.csv`, `plots/grafik_*.png`).
 Analisis tertulis (kapan usulan unggul, keterbatasan): `docs/analisis_eksperimen.md`.
+
+## Target acak per run (main d7d31b9)
+Gateway dan simulator mengundi target tiap run dan mengirim config hasil undian ke `/plan`:
+M3 sawah memakai 1-2 petak dari 24 calon (`mission.fieldPool`), M4 tiga paket berurutan (`mission.parcels`,
+satu bisa di helipad atap `y = 40`). Planner membaca config itu apa adanya:
+- M4: paket diterbangkan menurut urutan daftar (`fixed_order`), baterai tidak diisi ulang di H
+  (rute tetap utuh + peringatan bila diperkirakan habis), dan titik atap didekati di atas atap
+  (`ROOF_CLEAR`) lalu dilayani di `y + 1,5 m`. RL pengiriman tidak dipakai (tidak ada urutan untuk dipilih).
+- M3: sebelum mendekati awal lajur, `rotate()` menghadapkan drone ke arah lajur
+  (`integration/heading.py`), dan titik ancang-ancang di bawah tajuk pohon tidak dipakai.
+```bash
+python experiments/random_worlds.py                 # 24 petak + lahan + 10 undian x 2 dunia M4, skor resmi
+python experiments/random_worlds.py --only m4 --m4-seeds 30
+```
+Hasil dan penjelasan: `docs/target_acak.md`.
 
 ## Jalur pembelajaran / RL (Tahap 6)
 Lingkungan latih tanpa pustaka RL (`dronelab_planner/rl/`): `CoverageEnv` (M3, urutan lajur) dan `DeliveryEnv`

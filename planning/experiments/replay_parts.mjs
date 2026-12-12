@@ -6,11 +6,12 @@
 // Prints JSON: parse result of every part, the official result of every part, and for M3 the
 // combined dose score of all parts flown one after another (the simulator runs `scripts` in
 // sequence in one mission: "Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya").
-// The combined score joins the sample logs of the parts in time order and replays them with the
-// simulator's own scorer (src/scoring.js replayAgri, src/agri.js agriSummary). Every part starts
-// and ends landed at H, so the tank is full at every start either way; the battery is NOT carried
-// over between parts (each part starts at 100%). No wind unless --wind is given (the browser draws a
-// random wind per run, so a fixed wind only shows how sensitive the route is).
+// Every part is first flown ALONE (each from 100 % battery and a full tank: `parts`, for checking a
+// part). The `combined` result (M3) flies all parts in ONE run with src/headless.js, as the
+// simulator does since R10 (26707f2): battery and tank carry over, landing on H holds the drone for
+// the refill and the battery swap (< 60 %), and the official score counts those pauses. No wind
+// unless --wind is given (the browser draws a random wind per run, so a fixed wind only shows how
+// sensitive the route is).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,17 @@ import { agriSummary } from '../../src/agri.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+// The dose grid of an agri state in the shape planner B reads (params.progress.dose_grid, R10).
+export function doseGrid(a) {
+  const f = a.m.field;
+  return {
+    cell: f.cell, origin: [f.min[0], f.min[1]], cols: a.nx, rows: a.nz,
+    lo: a.m.dose.lo, hi: a.m.dose.hi,
+    values: Array.from(a.dose, (v) => Math.round(v * 1000) / 1000),
+    kind: Array.from(a.kind),
+  };
+}
+
 export function replayParts(worldName, parts, wind = null) {
   const file = worldName.endsWith('.json') ? path.resolve(worldName)
     : path.join(ROOT, 'backend', 'worlds', `${worldName}.json`);
@@ -30,7 +42,7 @@ export function replayParts(worldName, parts, wind = null) {
     : null;
   const config = headlessConfig(world, scene, wind);
   const out = { world: worldName, wind: config.wind, parts: [], combined: null };
-  const joined = [];
+  const joined = []; // sample logs of the parts flown alone, in time order (dose of the WHOLE route)
   let offset = 0;
   for (const [i, script] of parts.entries()) {
     const parsed = parse(script, { bounds: config.bounds });
@@ -47,7 +59,11 @@ export function replayParts(worldName, parts, wind = null) {
           ok: true, script_state: r.script_state, mission_completed: !r.ended_by_player, sim_seconds: r.sim_seconds, battery_end: r.finish.battery,
           score: r.result.score, grade: r.result.grade, breakdown: r.result.breakdown, errors, collisions,
           events: [...new Set(r.log.map((e) => e.type))].filter((t) => !['sample', 'telemetry'].includes(t)),
+          collision_at: r.log.filter((e) => e.type === 'collision').map((e) => ({ t_ms: e.t_ms, pos: e.pose && e.pose.pos })),
+          counts: { pickup: r.log.filter((e) => e.type === 'pickup').length, drop: r.log.filter((e) => e.type === 'drop').length },
         });
+        // each part flown alone starts with a full tank: a refill without `added` fills it up
+        joined.push({ t_ms: offset, type: 'refill', pose: { pos: [0, 0, 0] } });
         for (const e of r.log) joined.push({ ...e, t_ms: e.t_ms + offset });
         offset += Math.round(r.sim_seconds * 1000) + 1000;
       }
@@ -55,13 +71,30 @@ export function replayParts(worldName, parts, wind = null) {
     out.parts.push(row);
   }
   if (world.mission_id === 'm3_agri' && joined.length) {
-    const a = replayAgri({ ...world.config, wind: config.wind }, joined);
-    const s = agriSummary(a);
-    out.combined = {
-      coverage: s.coverage, waste: s.waste, envelope: s.envelope, total_l: s.total,
-      outside_l: s.outside, nospray_l: s.noSprayDose, excess_l: s.excess,
-      empties: a.empties, refills: a.refills, sim_seconds: offset / 1000,
-    };
+    // Every part flown in full, alone: the dose of the whole route (the one run below stops as soon
+    // as the coverage reaches 90 % on H, so it may skip the last part). For model parity (rl_parity.py).
+    const aj = replayAgri({ ...world.config, wind: config.wind }, joined);
+    const s = agriSummary(aj);
+    out.parts_joined = { coverage: s.coverage, nospray_l: s.noSprayDose, waste: s.waste, dose_grid: doseGrid(aj) };
+  }
+  if (world.mission_id === 'm3_agri' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
+    const r = runHeadless(world.mission_id, config, parts);
+    if (r.ok) {
+      const a = replayAgri({ ...world.config, wind: config.wind }, r.log);
+      const s = agriSummary(a);
+      out.combined = {
+        coverage: s.coverage, waste: s.waste, envelope: s.envelope, total_l: s.total,
+        outside_l: s.outside, nospray_l: s.noSprayDose, excess_l: s.excess,
+        empties: a.empties, refills: a.refills, sim_seconds: r.sim_seconds,
+        // R10: the dose per cell after the run (L per cell, layout i * rows + j, i along x), the
+        // same grid src/agri.js scores; kind 1 = no-spray cell
+        dose_grid: doseGrid(a),
+        score: r.result.score, grade: r.result.grade, breakdown: r.result.breakdown,
+        battery_end: r.finish.battery, completed: r.finish.reason === 'completed', reason: r.finish.reason,
+        parts_run: r.parts_run, collisions: r.log.filter((e) => e.type === 'collision').length,
+        battery_swaps: r.log.filter((e) => e.type === 'battery_swap').length,
+      };
+    }
   }
   return out;
 }
@@ -71,12 +104,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   let wind = null;
   const wi = args.indexOf('--wind');
   if (wi >= 0) {
-    const [speed, dir] = (args.splice(wi, 2)[1] || '').split(',').map(Number);
+    // optional third number: gust seed (the browser draws one per run; headless default 0)
+    const [speed, dir, seed] = (args.splice(wi, 2)[1] || '').split(',').map(Number);
     if (!Number.isFinite(speed) || !Number.isFinite(dir)) {
-      console.error('--wind harus "kecepatan,arah", mis. 1.5,270');
+      console.error('--wind harus "kecepatan,arah[,seed]", mis. 1.5,270');
       process.exit(2);
     }
-    wind = { speed, dir };
+    wind = Number.isFinite(seed) ? { speed, dir, seed } : { speed, dir };
   }
   const [worldName, ...files] = args;
   if (!worldName || !files.length) {

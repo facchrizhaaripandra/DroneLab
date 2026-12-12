@@ -1,18 +1,18 @@
 # Review Silang dan Checklist Akhir — Modul B
 
-Dokumen ini menyiapkan bahan koordinasi dengan A (infrastruktur) dan C (persepsi/inspeksi), serta checklist akhir dari panduan (Bagian 12). Kolom "Status" memuat apa yang sudah terjadi, bukan yang diharapkan.
+Dokumen ini menyiapkan bahan koordinasi dengan A (infrastruktur) dan C (persepsi/inspeksi), serta checklist akhir dari panduan (Bagian 12). Kolom "Status" memuat apa yang sudah terjadi, bukan yang diharapkan. Diperbarui 2026-12-12: kolom "Yang perlu dikonfirmasi A" memuat jawaban yang sudah ada di kode A; yang ditandai **terbuka** belum terjawab.
 
 ## 1. Untuk A (infrastruktur): yang perlu dicek
 | # | Topik | Yang sudah ada di B | Yang perlu dikonfirmasi A |
 |---|---|---|---|
-| 1 | Format JSON | Misi spray/delivery dan plan (`routes`, `metrics`, `metadata`) di README; contoh di `docs/contoh_integrasi/` | Apakah skema `mission` ini yang dipakai gateway, atau B cukup memakai `config` dunia simulator? |
-| 2 | Endpoint | **Disepakati:** `POST /plan` kontrak gateway v0.2.1 di port 8001 (`dronelab_planner/integration/server.py`); `/api/v1/plan` alias lama | Selesai (gateway memanggil `http://localhost:8001/plan`) |
-| 3 | WebSocket | B tidak memakai WebSocket; hanya menghasilkan skrip | Apakah status eksekusi dikirim ke B? Bila ya, format pesannya? |
-| 4 | Metrik ke skor | `metrics` dikirim di jawaban plan (jarak, waktu, energi, coverage, dosis benar, pelanggaran) | Metrik mana yang masuk sistem skor, dengan satuan dan bobot apa? Apakah skor dihitung dari plan atau dari hasil simulasi sebenarnya? |
-| 5 | Parameter simulasi | Kecepatan semprot `speed(3.5)` (≤ 4 m/s envelope, dikoreksi tahap 3); model dosis meniru `src/agri.js` (tahap 4); angka di bawah dari rancangan awal: drain 0,05 + 0,02·v + 0,05·kg %/s; tangki 200 L; flow 10 L/s; lebar semprot clamp(0,8y, 2, 7); dosis benar 0,4–1,2 | Apakah angka ini benar? Satuan dosis? Apakah pendaratan di H mengisi baterai dan tangki? |
-| 6 | Skrip DSL | `takeoff, goto, speed, spray, hover, pickup, drop, land`; maks 60 pernyataan per skrip; `pickup`/`drop` di 1,5 m (≤ `near_alt` 3 m) | Apakah baterai bertahan antar skrip di peramban (replay headless: tidak)? |
-| 7 | Misi banyak paket | Perencana mendukung `nodes` banyak | Config simulator hanya punya satu paket; adakah rencana format banyak paket? |
-| 8 | noFly | Dihindari di delivery, dianggap kotak 2D semua ketinggian | Apakah terbang di atas noFly dilarang? Apakah tidak dihindari di spray boleh? |
+| 1 | Format JSON | Misi spray/delivery dan plan (`routes`, `metrics`, `metadata`) di README; contoh di `docs/contoh_integrasi/` | Terjawab: gateway mengirim `{scenario, world, goal, params}` (kontrak v0.2.1); B mengubah `config` dunia simulator menjadi misinya sendiri (`integration/adapter.py`). |
+| 2 | Endpoint | **Disepakati:** `POST /plan` kontrak gateway v0.2.2 (aksi waypoint `pickup`/`takeoff`/`land`, A 2f85ff9) di port 8001 (`dronelab_planner/integration/server.py`); `/api/v1/plan` alias lama | Selesai (gateway memanggil `http://localhost:8001/plan`) |
+| 3 | WebSocket | B tidak memakai WebSocket; hanya menghasilkan skrip | Terjawab: keadaan sesudah terbang dikirim lewat `/plan` biasa sebagai `params.progress` (peta dosis, waktu, baterai; A 24d3700) untuk replan M3 (`docs/replan.md`). |
+| 4 | Metrik ke skor | `metrics` dikirim di jawaban plan (jarak, waktu, energi, coverage, dosis benar, pelanggaran) | Terjawab: skor dihitung simulator dari log run (`src/scoring.js`), bukan dari plan. M3: cakupan 40, pemborosan 20, efisiensi 20, ketinggian/kecepatan 10, tangki 10 (`src/catalog.js`); B meniru rumusnya di `core/padservice.py m3_score_estimate`. |
+| 5 | Parameter simulasi | Kecepatan semprot `speed(3.5)` (≤ 4 m/s envelope, dikoreksi tahap 3); model dosis meniru `src/agri.js` (tahap 4); angka di bawah dari rancangan awal: drain 0,05 + 0,02·v + 0,05·kg %/s; tangki 200 L; flow 10 L/s; lebar semprot clamp(0,8y, 2, 7); dosis benar 0,4–1,2 | Terjawab: konstanta ada di `sim-params.json` (A15) dan dicek sama oleh `rl/simparams.py`. Di H (M3): tangki diisi bertahap, baterai diganti hanya bila < 60 % saat mendarat (A 26707f2). |
+| 6 | Skrip DSL | `takeoff, goto, speed, spray, hover, pickup, drop, land`; maks 60 pernyataan per skrip; `pickup`/`drop` di 1,5 m (≤ `near_alt` 3 m) | Terjawab: baterai dan tangki berlanjut antar bagian, di runner headless A (`runHeadless` dengan beberapa bagian) dan di peramban (uji 2026-12-12: bagian 1 berakhir 72 %, bagian 2 mulai 72 %; `docs/angin.md`). |
+| 7 | Misi banyak paket | Perencana mendukung `nodes` banyak | Terjawab: simulator mengundi paket per run (`mission.parcels`, `src/parcelpick.js`), diterbangkan berurutan satu per satu tanpa isi baterai di H; urutan ditetapkan simulator, jadi RL M4 tidak dipakai di sana. |
+| 8 | noFly | Dihindari di delivery, dianggap kotak 2D semua ketinggian | **Terbuka:** apakah terbang di atas noFly dilarang, dan apakah tidak dihindari di spray boleh? |
 
 ## 2. Untuk C (persepsi/inspeksi): yang perlu dicek
 | # | Topik | Yang sudah ada di B | Yang perlu dikonfirmasi C |
@@ -28,14 +28,15 @@ Dokumen ini menyiapkan bahan koordinasi dengan A (infrastruktur) dan C (persepsi
 |---|---|---|
 | Kerangka `Planner` bersama berjalan untuk kedua skenario | selesai | `core/`, `tests/test_planner_factory.py`, `PlannerFactory.from_mission` |
 | Coverage: baseline + usulan teruji | selesai | `tests/test_coverage.py`, `experiments/results/coverage_results_*.csv` |
-| VRP: baseline + usulan + pembanding teruji | selesai, pembanding bukan OR-Tools | `tests/test_routing.py`, `routing_results_ablasi.csv` (pembanding = eksak/Simulated Annealing, butir 23 asumsi) |
-| Integrasi ke platform A berhasil end-to-end | **sebagian**: `/plan` sesuai kontrak; skrip keempat dunia lolos `parse()` dan replay headless simulator (M3 99%, M4 100 gold tanpa angin); uji lewat gateway + peramban belum | `docs/hasil_integrasi.md`, `tests/test_simdose.py`, `tests/test_contract.py` |
+| VRP: baseline + usulan + pembanding teruji | selesai; pembanding utama eksak/Simulated Annealing, OR-Tools 20 s sebagai pembanding tambahan (setara dengan usulan, selisih ≤ 0,13 %) | `tests/test_routing.py`, `routing_results_ablasi.csv`, `routing_results_ortools.csv`, `docs/analisis_eksperimen.md` 3a |
+| Integrasi ke platform A berhasil end-to-end | selesai: `/plan` sesuai kontrak; replay headless; uji gateway A → B → run headless (10 petak); 24 petak + lahan × 3 angin; uji peramban: M3 sawah klasik 94 dan 97, RL 90, 89, 79 (`DRONELAB_PLANNER=rl`); M3 lahan 85; M4 kota 94, acak 89; 0 tabrakan | `docs/hasil_integrasi.md`, `docs/angin.md`, `experiments/results/rl/rl_vs_klasik_angin.md`, `tests/test_contract.py` |
 | Hasil eksperimen (tabel + grafik) tersedia | selesai | `experiments/results/tabel_*.md`, `plots/` |
 | Bagian proposal B selesai dan direview | ditulis; **review oleh A dan C belum** | `docs/proposal_B.md` |
 | README dan contoh JSON lengkap | selesai | `README.md`, `docs/contoh_integrasi/` |
+| Tambahan: RL urutan (R1–R10) | selesai; setara klasik (M3 berangin +0,2 poin rata-rata, 75 kasus), klasik tetap bawaan | `docs/rl.md`, `models/`, `experiments/results/rl/` |
 
 ## 4. Hal yang belum dikerjakan (jujur)
-- Dekomposisi sel, jendela waktu (VRPTW), pemeriksaan baterai di tengah sortie spray, modul OR-Tools.
-- Uji lewat gateway dan peramban (angin acak); kompensasi angin butuh `params.wind` dari A (`docs/hasil_integrasi.md`).
+- Dekomposisi sel, jendela waktu (VRPTW), pemeriksaan baterai di tengah sortie spray (sekarang hanya peringatan).
+- Uji peramban sudah mencakup M3 sawah (klasik 2 run, RL 3 run sah: skor 90, 89, 79), M3 lahan (85) dan M4 kota/acak (94, 89) (`docs/angin.md`). Masih sedikit run per misi; bawaan planner tetap klasik.
 - Penyelarasan rute dengan C: permintaan di `docs/selaras_c.md`.
 - Review oleh A dan C: pertanyaan di atas perlu dijawab keduanya sebelum proposal digabung.
