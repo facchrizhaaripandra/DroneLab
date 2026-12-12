@@ -18,9 +18,10 @@ spray("on"|"off"), pickup(), drop().
 Bahasa skrip itu tidak punya komentar, jadi alasan penolakan dan pertanyaan klarifikasi dikirim lewat
 "warnings" dengan "script" kosong. Editor lalu menampilkannya di log tanpa menjalankan apa pun.
 
-Daftar objek tidak dikirim simulator (context hanya berisi mission_id), jadi diambil dari
-backend/worlds/<misi>__<varian>.json di repo simulator. Posisi korban (M1) dan cacat (M5) adalah kunci
-jawaban penilaian, jadi sengaja tidak dimasukkan ke daftar objek AI.
+Daftar objek diambil dari context.world yang ditambahkan gateway: dunia yang sedang diterbangkan,
+termasuk petak M3 dan paket M4 yang diacak tiap run. Tanpa context.world dipakai berkas
+backend/worlds/<misi>__<varian>.json. Posisi korban (M1) dan cacat (M5) adalah kunci jawaban
+penilaian, jadi sengaja tidak dimasukkan ke daftar objek AI maupun ke log.
 """
 
 from __future__ import annotations
@@ -160,11 +161,11 @@ def scene_from_world(world: dict, pose: Optional[list] = None) -> Scene:
         if mission.get("pickup"):
             p = mission["pickup"]
             objs.append(_box("DEPO", "pad", "depo", p["x"], p["z"], 2 * p["r"], 2 * p["r"], 0.2,
-                             aliases=["titik ambil", "tempat ambil paket"]))
+                             p.get("y", 0.0), aliases=["titik ambil", "tempat ambil paket"]))
         if mission.get("drop"):
             p = mission["drop"]
             objs.append(_box("KLINIK", "pad", "klinik", p["x"], p["z"], 2 * p["r"], 2 * p["r"], 0.2,
-                             aliases=["titik antar", "tujuan paket"]))
+                             p.get("y", 0.0), aliases=["titik antar", "tujuan paket"]))
         for i, z in enumerate(mission.get("noFly", []), 1):
             objs.append(_rect(f"ZONA_TERLARANG_{i}", "no_fly", f"zona terlarang {i}", z["min"], z["max"],
                               TALL_ZONE_M, group="zona terlarang"))
@@ -254,15 +255,34 @@ def _clean_msg(msg: str) -> str:
     return re.sub(rf"{SCENE3D_PREFIX}\d+", "bangunan di scene 3D", msg)
 
 
-def load_scene(context: dict) -> tuple[Scene, Optional[dict]]:
+class UnknownWorld(Exception):
+    pass
+
+
+def load_scene(context: dict) -> tuple[Scene, Optional[dict], list[str]]:
+    """(scene, dunia, catatan). Urutan sumber dunia: context.world, lalu berkas misi + varian."""
     pose = (context.get("pose") or {}).get("pos")
-    path = world_path(str(context.get("mission_id", "")), context.get("variant"))
+    mission_id = str(context.get("mission_id", ""))
+    sent = context.get("world")
+    if isinstance(sent, dict) and isinstance(sent.get("config"), dict):
+        world = {**sent, "mission_id": sent.get("mission_id") or mission_id}
+        return scene_from_world(world, pose), world, []
+
+    variants = _missions().get(mission_id, [])
+    variant = context.get("variant")
+    if variants and variant and not (WORLDS_DIR / f"{mission_id}__{variant}.json").exists():
+        raise UnknownWorld(f"Dunia '{mission_id}' varian '{variant}' tidak ada. "
+                           f"Varian tersedia: {', '.join(variants)}.")
+    path = world_path(mission_id, variant)
     if path is None:  # freeroam atau misi tanpa file dunia
         home = Vec3(x=float(pose[0]), y=0.0, z=float(pose[2])) if pose and len(pose) >= 3 else Vec3()
-        return Scene(scene_id=str(context.get("mission_id") or "freeroam"), home=home, objects=[],
-                     limits=SceneLimits(xz_limit=100.0, alt_min=5.0, alt_max=ALT_MAX_DSL)), None
+        return Scene(scene_id=mission_id or "freeroam", home=home, objects=[],
+                     limits=SceneLimits(xz_limit=100.0, alt_min=5.0, alt_max=ALT_MAX_DSL)), None, []
     world = json.loads(path.read_text(encoding="utf-8"))
-    return scene_from_world(world, pose), world
+    notes = []
+    if not variant and len(variants) > 1:
+        notes.append(f"Varian tidak dikirim, jadi dipakai dunia '{world.get('variant')}'.")
+    return scene_from_world(world, pose), world, notes
 
 
 # --- Waypoint -> skrip DSL ---
@@ -417,7 +437,10 @@ def delivery_script(scene: Scene) -> list[str]:
         raise ScriptError("Titik depo atau klinik tidak ada di dunia misi ini.")
     zones = [o for o in scene.objects if o.type == "no_fly"]
     obstacles = [o for o in scene.objects if o.type in ("building", "obstacle", "tree", "scene3d")]
-    alt = CARRY_ALT_M  # di atas gedung tertinggi; scene Blender tidak mencantumkan gedungnya
+    # tinggi permukaan titik ambil/antar (helipad di atap gedung > 0)
+    depo_y, klinik_y = (o.position.y - o.size.y / 2 for o in (depo, klinik))
+    # di atas gedung tertinggi (scene Blender tidak mencantumkan gedungnya) dan di atas atap tujuan
+    alt = min(ALT_MAX_DSL, max(CARRY_ALT_M, depo_y + 5, klinik_y + 5))
 
     def blocked(a, b, objs, h):
         wa = planner.Waypoint(x=a[0], y=h, z=a[1])
@@ -465,10 +488,14 @@ def delivery_script(scene: Scene) -> list[str]:
     lines = [f"takeoff({_f(alt)});"]
     for x, z in leg(here, p):
         lines.append(f"goto({_f(x)}, {_f(z)}, {_f(alt)});")
-    lines += [f"goto({_f(p[0])}, {_f(p[1])}, 1.5);", "pickup();", f"goto({_f(p[0])}, {_f(p[1])}, {_f(alt)});"]
+    lines += [f"goto({_f(p[0])}, {_f(p[1])}, {_f(depo_y + 1.5)});", "pickup();",
+              f"goto({_f(p[0])}, {_f(p[1])}, {_f(alt)});"]
     for x, z in leg(p, q):
         lines.append(f"goto({_f(x)}, {_f(z)}, {_f(alt)});")
-    lines += [f"goto({_f(q[0])}, {_f(q[1])}, 1.5);", "drop();", "return_home();"]
+    lines += [f"goto({_f(q[0])}, {_f(q[1])}, {_f(klinik_y + 1.5)});", "drop();"]
+    if klinik_y > 0:  # naik lagi dari atap sebelum pulang
+        lines.append(f"goto({_f(q[0])}, {_f(q[1])}, {_f(alt)});")
+    lines.append("return_home();")
     return lines
 
 
@@ -705,15 +732,21 @@ def gateway_command(body: CommandBody):
     t0 = time.perf_counter()
     ctx = body.context or {}
     text = body.text.strip()
-    scene, world = load_scene(ctx)
+    try:
+        scene, world, world_notes = load_scene(ctx)
+    except UnknownWorld as e:
+        return JSONResponse({"error": {"code": "unknown_world", "message": str(e)}}, status_code=422)
     mission_id = str(ctx.get("mission_id", ""))
     yaw0 = float((ctx.get("pose") or {}).get("yaw") or 0.0)
     log: dict[str, Any] = {"source": "dronelab_gateway", "command": text, "scene_id": scene.scene_id,
-                           "objects": [o.id for o in scene.objects], "context": ctx}
+                           "objects": [o.id for o in scene.objects],
+                           # context.world memuat kunci jawaban penilaian, jadi tidak ikut dicatat
+                           "context": {k: v for k, v in ctx.items() if k != "world"}}
     write_log = _hooks.get("write_log", lambda r: None)
     low = text.lower()
 
     def done(status, lines, warnings, **extra):
+        warnings = [*warnings, *world_notes]
         rec = {**log, "status": status, "script": "\n".join(lines), "reasons": warnings,
                "total_ms": round((time.perf_counter() - t0) * 1000), **extra}
         write_log(rec)

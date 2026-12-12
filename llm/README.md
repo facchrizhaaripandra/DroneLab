@@ -170,7 +170,7 @@ Server ini menjadi layanan AI "Peran C" yang dipanggil gateway lewat `DETECTOR_U
 | Jalur | Isi |
 |---|---|
 | `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak. HUD: "Server AI terhubung" / "AI offline" |
-| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id"}}` → `{"script", "source": "llm", "warnings"}` |
+| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "source": "llm", "warnings"}`; varian yang tidak ada → 422 `unknown_world` |
 | `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections", "model"}` (YOLO) |
 
 Cara menjalankan dengan salinan lokal di folder `dronelab/` (di dalam repo pakai `siapkan.bat` dan `jalankan_semua.bat`, lihat bagian atas):
@@ -185,8 +185,10 @@ Cara menjalankan dengan salinan lokal di folder `dronelab/` (di dalam repo pakai
 
 Cara kerja `/command`:
 
-- Daftar objek diambil dari `dronelab/backend/worlds/<misi>__<varian>.json`, karena simulator hanya
-  mengirim `mission_id`. Varian tidak dikirim, jadi dipakai varian pertama atau `DRONELAB_VARIANT`.
+- Daftar objek diambil dari `context.world` yang ditambahkan gateway, yaitu dunia yang sedang diterbangkan
+  (petak M3 dan paket M4 diacak tiap run). Tanpa itu (mis. memanggil layanan langsung) dipakai
+  `backend/worlds/<misi>__<varian>.json`; varian yang tidak dikirim diisi `DRONELAB_VARIANT` atau varian
+  pertama, dengan peringatan.
 - Objek per misi: M5 struktur (menara/jembatan), M4 depo, klinik, zona terlarang, M3 petak sawah dan gubuk,
   M2 landmark, M1 area pencarian, titik aman, api. Varian `-acak` menambah gedung, rintangan, pohon.
 - Posisi korban (M1) dan cacat (M5) adalah kunci jawaban penilaian, jadi tidak diberikan ke AI.
@@ -202,6 +204,9 @@ Cara kerja `/command`:
 - M3 (penyiraman/semprot): instruksi semprot dikenali AI; rute dari perencana Peran B (`/plan`) atau rute
   sapu bawaan bila perencana belum tersedia (lihat "Perubahan di LLM-V.2").
 - Server AI saja bisa dijalankan ulang dengan `jalankan_ai.bat` (gateway dan simulator tetap terbuka).
+
+Tes tanpa Ollama dan YOLO (butuh `fastapi`, `pydantic`, `requests`, `httpx`, `pytest`), dari folder `llm/`:
+`python -m pytest tests -q`
 
 Batasan:
 
