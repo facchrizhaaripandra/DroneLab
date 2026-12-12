@@ -29,7 +29,7 @@ Dokumen ini menyiapkan bahan koordinasi dengan A (infrastruktur) dan C (persepsi
 | Kerangka `Planner` bersama berjalan untuk kedua skenario | selesai | `core/`, `tests/test_planner_factory.py`, `PlannerFactory.from_mission` |
 | Coverage: baseline + usulan teruji | selesai | `tests/test_coverage.py`, `experiments/results/coverage_results_*.csv` |
 | VRP: baseline + usulan + pembanding teruji | selesai; pembanding utama eksak/Simulated Annealing, OR-Tools 20 s sebagai pembanding tambahan (setara dengan usulan, selisih ≤ 0,13 %) | `tests/test_routing.py`, `routing_results_ablasi.csv`, `routing_results_ortools.csv`, `docs/analisis_eksperimen.md` 3a |
-| Integrasi ke platform A berhasil end-to-end | selesai: `/plan` sesuai kontrak; replay headless; uji gateway A → B → run headless (10 petak); 24 petak + lahan × 3 angin; uji peramban M3 sawah: klasik 2 run (skor 94 dan 97), RL 1 run (skor 90, lewat `DRONELAB_PLANNER=rl`), 0 tabrakan | `docs/hasil_integrasi.md`, `docs/angin.md`, `experiments/results/rl/rl_vs_klasik_angin.md`, `tests/test_contract.py` |
+| Integrasi ke platform A berhasil end-to-end | selesai: `/plan` sesuai kontrak; replay headless; uji gateway A → B → run headless (10 petak); 24 petak + lahan × 3 angin; uji peramban: M3 sawah klasik 94 dan 97, RL 90, 89, 79 (`DRONELAB_PLANNER=rl`); M3 lahan 85; M4 kota 94, acak 89; 0 tabrakan | `docs/hasil_integrasi.md`, `docs/angin.md`, `experiments/results/rl/rl_vs_klasik_angin.md`, `tests/test_contract.py` |
 | Hasil eksperimen (tabel + grafik) tersedia | selesai | `experiments/results/tabel_*.md`, `plots/` |
 | Bagian proposal B selesai dan direview | ditulis; **review oleh A dan C belum** | `docs/proposal_B.md` |
 | README dan contoh JSON lengkap | selesai | `README.md`, `docs/contoh_integrasi/` |
@@ -37,7 +37,6 @@ Dokumen ini menyiapkan bahan koordinasi dengan A (infrastruktur) dan C (persepsi
 
 ## 4. Hal yang belum dikerjakan (jujur)
 - Dekomposisi sel, jendela waktu (VRPTW), pemeriksaan baterai di tengah sortie spray (sekarang hanya peringatan).
-- Planner RL lewat peramban (`DRONELAB_PLANNER=rl`) baru 1 run sah (3,2 m/s, skor 90 emas); satu run lain tidak sah karena alat uji menjalankan bagian berikutnya terlalu cepat (`docs/angin.md`). Bawaan tetap klasik.
-- Uji peramban baru 2 run M3 sawah (planner klasik); M4 dan lahan belum lewat peramban.
+- Uji peramban sudah mencakup M3 sawah (klasik 2 run, RL 3 run sah: skor 90, 89, 79), M3 lahan (85) dan M4 kota/acak (94, 89) (`docs/angin.md`). Masih sedikit run per misi; bawaan planner tetap klasik.
 - Penyelarasan rute dengan C: permintaan di `docs/selaras_c.md`.
 - Review oleh A dan C: pertanyaan di atas perlu dijawab keduanya sebelum proposal digabung.

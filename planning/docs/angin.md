@@ -150,3 +150,31 @@ cerobohnya akan kehilangan isi tangki.
 Kesimpulan: bawaan server tetap `classical` (keunggulan RL di tabel resmi kecil, +0,2 poin rata-rata);
 `DRONELAB_PLANNER=rl` dipakai untuk uji dan demo. 5,5 m/s ada di luar rentang latih RL (1–5 m/s),
 tetapi replay headless pada angin itu tetap selesai.
+
+### Uji peramban lanjutan: M3 lahan, M4, dan RL tambahan (2026-12-12)
+
+Server dengan `DRONELAB_PLANNER=rl` (pengaman RL tetap berlaku). Tiap bagian baru dijalankan setelah
+**baris terakhir** log editor berbunyi "Skrip selesai". Misi M3 berakhir sendiri hanya bila cakupan
+≥ 90 % dan drone di H (`src/missions.js`); di bawah itu run diakhiri lewat menu jeda "Akhiri dan lihat
+skor", sama dengan runner headless yang menutup run seperti tombol Selesai begitu skrip habis.
+
+| Misi | Angin | Planner dipakai | Skor resmi | Rincian |
+|---|---|---|---|---|
+| M3 lahan (acak) | 6,3 m/s ke 229° | RL (324 m, perkiraan cakupan 78,3 %), lalu tambalan klasik | **85 emas** | cakupan 79 % (tambalan tidak menambah), 271 s, 0 tangki kosong, diakhiri lewat menu |
+| M4 kota | (acak) | klasik (urutan paket ditetapkan simulator, RL tidak dipakai) | **94 emas** | 3/3 paket, 0,1 m dari pusat zona, tepat waktu 6/6 kaki, 0 tabrakan, 0 s di zona terlarang, baterai 48 % |
+| M4 acak | 7,4 m/s | klasik (alasan sama) | **89 emas** | 3/3 paket, 0,6 m, tepat waktu 6/6, 0 tabrakan, baterai 26 % |
+| M3 sawah | 4,7 m/s ke 234° | **RL** (1353 m, perkiraan 469 s, 2 bagian) | **89 emas** | cakupan 95 %, 459 s, 1 ganti baterai, 0 tangki kosong |
+| M3 sawah | 10,9 m/s ke 106° | **RL** (1220 m, perkiraan cakupan 74,3 %) | **79 perak** | cakupan 78 %, 438 s, 87 % waktu semprot dalam batas, 0 tangki kosong, 0 tabrakan, diakhiri lewat menu |
+
+Undian sawah yang ditolak pengaman (dipakai klasik, tidak diterbangkan): 2,5 m/s (83,3 vs 83,4),
+2,7 m/s (92,0 vs 94,0), 2,2 m/s (83,4 vs 83,6).
+
+Ringkasan RL M3 di peramban: 3 run sah (3,2 / 4,7 / 10,9 m/s), skor 90, 89, 79, semuanya tanpa
+tangki kosong dan tanpa tabrakan; waktu nyata dekat perkiraan planner (517 vs 529 s, 459 vs 469 s).
+Di bawah 3 m/s pengaman hampir selalu memilih klasik. Ini hanya uji jalan, bukan pembanding: tiap run
+punya petak dan angin sendiri, jadi skor RL tidak dibandingkan dengan klasik di sini (pembanding ada
+di `experiments/results/rl/rl_vs_klasik_angin.md`).
+
+Catatan: pada angin > 6 m/s cakupan dibatasi hanyutan (perkiraan planner 74–78 %), sehingga misi tidak
+bisa berakhir sendiri (syarat 90 %); pemain harus mengakhiri lewat menu. Ini sifat simulator, bukan
+kegagalan rencana; perkiraan cakupan planner cocok dengan hasil (78,3 vs 79 %, 74,3 vs 78 %).
