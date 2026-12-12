@@ -12,7 +12,8 @@ const INSTANT = new Set(['look', 'photo', 'record', 'spray', 'mark', 'speed']);
 
 // ctx: { autopilot, detect(label)->bool, battery()->percent, act(name, arg)->message|null, setGimbal(deg),
 //        grab()->Grabber|null (M4: pickup()/drop() wait while the gripper manoeuvre of grab.js runs),
-//        hold()->seconds (M3: takeoff() waits while the drone is held on H for a refill or a battery swap) }
+//        hold()->seconds (M3: takeoff() waits while the drone is held on H for a refill or a battery swap),
+//        sprayOff()->bool (closes the nozzle; true when it was open) }
 export class Commander {
   constructor(ctx) {
     this.ctx = ctx;
@@ -43,7 +44,15 @@ export class Commander {
     return r;
   }
 
+  // A script that stops early (stopped, replaced, error) must not leave the nozzle open: the drone would keep
+  // spraying on its way to the next script's start and could empty the tank in the air. A script that ends
+  // normally keeps what it set (it may hand a spraying drone to the pilot on purpose).
+  _sprayOff(why) {
+    if (this.ctx.sprayOff && this.ctx.sprayOff()) this._log(`Semprotan dimatikan: ${why}`, 'warn');
+  }
+
   start(stepMode = false) {
+    if (this.running) this._sprayOff('skrip diganti');
     this.stepMode = stepMode;
     this.pc = 0; this.cur = null; this.active = null;
     this.speedCap = null; // every script starts at full speed
@@ -60,10 +69,11 @@ export class Commander {
     this.ctx.autopilot.cancel();
     this._zero();
     this._log(reason, 'warn');
+    this._sprayOff('skrip dihentikan');
   }
 
   _zero() { const a = this.a; a.yaw = a.climb = a.strafe = a.forward = 0; }
-  _fail(msg, line) { this.state = 'error'; this.cur = null; this._zero(); this._log(`Galat${line ? ` baris ${line}` : ''}: ${msg}`, 'error'); }
+  _fail(msg, line) { this.state = 'error'; this.cur = null; this._zero(); this._log(`Galat${line ? ` baris ${line}` : ''}: ${msg}`, 'error'); this._sprayOff('skrip berhenti karena galat'); }
 
   // Called once per physics step while running (also safe to call otherwise: it returns at once).
   step(dt, sim) {

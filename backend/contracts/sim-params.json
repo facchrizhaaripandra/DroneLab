@@ -8,7 +8,7 @@
   "m3_score": "Efisiensi M3 = (0,5 x faktor waktu + 0,5 x faktor baterai) x cakupan. Faktor waktu 1 sampai par_time_s, 0 mulai zero_time_s, garis lurus di antaranya (jeda di H ikut dihitung). Faktor baterai = max(0, 1 - battery_swap_penalty x jumlah event battery_swap). Bobot komponen M3: cakupan 40, pemborosan 20, efisiensi 20, batas terbang 10, tangki 10. run_limit_s: run berakhir timeout sesudah waktu ini (misi lain: 2 x par).",
   "battery_model": "Laju kuras per detik saat terbang = (drain_idle + drain_speed x kecepatan terhadap udara + drain_kg x muatan kg) x pengali kerusakan. Dunia boleh menimpa nilai ini lewat config.battery."
  },
- "version": "0.2.1",
+ "version": "0.2.2",
  "flight": {
   "max_speed": 8,
   "max_climb": 3,

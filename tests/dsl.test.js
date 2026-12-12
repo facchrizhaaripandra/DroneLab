@@ -184,3 +184,51 @@ test('local vision: view cone, range and the labels this world can show', () => 
   assert.equal(canSee('building', [b.x, 5, b.z + 10], 0, cfg), true);
   assert.equal(canSee('obstacle', [0, 5, 0], 0, { ...cfg, obstacles: [] }, [{ x: 0, z: -10 }]), true);
 });
+
+// ---- a script that stops early closes the nozzle (review B: the tank emptied in the air on Jalankan) ----
+function sprayRig() {
+  let spraying = false;
+  const r = rig();
+  r.cmd.ctx.act = (n, a) => { if (n === 'spray') spraying = a === 'on'; return null; };
+  r.cmd.ctx.sprayOff = () => { const was = spraying; spraying = false; return was; };
+  r.sim.mode = 'flying'; r.sim.pos = [0, 5, 0];
+  r.cmd.load('spray("on"); hover(30);');
+  r.cmd.start();
+  r.run(0.5, () => false);
+  return { ...r, spraying: () => spraying };
+}
+
+test('Jalankan while a script runs: the old one stops spraying before the new one starts', () => {
+  const r = sprayRig();
+  assert.equal(r.spraying(), true);
+  r.cmd.load('goto(10, 10, 5);');
+  r.cmd.start();
+  assert.equal(r.spraying(), false);
+  assert.ok(r.logs.includes('Semprotan dimatikan: skrip diganti'));
+});
+
+test('Hentikan and an error close the nozzle too; a script that ends normally keeps its spray', () => {
+  const stopped = sprayRig();
+  stopped.cmd.stop('Dihentikan pemain');
+  assert.equal(stopped.spraying(), false);
+  assert.ok(stopped.logs.includes('Semprotan dimatikan: skrip dihentikan'));
+
+  const failed = sprayRig();
+  failed.cmd._fail('uji');
+  assert.equal(failed.spraying(), false);
+  assert.ok(failed.logs.includes('Semprotan dimatikan: skrip berhenti karena galat'));
+
+  const done = sprayRig();
+  assert.equal(done.cmd.load('spray("on"); hover(1);').ok, true);
+  done.cmd.start(); // replaces: off, then the new script turns it on again
+  done.run(3);
+  assert.equal(done.cmd.state, 'done');
+  assert.equal(done.spraying(), true);
+});
+
+test('no message when the nozzle was already closed', () => {
+  const r = rig();
+  r.cmd.ctx.sprayOff = () => false;
+  r.cmd.load('hover(5);'); r.cmd.start(); r.cmd.stop();
+  assert.ok(!r.logs.some((l) => /Semprotan dimatikan/.test(l)));
+});

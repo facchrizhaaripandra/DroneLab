@@ -154,3 +154,13 @@ def test_hanging_services_do_not_slow_the_simulator_down(settings):
         before = time.perf_counter()
         start(client)
         assert time.perf_counter() - before < 2.5
+
+
+@pytest.mark.parametrize("action", ["pickup", "land", "takeoff"])
+def test_the_v022_waypoint_actions_are_accepted(settings, action):
+    wp = {**PLAN_REPLY["waypoints"][0], "action": action, "params": {"op": action}}
+    reply = {**PLAN_REPLY, "waypoints": [wp]}
+    with gateway(settings, planner=lambda r: httpx.Response(200, json=reply)) as client:
+        r = client.post("/api/v1/plan", json=PLAN)
+    assert r.status_code == 200
+    assert r.json()["waypoints"][0] == wp  # params.op passes through unchanged

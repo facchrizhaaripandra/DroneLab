@@ -1,6 +1,6 @@
-# Contract v0.2.1
+# Contract v0.2.2
 
-**Status: menunggu persetujuan B dan C.** v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) hanya menambah field opsional, tidak ada yang dihapus atau diubah. Sampai disetujui, `ATURAN_A_INFRASTRUKTUR_BACKEND.md` masih memuat v0.1.
+**Status: menunggu persetujuan B dan C.** v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) dan v0.2.2 (2026-12-12) hanya menambah field atau nilai opsional, tidak ada yang dihapus atau diubah. Sampai disetujui, `ATURAN_A_INFRASTRUKTUR_BACKEND.md` masih memuat v0.1.
 
 Sesuai aturan perubahan kontrak: buat Issue berlabel `contract`, minta persetujuan ketiganya, beri tag git, lalu kabari grup. Langkah itu belum dilakukan.
 
@@ -57,3 +57,7 @@ Galat layanan AI diperlakukan sama: 4xx diteruskan, 5xx menjadi 502 `ai_error`, 
 2. C: apakah `bbox` piksel dan ukuran 640×360 cocok dengan model deteksi?
 3. C: apakah `type/pos/normal` pada data cacat masih dibutuhkan? Gateway bisa menurunkannya dari `kind/x,y,z/nx,nz`.
 4. B: apakah planner butuh `goal` dengan bentuk tertentu per misi?
+
+## Penambahan v0.2.2 (aksi waypoint)
+
+`action` waypoint boleh juga `pickup`, `land`, dan `takeoff`, selain `fly`, `spray`, `drop`, `capture`, `hover`. Sebelumnya planner mengirim aksi itu sebagai `hover` dengan `params.op`. Selama satu versi, planner sebaiknya tetap mengirim `params.op` yang sama supaya konsumen lama (adaptor C) tidak rusak. Gateway tetap menolak nilai di luar daftar ini (`502 planner_bad_response`); jangan kirim nilai baru ke gateway yang masih v0.2.1.

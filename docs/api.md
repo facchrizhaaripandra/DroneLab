@@ -1,4 +1,4 @@
-# API Gateway DroneLab3D (contract v0.2.1)
+# API Gateway DroneLab3D (contract v0.2.2)
 
 Alamat lokal: `http://localhost:8000`. Dokumentasi interaktif (Swagger) selalu mutakhir di `http://localhost:8000/docs`. Skema JSON ada di `backend/contracts/schemas/`.
 
@@ -206,7 +206,7 @@ Di M3, tombol "Tambal" di editor meminta `/plan` lagi dengan `params.progress`, 
 
 `values` adalah liter per sel dengan tata letak `src/agri.js` (indeks `i * rows + j`, `cols` sel di sumbu x, `rows` di sumbu z), dibulatkan ke 0,001 L; `origin` adalah sudut `min` lahan dan `cell` ukuran sel. `part_done` = jumlah bagian rencana yang sudah dijalankan di run ini, `elapsed_s` = waktu run, `battery` = sisa baterai (%). Gateway meneruskan `progress` apa adanya; grid yang tidak sama dengan lahan run ditolak planner dengan 400 `bad_request`.
 
-Dari planner: `{"waypoints": [{"id","x","y","z","speed","action","params"}], "stats": {"length_m","est_time_s","est_energy","coverage_pct","compute_ms"}}`, ditambah field opsional `script`, `scripts` (bagian berisi maksimal 60 pernyataan), `warnings`, dan `meta` (`planner`, `model_version`, `seed`). Field opsional yang tidak dikirim planner juga tidak muncul di jawaban gateway. `action` ∈ `fly`, `spray`, `drop`, `capture`, `hover`.
+Dari planner: `{"waypoints": [{"id","x","y","z","speed","action","params"}], "stats": {"length_m","est_time_s","est_energy","coverage_pct","compute_ms"}}`, ditambah field opsional `script`, `scripts` (bagian berisi maksimal 60 pernyataan), `warnings`, dan `meta` (`planner`, `model_version`, `seed`). Field opsional yang tidak dikirim planner juga tidak muncul di jawaban gateway. `action` ∈ `fly`, `spray`, `drop`, `capture`, `hover`, `pickup`, `land`, `takeoff` (tiga terakhir sejak v0.2.2; sebelumnya `hover` + `params.op`).
 
 Gateway memeriksa `script` dan setiap bagian `scripts` dengan aturan yang sama seperti `src/dsl.js` (port Python di `backend/app/dsl.py`, batas `goto` = batas peta). Skrip yang tidak lolos tetap diteruskan, tetapi gateway menambahkan peringatan di `warnings`, misalnya `Gateway: skrip bagian 2 tidak lolos pemeriksaan DSL, baris 3: ...`.
 
