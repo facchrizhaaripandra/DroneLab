@@ -129,6 +129,11 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner 
     if (path === '/api/v1/command') {
       const local = parseNatural(body.text || '');
       if (local) return send(res, 200, local);
+      // Like role C for a planned route: role B's route split in parts of at most 60 statements.
+      if (/\b(rute|semprot)\b/i.test(body.text || '')) {
+        const parts = [1, 2, 3].map((i) => `takeoff(5);\nspeed(4);\nspray("on");\ngoto(${4 * i}, 10, 5);\nspray("off");\nland();`);
+        return send(res, 200, { script: parts[0], scripts: parts, warnings: ['mock LLM: rute contoh 3 bagian'], source: 'llm' });
+      }
       // Pretend to be the LLM for anything the local parser cannot do.
       return send(res, 200, { script: 'takeoff(8);\nphoto();\nrotate(120);\nphoto();\nrotate(120);\nphoto();\nreturn_home();', warnings: ['mock LLM: jawaban contoh tetap'], source: 'llm' });
     }

@@ -75,6 +75,17 @@ export function planForEditor(r) {
   return { parts, lines };
 }
 
+// Scripts to load from a /command answer (role C). Several `scripts` (a route of role B split in parts of at
+// most 60 statements) load as parts like the "Rencanakan jalur" button; otherwise the single `script`
+// (or a lone part). Entries that are not non-empty strings make the parts unusable.
+export function commandParts(r) {
+  if (!r) return [];
+  const list = Array.isArray(r.scripts) ? r.scripts : [];
+  if (list.length > 1 && list.every((s) => typeof s === 'string' && s.trim())) return list;
+  if (typeof r.script === 'string' && r.script.trim()) return [r.script];
+  return list.length === 1 && typeof list[0] === 'string' && list[0].trim() ? [list[0]] : [];
+}
+
 // Offline stand-in. Same shape as the real API: it scores from the event log, never from client numbers.
 export function createStubGateway() {
   const runs = new Map();

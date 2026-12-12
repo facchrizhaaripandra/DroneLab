@@ -66,5 +66,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install fastapi uvicorn pydantic requests numpy python-multipart httpx pytest
+      # sqlalchemy and sqlmodel: role C's tests import app.dsl and app.parcelpick from backend/
+      - run: pip install fastapi uvicorn pydantic requests numpy python-multipart httpx pytest "sqlmodel~=0.0.50" sqlalchemy
       - run: pytest integration/llm -q
+      - name: llm/tests (role C, without Ollama and YOLO)
+        if: hashFiles('llm/tests/**/*.py') != ''
+        working-directory: llm
+        run: pytest tests -q

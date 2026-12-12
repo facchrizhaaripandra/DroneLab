@@ -165,3 +165,14 @@ test('planForEditor: a patch answer is labelled as such, an empty patch is not a
   assert.equal(none.lines[0].kind, 'ok');
   assert.match(none.lines[0].text, /tidak ada tambalan/);
 });
+
+test('commandParts: a /command reply with several scripts loads as parts, else the single script (request C)', async () => {
+  const { commandParts } = await import('../src/gateway.js');
+  assert.deepEqual(commandParts({ ok: true, script: 'a', scripts: ['p1', 'p2', 'p3'] }), ['p1', 'p2', 'p3']);
+  assert.deepEqual(commandParts({ ok: true, script: 'a', scripts: ['p1'] }), ['a']);
+  assert.deepEqual(commandParts({ ok: true, scripts: ['p1'] }), ['p1']);
+  assert.deepEqual(commandParts({ ok: true, script: 'a' }), ['a']);
+  assert.deepEqual(commandParts({ ok: true, script: 'a', scripts: ['p1', '  ', 7] }), ['a']);
+  assert.deepEqual(commandParts({ ok: true, script: '', scripts: [] }), []);
+  assert.deepEqual(commandParts(null), []);
+});

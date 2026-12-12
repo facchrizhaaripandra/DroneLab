@@ -2,6 +2,7 @@
 // it calls the handlers from main.js and shows the log and the active statement.
 import { esc } from './ui.js';
 import { SAMPLE_SCRIPT } from './dsl.js';
+import { commandParts } from './gateway.js';
 
 export function createEditor(root, h) {
   const el = document.createElement('div');
@@ -97,8 +98,11 @@ export function createEditor(root, h) {
   async function sendNatural() {
     const text = nl.value.trim();
     if (!text) return;
-    const r = await h.onNatural(text);
-    if (r && r.script) { api.setScript(r.script); tab('script'); }
+    const parts = commandParts(await h.onNatural(text));
+    if (parts.length > 1) { // a planned route in parts, loaded like the "Rencanakan jalur" button
+      api.setParts(parts);
+      api.logText(`Rute ${parts.length} bagian. Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya dengan ▶.`);
+    } else if (parts.length) { api.setScript(parts[0]); tab('script'); }
   }
   el.addEventListener('keydown', (e) => {
     e.stopPropagation(); // typing here must never reach the flight keys
