@@ -13,8 +13,8 @@ simulator (Vite, 5173) -> gateway Peran A (8000) -> layanan AI Peran C (8002) ->
                                                   -> planner Peran B (8001), untuk rute M3 dan M4
 ```
 
-LLM tidak menghitung koordinat. Koordinat dibuat oleh `route_planner.py` (inspeksi) atau planner Peran B
-(M3 dan M4).
+LLM tidak menghitung koordinat. Koordinat dibuat oleh aturan C (inspeksi fasad M5, `route_planner.py` untuk
+pola foto lain) atau planner Peran B (M3 dan M4).
 
 ## Menjalankan
 
@@ -119,7 +119,18 @@ Di simulator, buka editor perintah (**Enter**) dan tulis kalimat di kolom bahasa
   M2 landmark, M1 area pencarian, titik aman, api. Varian `-acak` menambah gedung, rintangan, pohon.
 - Posisi korban (M1) dan cacat (M5) adalah kunci jawaban penilaian, jadi tidak diberikan ke AI dan tidak
   ditulis ke log.
-- Inspeksi dan misi lain: LLM → normalisasi → pengaman teks → validator → `route_planner.compile_route`.
+- M5, kalimat inspeksi ("inspeksi", "periksa", "kelilingi", "cek", "cacat", "retak", "fasad", ...):
+  pola inspeksi fasad dari aturan C, tanpa LLM (jadi tetap jalan saat Ollama mati), `route_source` =
+  `inspection`. Tiap baris panel, drone menyusuri sisi-sisi struktur 5 m dari dinding sambil menghadapnya,
+  berhenti tiap ≤ 8 m untuk `photo()`, dan memanggil `mark()` hanya bila `detect("defect")` benar. Satu putaran
+  ditulis sekali dalam `repeat` sehingga muat dalam 60 perintah. Posisi cacat tidak dipakai. Sisi yang
+  lintasannya terhalang dilewati dengan peringatan; perpindahan antarsisi yang terhalang lewat atas.
+  Ketinggian yang disebut pengguna tidak dipakai (drone terbang di baris panel), dengan peringatan.
+  DSL tidak punya arah hadap mutlak dan `goto` lebih dari 3 m memutar drone tergantung luncurannya, jadi rute
+  ini hanya memakai `rotate` kelipatan 90° (arah dilacak sejak lepas landas), `move` pada kerangka badan, dan
+  `goto` ≤ 3 m untuk menambat posisi. Koreksi kelewatan `rotate` (0,75°) dan `move` (0,3 m) diukur di
+  simulator headless.
+- Pola foto lain (mis. "foto menara dari ketinggian 25 meter") dan misi lain: LLM → normalisasi → pengaman teks → validator → `route_planner.compile_route`.
   Waypoint lalu diubah ke bahasa skrip simulator: `takeoff`, `goto(x, z, alt)`, `rotate`, `look`, `photo`,
   `hover`, `land`, `return_home`. Orbit beberapa putaran ("2 kali", "dua putaran") memakai `repeat(n) { }`.
 - Jalur diperiksa terhadap objek misi dan kotak tabrakan scene 3D (`public/scenes/<scene>/scene.json`, hanya
@@ -140,8 +151,11 @@ Batasan:
 
 - Maksimal 60 perintah per skrip (batas editor). Sapuan inspeksi area luas memakai jarak lajur lebih lebar.
 - Ketinggian `goto` adalah ketinggian mutlak. Di scene bertanah tidak rata, jarak ke tanah bisa berbeda.
-- Panel inspeksi M5 belum dijadikan target satu per satu; target inspeksi adalah struktur utuh.
-- Perencana inspeksi: segmen lurus, tanpa A*, tanpa kunjungan ulang.
+- Inspeksi fasad M5 menganggap struktur berbentuk kotak (`mission.structure`) dengan panel di sisi N/S/E/W.
+  Jembatan realistis: kedua ujung dek tertutup kepala jembatan dan pagar, jadi 2 dari 14 panel tidak
+  terfoto. Di varian `-acak` simulator tidak menghalangi pandangan oleh dinding, sehingga cacat di sisi
+  belakang ikut terdeteksi dan sebagian `mark()` dinilai salah.
+- Perencana pola foto lain: segmen lurus, tanpa A*, tanpa kunjungan ulang.
 - Model 3B dapat salah menafsirkan instruksi kompleks. Semua keluaran tetap melewati validator.
 
 ## Tes

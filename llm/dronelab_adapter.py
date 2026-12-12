@@ -522,6 +522,248 @@ def delivery_script(scene: Scene, parcels: Optional[list[tuple[dict, dict]]] = N
     return lines
 
 
+# --- Misi khusus: inspeksi fasad (M5) ---
+# Penilai M5: panel terfoto bila jaraknya <= 12 m, pusatnya dalam bingkai dan kamera di depan sisinya;
+# cacat dihitung bila difoto dan ditandai dari <= 10 m; waktu dekat struktur sebaiknya 3–8 m dari permukaan.
+# Pola: tiap baris panel, drone menyusuri sisi-sisi struktur sejauh INSPECT_STANDOFF_M sambil menghadap dinding,
+# berhenti tiap <= INSPECT_STEP_M untuk memotret, dan menandai hanya bila kamera melihat cacat (detect). Posisi
+# cacat (kunci jawaban) tidak dipakai; yang dipakai bentuk struktur dan letak panel, sama seperti yang dilihat pemain.
+#
+# DSL tidak punya perintah arah hadap mutlak, dan goto yang lebih jauh dari 3 m memutar drone ke arah target
+# dengan hasil yang bergantung pada luncuran sebelumnya. Karena itu rute ini tidak memakai goto jauh sama sekali:
+# arah hadap dilacak sejak lepas landas (0 derajat), hanya diubah rotate() kelipatan 90 derajat, dan perpindahan
+# memakai move() pada kerangka badan drone. goto <= 3 m (yang tidak memutar drone) dipakai untuk menambat ulang
+# posisi. Angka koreksi diukur di simulator headless (src/headless.js) dan tidak berubah oleh angin.
+_INSPECT_WORDS = re.compile(
+    r"\b(inspeksi|inspeksikan|periksa|memeriksa|cek|kelilingi|mengelilingi|keliling|susuri|menyusuri|fasad|"
+    r"cacat|retak|retakan|kerusakan|karat)\b")
+INSPECT_STANDOFF_M = 5.0   # di tengah rentang aman 3–8 m; cacat di tepi bingkai tetap <= 10 m (syarat tanda)
+INSPECT_STEP_M = 8.0       # lebar bingkai pada 5 m sekitar 12 m, jadi titik foto tiap 8 m saling tumpang
+INSPECT_TAKEOFF_MIN_M = 5.0  # lepas landas paling rendah; baris yang lebih rendah dicapai dengan turun
+INSPECT_MIN_Y = 1.5        # baris panel di bawah ini (dek jembatan rendah) difoto dari atas dengan kamera menunduk
+INSPECT_KEEPOUT_M = 3.5   # perpindahan antarsisi tidak boleh lebih dekat dari ini ke struktur
+INSPECT_CHUNK = 6          # paling banyak sekian titik foto berurutan sebelum posisi ditambat ulang dengan goto
+ROTATE_OVERSHOOT_DEG = 0.75  # rotate(+-90/180) berhenti sekitar 0,75 derajat lewat sasaran
+MOVE_OVERSHOOT_M = 0.3       # move() 6–30 m berhenti sekitar 0,3 m lewat sasaran (langkah pendek lebih jauh)
+FACE_NORMALS = {"N": (0.0, -1.0), "S": (0.0, 1.0), "E": (1.0, 0.0), "W": (-1.0, 0.0)}
+FACE_NAMES = {"N": "utara", "S": "selatan", "E": "timur", "W": "barat"}
+RING = ["N", "W", "S", "E"]  # menghadap dinding lalu bergeser ke kanan: N -> W -> S -> E -> N (tiap sisi -90 derajat)
+
+
+def wants_inspection(text: str) -> bool:
+    return bool(_INSPECT_WORDS.search(text))
+
+
+def _face(s: dict, key: str) -> dict:
+    """Sisi struktur: titik tengah, normal, arah kanan saat menghadap dinding, panjang, yaw hadap."""
+    nx, nz = FACE_NORMALS[key]
+    yaw = _heading(-nx, -nz)
+    r = math.radians(yaw)
+    return {"key": key, "n": (nx, nz), "right": (math.cos(r), math.sin(r)), "yaw": yaw,
+            "c": (s["x"] + nx * s["w"] / 2, s["z"] + nz * s["d"] / 2),
+            "len": s["w"] if nx == 0 else s["d"]}
+
+
+def _at(f: dict, along: float, out: float) -> tuple[float, float]:
+    return (f["c"][0] + f["right"][0] * along + f["n"][0] * out,
+            f["c"][1] + f["right"][1] * along + f["n"][1] * out)
+
+
+def _rotate_cmd(turn: float) -> Optional[str]:
+    turn = _wrap180(turn)
+    if abs(turn) < 1.0:
+        return None
+    if abs(abs(turn) - 180.0) < 1.0:
+        turn = 180.0
+    return f"rotate({_f(turn - math.copysign(ROTATE_OVERSHOOT_DEG, turn))});"
+
+
+def _move_cmd(direction: str, dist: float) -> Optional[str]:
+    if dist < 0.5:
+        return None
+    return f"move({direction}, {_f(max(0.5, dist - MOVE_OVERSHOOT_M))});"
+
+
+def _body(yaw: float, dx: float, dz: float) -> tuple[float, float]:
+    """Perpindahan dunia (dx, dz) dalam kerangka badan drone: (maju, kanan)."""
+    r = math.radians(yaw)
+    return dx * math.sin(r) - dz * math.cos(r), dx * math.cos(r) + dz * math.sin(r)
+
+
+def inspection_script(scene: Scene, world: dict, standoff: float = INSPECT_STANDOFF_M) -> tuple[list[str], dict]:
+    """Skrip inspeksi fasad dan ringkasannya. ScriptError bila tidak ada jalur yang aman."""
+    mission = world["config"]["mission"]
+    s = mission["structure"]
+    faces = [k for k in RING if any(p.get("face") == k for p in mission.get("panels", []))] or list(RING)
+    rows = sorted({float(p["y"]) for p in mission.get("panels", [])}) or [(s["y0"] + s["y1"]) / 2]
+    fly_y = [max(y, INSPECT_MIN_Y) for y in rows]
+    pitches = {round(math.degrees(math.atan2(r - y, standoff)), 1) for r, y in zip(rows, fly_y)}
+    if len(pitches) > 1:
+        raise ScriptError("Sudut kamera tiap baris panel berbeda, jadi pola inspeksi tidak bisa disusun.")
+    plan = planning_scene(scene, world)
+    lo_s = Vec3(x=s["x"] - s["w"] / 2 - INSPECT_KEEPOUT_M, y=s["y0"] - INSPECT_KEEPOUT_M,
+                z=s["z"] - s["d"] / 2 - INSPECT_KEEPOUT_M)
+    hi_s = Vec3(x=s["x"] + s["w"] / 2 + INSPECT_KEEPOUT_M, y=s["y1"] + INSPECT_KEEPOUT_M,
+                z=s["z"] + s["d"] / 2 + INSPECT_KEEPOUT_M)
+
+    def clear(a, b, y0, y1=None):
+        """Bebas tabrakan dan tidak lebih dekat dari INSPECT_KEEPOUT_M ke struktur (lintasan sisi di 5 m tetap boleh)."""
+        y1 = y0 if y1 is None else y1
+        wa, wb = planner.Waypoint(x=a[0], y=y0, z=a[1]), planner.Waypoint(x=b[0], y=y1, z=b[1])
+        return _clear((*a, y0), (*b, y1), plan) and not planner._segment_hits_box(wa, wb, lo_s, hi_s)
+
+    info = {}
+    for k in faces:
+        f = _face(s, k)
+        n = max(1, math.ceil(f["len"] / INSPECT_STEP_M))
+        step = f["len"] / n
+        f.update(stops=n, step=step, first=_at(f, -f["len"] / 2 + step / 2, standoff),
+                 last=_at(f, f["len"] / 2 + step / 2, standoff))
+        info[k] = f
+    # Sisi yang lintasan sejajarnya terhalang (mis. kepala jembatan di ujung) dilewati.
+    used = [k for k in faces if all(clear(info[k]["first"], info[k]["last"], y) for y in fly_y)]
+    if not used:
+        raise ScriptError(f"Semua sisi struktur terhalang pada jarak {_f(standoff)} m dari dinding.")
+    skipped = [k for k in faces if k not in used]
+    home = (scene.home.x, scene.home.z)
+    start = min(used, key=lambda k: math.dist(home, info[k]["first"]))
+    order = used[used.index(start):] + used[:used.index(start)]
+    top = max(s["y1"], max((o.top for o in plan.objects if o.solid), default=0.0))
+
+    def plan_legs(p, q, yaw):
+        """Dua kaki move() pada kerangka badan, dua urutan: [(titik tengah, kaki 1, kaki 2)]."""
+        fwd, right = _body(yaw, q[0] - p[0], q[1] - p[1])
+        r = math.radians(yaw)
+        kanan = ("kanan", "kiri", right)
+        maju = ("maju", "mundur", fwd)
+        return [((p[0] + math.cos(r) * right, p[1] + math.sin(r) * right), kanan, maju),
+                ((p[0] + math.sin(r) * fwd, p[1] - math.cos(r) * fwd), maju, kanan)]
+
+    def mv(leg):
+        a, b, d = leg
+        return _move_cmd(a if d >= 0 else b, abs(d))
+
+    def travel(p, q, y, yaw, absolute):
+        """Lines dari p ke q di ketinggian y dengan arah hadap tetap, lewat atas bila perlu. Tambat ulang di q."""
+        anchor = f"goto({_f(q[0])}, {_f(q[1])}, {_f(y)});" if absolute else f"goto({_f(q[0])}, {_f(q[1])});"
+        options = plan_legs(p, q, yaw)
+        for mid, l1, l2 in options:
+            if clear(p, mid, y) and clear(mid, q, y):
+                return [mv(l1), mv(l2), anchor], 0
+        if not absolute:
+            return None, 0
+        # Lewat atas: naik di p atau di titik tengah, turun di titik tengah atau di q.
+        for t in sorted({y + 4.0, y + 8.0, s["y1"] + 4.0, 20.0, 35.0, min(ALT_MAX_DSL, top + 3.0)}):
+            if not y < t <= ALT_MAX_DSL:
+                continue
+            up = _move_cmd("naik", t - y)
+            down = _move_cmd("turun", t - y)
+            for mid, l1, l2 in options:
+                for seq in (
+                    [(p, p, y, t, up), (p, mid, t, t, mv(l1)), (mid, q, t, t, mv(l2)), (q, q, t, y, down)],
+                    [(p, mid, y, y, mv(l1)), (mid, mid, y, t, up), (mid, q, t, t, mv(l2)), (q, q, t, y, down)],
+                    [(p, p, y, t, up), (p, mid, t, t, mv(l1)), (mid, mid, t, y, down), (mid, q, y, y, mv(l2))],
+                ):
+                    if all(clear(a, b, y0, y1) for a, b, y0, y1, _ in seq):
+                        return [cmd for *_, cmd in seq] + [anchor], 1
+        raise ScriptError("Perpindahan antarsisi struktur terhalang, bahkan lewat atas.")
+
+    def face_pass(f, y, absolute):
+        """Titik foto sepanjang sisi f, mulai di titik pertama sambil menghadap dinding."""
+        out, left = [], f["stops"]
+        while left > 0:  # per kelompok; kelompok berikutnya ditambat ulang dengan goto <= 3 m
+            chunk = min(left, INSPECT_CHUNK)
+            out += [f"repeat({chunk}) {{", "hover(0.5);", "photo();", 'if (detect("defect")) {', "mark();", "}",
+                    _move_cmd("kanan", f["step"]), "}"]
+            left -= chunk
+            if left:
+                q = _at(f, -f["len"] / 2 + f["step"] / 2 + (f["stops"] - left) * f["step"], standoff)
+                out.append(f"goto({_f(q[0])}, {_f(q[1])}, {_f(y)});" if absolute else f"goto({_f(q[0])}, {_f(q[1])});")
+        return out
+
+    def turn_to(yaw, target):
+        cmd = _rotate_cmd(target - yaw)
+        return [cmd, "hover(0.5);"] if cmd else []
+
+    def ring(y, absolute):
+        """Satu putaran di ketinggian y, mulai dan (bila relatif) berakhir di titik pertama sisi pertama."""
+        out, hops = [], 0
+        seq = order + ([order[0]] if not absolute else [])
+        for i, k in enumerate(seq):
+            f = info[k]
+            if i:
+                prev = info[seq[i - 1]]
+                out += turn_to(prev["yaw"], f["yaw"])
+                path, h = travel(prev["last"], f["first"], y, f["yaw"], absolute)
+                if path is None:
+                    return None
+                out += path
+                hops += h
+            if i < len(order):
+                out += face_pass(f, y, absolute)
+        return out, hops
+
+    # Masuk: lepas landas (arah hadap 0), hadapkan ke sisi pertama, lalu ke titik foto pertamanya.
+    f0, y0 = info[start], fly_y[0]
+    t0 = max(y0, INSPECT_TAKEOFF_MIN_M)  # takeoff() rendah (dek jembatan) belum membuat drone dianggap terbang
+    lines = [f"takeoff({_f(t0)});", *turn_to(0.0, f0["yaw"])]
+    lines += travel(home, f0["first"], t0, f0["yaw"], True)[0]
+    if t0 > y0:
+        if not clear(f0["first"], f0["first"], t0, y0):
+            raise ScriptError("Tidak bisa turun ke baris panel pertama: ada benda di bawah titik foto.")
+        lines += [_move_cmd("turun", t0 - y0), f"goto({_f(f0['first'][0])}, {_f(f0['first'][1])}, {_f(y0)});"]
+    lines.append(f"look({_f(pitches.pop())});")
+    same = None
+    if len(fly_y) > 1 and len({round(b - a, 2) for a, b in zip(fly_y, fly_y[1:])}) == 1:
+        same = ring(y0, absolute=False)
+    hops = 0
+    if same is not None and same[0] is not None:  # baris sama: satu putaran dalam repeat, naik di akhir putaran
+        lines += [f"repeat({len(fly_y)}) {{", *same[0], _move_cmd("naik", fly_y[1] - fly_y[0]), "}"]
+    else:
+        for i, y in enumerate(fly_y):
+            if i:  # baris berikutnya: kembali ke titik pertama sisi pertama
+                lines += turn_to(info[order[-1]]["yaw"], f0["yaw"])
+                lines += travel(info[order[-1]]["last"], f0["first"], fly_y[i - 1], f0["yaw"], True)[0]
+                lines += [_move_cmd("naik", y - fly_y[i - 1]), f"goto({_f(f0['first'][0])}, {_f(f0['first'][1])}, {_f(y)});"]
+            body, h = ring(y, absolute=True)
+            lines += body
+            hops += h
+    lines.append("return_home();")
+    stops = sum(info[k]["stops"] for k in order) * len(fly_y)
+    return [ln for ln in lines if ln], {"rows": rows, "faces": order, "skipped": skipped, "stops": stops,
+                                        "standoff": standoff, "hops": hops}
+
+
+def inspection_command(text: str, low: str, scene: Scene, world: Optional[dict], done):
+    if not (((world or {}).get("config") or {}).get("mission") or {}).get("structure"):
+        return done("rejected", [], ["Dunia M5 tanpa data struktur, jadi rute inspeksi tidak bisa disusun."],
+                    route_source="inspection")
+    errors = []
+    for standoff in (INSPECT_STANDOFF_M, 6.0, 4.0, 7.0):
+        try:
+            lines, info = inspection_script(scene, world, standoff)
+            _check_script(lines, scene)
+            break
+        except ScriptError as e:
+            errors.append(str(e))
+    else:
+        return done("rejected", [], [f"Ditolak: {errors[0]}"], route_source="inspection")
+    rows = " dan ".join(f"{_f(y)} m" for y in info["rows"])
+    notes = [f"Inspeksi fasad (aturan C, bukan LLM): {len(info['faces'])} sisi, baris panel {rows}, "
+             f"{info['stops']} titik foto {_f(info['standoff'])} m dari dinding; tanda dipasang bila kamera melihat cacat."]
+    if info["skipped"]:
+        names = " dan ".join(FACE_NAMES[k] for k in info["skipped"])
+        notes.append(f"Sisi {names} dilewati karena terhalang (mis. kepala jembatan atau pagar); "
+                     "panel di sisi itu perlu difoto manual.")
+    if info["hops"]:
+        notes.append(f"{info['hops']} perpindahan antarsisi lewat atas karena jalur rendahnya terhalang.")
+    asked = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:m|meter)\b", low)
+    if asked and _ALT_WORDS.search(low):
+        notes.append(f"Ketinggian {asked.group(1)} m tidak dipakai: panel ada di ketinggian {rows}, "
+                     "jadi drone terbang di baris-baris itu.")
+    return done("ok", lines, notes, mode="rule", route_source="inspection")
+
+
 def _count_statements(lines: list[str]) -> int:
     """Jumlah pernyataan menurut src/dsl.js: repeat dihitung satu, isinya dihitung terpisah, "}" tidak."""
     return sum(1 for ln in lines if ln.strip() and ln.strip() != "}")
@@ -867,6 +1109,11 @@ def gateway_command(body: CommandBody):
                     mode="rule", route_source="fallback")
 
     guarded = text
+
+    # M5: inspeksi fasad tidak dimodelkan MissionIntent (yang hanya kenal orbit satu ketinggian). Pola dari aturan C,
+    # tanpa LLM, kecuali kalimatnya melanggar aturan (mis. "bakar gedung itu").
+    if mission_id == "m5_inspeksi" and wants_inspection(low) and not command_violations(text):
+        return inspection_command(text, low, scene, world, done)
 
     # M3 (dan misi lain yang punya lahan): instruksi semprot ditangani jalur khusus.
     if wants_spray(low) and any(o.type == "field" for o in scene.objects):
