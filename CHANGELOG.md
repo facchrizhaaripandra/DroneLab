@@ -1,6 +1,6 @@
 # Changelog
 
-## Belum dirilis: kontrak v0.2.2 (2026-12-12)
+## Kontrak v0.2.2 (2026-12-12, disahkan A, B, C; tag `contract-v0.2.2`)
 
 ### Ditambahkan
 - `action` waypoint planner boleh `pickup`, `land`, dan `takeoff` (sebelumnya `hover` + `params.op`). Planner sebaiknya tetap mengirim `params.op` selama satu versi.
@@ -8,7 +8,7 @@
 ### Diperbaiki
 - Skrip yang berhenti sebelum selesai (Jalankan saat skrip lain berjalan, Hentikan, galat, ganti dunia) menutup nosel semprot, dengan pesan "Semprotan dimatikan" di log editor. Sebelumnya drone terus menyemprot menuju titik awal skrip baru dan tangki bisa habis di udara (temuan review B).
 
-## Belum dirilis: kontrak v0.2.1 (2026-12-04)
+## Kontrak v0.2.1 (2026-12-04, disahkan bersama v0.2.2)
 
 ### Ditambahkan
 - Jawaban planner boleh memuat `script`, `scripts`, `warnings`, dan `meta`; gateway meneruskannya ke simulator (A1).

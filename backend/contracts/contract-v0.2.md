@@ -1,8 +1,8 @@
 # Contract v0.2.2
 
-**Status: menunggu persetujuan B dan C.** v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) dan v0.2.2 (2026-12-12) hanya menambah field atau nilai opsional, tidak ada yang dihapus atau diubah. Sampai disetujui, `ATURAN_A_INFRASTRUKTUR_BACKEND.md` masih memuat v0.1.
+**Status: disahkan 2026-12-12 oleh Peran A, B, dan C** (versi v0.2.2, tag git `contract-v0.2.2`). v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) dan v0.2.2 (2026-12-12) hanya menambah field atau nilai opsional, tidak ada yang dihapus atau diubah. Kontrak ini menggantikan v0.1 di `ATURAN_A_INFRASTRUKTUR_BACKEND.md`.
 
-Sesuai aturan perubahan kontrak: buat Issue berlabel `contract`, minta persetujuan ketiganya, beri tag git, lalu kabari grup. Langkah itu belum dilakukan.
+Perubahan berikutnya mengikuti aturan perubahan kontrak: Issue berlabel `contract`, persetujuan ketiga peran, tag git, lalu kabari grup. Catatan pengesahan v0.2.2: [`../../docs/koordinasi/2026-12-12-pengesahan-kontrak-v0.2.2.md`](../../docs/koordinasi/2026-12-12-pengesahan-kontrak-v0.2.2.md).
 
 Detail jalur: [`../../docs/api.md`](../../docs/api.md). Skema JSON: [`schemas/`](schemas/).
 
