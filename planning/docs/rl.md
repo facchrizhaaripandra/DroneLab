@@ -199,5 +199,57 @@ Dampak ke planner klasik (`random_worlds.py --only m3 --send-wind`, 24 petak saw
 angin 4,5 m/s ke 225° skor rata-rata sawah 84,1 → 85,7, angin 3 m/s ke 90° 91,8; semua selesai,
 0 tabrakan.
 
-Belum: pengamatan RL belum memuat angin dan baterai (`env_coverage.py`), jadi `rl_train.py` versi
-berangin belum bisa jalan.
+Dampak perbaikan isi ulang (di bawah) ke paritas: diulang, tetap 53/53 berangin dan 13/13 tanpa
+angin.
+
+## R10-3b. Kebijakan M3 berangin `rl_coverage-v3-s2` (beku 2026-12-12)
+
+Lingkungan (`rl/env_coverage.py`):
+
+- **State** 151 = 24 slot lajur × 6 + [posisi x, z, sisa tangki, pecahan lajur selesai, angin x, z
+  (m/s ÷ 5, arah tiup), baterai 0..1]. Kurikulum dunia acak berangin (`rl/worlds.py
+  curriculum_wind`: 25 % tenang, sisanya 1–5 m/s), dunia gateway sawah/lahan tenang, 3 m/s ke 90°,
+  4,5 m/s ke 225°.
+- **Reward (v3)**: jumlah satu episode = perkiraan skor resmi M3 − 100 (`core/padservice.py
+  m3_score_estimate`, rumus `src/scoring.js`: cakupan 40, pemborosan 20, efisiensi 20 = faktor
+  waktu 360–660 s dan ganti baterai × cakupan, ketinggian/kecepatan 10, tangki 10), −5 per
+  pelanggaran lain. Per langkah: poin efisiensi yang hilang karena tambahan waktu/ganti baterai;
+  di akhir koreksi dari model dosis. (v2 memakai waktu + 0,5/poin cakupan dan kalah 0,5–0,7 poin
+  dari klasik pada angin tenang dan 3 m/s.)
+- **Isi ulang mengikuti angin** (`coverage/sweep.py liters`): air per lajur dihitung dengan
+  kecepatan melawan angin (`simdose.upwind_speed`). Sebelumnya, pada 4,5 m/s, 10–18 dari 25
+  rencana RL ditolak karena tangki habis di tengah lajur (klasik lolos karena pencariannya
+  membuang rencana yang melanggar).
+
+Pelatihan: MaskablePPO, 200.000 langkah, 3 seed (±15 menit per seed, CPU). Seed 2 dipilih dari
+perbandingan skor resmi di bawah (dunia yang sama dipakai untuk memilih, jadi angkanya sedikit
+optimis). `models/rl_coverage.json` memuat hash, hyperparameter, dan hasil uji model B.
+
+**Pengaman** (`rl/planner.py`): rencana RL M3 dibandingkan dengan rencana urutan klasik pada
+rancangan sapuan yang sama dengan `m3_score_estimate`; RL dipakai hanya bila perkiraannya lebih
+tinggi ≥ 0,05 poin, selain itu rencana klasik + peringatan ("perkiraan skor rencana RL … tidak lebih
+tinggi …"), `meta.planner = "classical"`. Tanpa pengaman, kebijakan kadang memilih urutan yang
+menurut model B sendiri lebih lambat (petak 16: 650 s vs 549 s).
+
+Skor resmi (`python experiments/rl_compare_wind.py`, hasil
+`experiments/results/rl/rl_vs_klasik_angin.{md,json}`, 3 seed hembusan, selisih RL − klasik per
+dunia, 24 petak sawah + lahan):
+
+| Angin | Skor sawah klasik → RL | Lahan klasik → RL | RL dipakai | Lebih baik / sama / lebih buruk | Rata-rata |
+|---|---|---|---|---|---|
+| tenang | 91,88 → 91,79 | 99,0 → 99,0 | 1/25 | 0 / 24 / 1 | −0,08 |
+| 3 m/s ke 90° | 91,86 → 92,14 | 87,7 → 89,0 | 7/25 | 7 / 18 / 0 | +0,32 |
+| 4,5 m/s ke 225° | 86,11 → 86,51 (cakupan 93,6 → 95,5 %) | 87,3 → 86,7 | 10/25 | 6 / 16 / 3 | +0,36 |
+
+Semua 75 kasus: +0,20 poin rata-rata, 13 lebih baik, 4 lebih buruk; 0 tabrakan, semua selesai,
+noSpray 2,2 L vs 2,9 L (4,5 m/s, jumlah 3 seed). Ringkasnya RL
+setara sampai sedikit lebih baik dari klasik saat berangin, sama saat tenang (pengaman hampir selalu
+memilih klasik). Ini **bukan** keunggulan yang meyakinkan: selisih rata-rata sekitar +0,2 poin,
+dengan beberapa petak RL kalah sampai 2 poin karena model B memperkirakan RL lebih baik tetapi
+simulator tidak (selisih cakupan kecil di bawah batas paritas 5 poin).
+
+Tabel gateway (`python experiments/rl_compare.py`, tanpa angin): M3 sawah skor run 98 vs 98
+(cakupan RL +0,5 poin), lahan memakai klasik karena pengaman (99), M4 sama (98, 97).
+`rl_compare.py` sekarang menilai M3 dengan skor satu run (semua bagian; R10): rata-rata skor per
+bagian tidak sebanding bila jumlah bagian berbeda (klasik 3 bagian, RL 2 bagian memberi "+9,8"
+palsu).

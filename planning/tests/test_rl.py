@@ -8,12 +8,12 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+
 from dronelab_planner.coverage.sweep import build_sweep_plan, sweep_lanes
 from dronelab_planner.rl.env_coverage import CoverageEnv, quick_config
 from dronelab_planner.rl.env_delivery import DeliveryEnv
 from dronelab_planner.rl.worlds import random_delivery, random_field
 from dronelab_planner.routing.model import RoutingInstance
-
 from tests.test_contract import REPO, needs_backend
 
 
@@ -181,7 +181,6 @@ def test_policy_with_wrong_hash_is_refused(tmp_path):
 def test_rl_planner_used_when_weights_exist(tmp_path, monkeypatch):
     from dronelab_planner.integration.contract import plan_gateway
     from dronelab_planner.rl.env_delivery import MAX_NODES
-
     from tests.test_contract import gateway_body
 
     _write_policy(tmp_path, "rl_delivery", 6 * MAX_NODES + 4, MAX_NODES, prefer="first")
@@ -194,3 +193,55 @@ def test_rl_planner_used_when_weights_exist(tmp_path, monkeypatch):
     r = plan_gateway(gateway_body("m4_delivery", "acak", planner="rl"))
     assert r["meta"]["planner"] == "classical"
     assert any("RL" in w for w in r["warnings"])
+
+
+def test_coverage_state_has_wind_and_battery_and_return_is_the_score_estimate():
+    """v2/v3 (R10-3): angin dan baterai di state; jumlah reward = perkiraan skor M3 - 100."""
+    from dronelab_planner.rl.env_coverage import (
+        EXTRA,
+        MAX_LANES,
+        CoverageEnv,
+        quick_config,
+    )
+    from dronelab_planner.rl.worlds import random_field
+    prob = random_field(3, wind={"speed": 4.0, "dir": 90.0})
+    env = CoverageEnv(prob, quick_config(prob))
+    assert env.observation_size == 6 * MAX_LANES + EXTRA
+    obs, _ = env.reset()
+    k = 6 * MAX_LANES
+    assert obs[k + 4] == pytest.approx(0.8) and abs(obs[k + 5]) < 1e-6   # 4 m/s ke timur (+x)
+    assert obs[k + 6] == 1.0
+    total = 0.0
+    while True:
+        a = int(np.flatnonzero(env.action_masks())[0])
+        obs, r, done, _, info = env.step(a)
+        total += r
+        if done:
+            break
+    assert 0.0 < obs[k + 6] < 1.0
+    assert total == pytest.approx(info["score_estimate"] - 100.0)
+
+
+@needs_backend
+def test_rl_spray_plan_is_used_only_when_its_score_estimate_beats_the_classical_order(
+        tmp_path, monkeypatch):
+    """Pengaman M3: rencana RL dengan perkiraan skor di bawah urutan klasik -> rencana klasik."""
+    from dronelab_planner.integration.contract import plan_gateway
+    from dronelab_planner.rl import planner as rlp
+    from dronelab_planner.rl.env_coverage import EXTRA, MAX_LANES
+    from tests.test_contract import gateway_body
+
+    _write_policy(tmp_path, "rl_coverage", 6 * MAX_LANES + EXTRA, 2 * MAX_LANES, prefer="first")
+    monkeypatch.setenv("DRONELAB_RL_MODELS", str(tmp_path))
+    calls = iter([91.0, 90.0])                                            # RL, lalu klasik
+    monkeypatch.setattr(rlp, "score_estimate", lambda m: next(calls))
+    r = plan_gateway(gateway_body("m3_agri", "lahan", planner="rl"))
+    assert r["meta"]["planner"] == "rl"
+    monkeypatch.setattr(rlp, "score_estimate", lambda m: 90.0)            # seri: klasik
+    r = plan_gateway(gateway_body("m3_agri", "lahan", planner="rl"))
+    assert r["meta"]["planner"] == "classical"
+    calls = iter([80.0, 90.0])                                            # RL, lalu klasik
+    monkeypatch.setattr(rlp, "score_estimate", lambda m: next(calls))
+    r = plan_gateway(gateway_body("m3_agri", "lahan", planner="rl"))
+    assert r["meta"]["planner"] == "classical"
+    assert any("perkiraan skor rencana RL 80.0 tidak lebih tinggi" in w for w in r["warnings"])

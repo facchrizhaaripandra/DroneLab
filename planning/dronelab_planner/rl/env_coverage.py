@@ -5,17 +5,23 @@ ancang-ancang; bawaan = pilihan terbaik boustrophedon), jadi semua aturan kesela
 tetap dari planner klasik. RL hanya mengatur urutan kunjungan (`SweepConfig.order`).
 
 - state  : tiap slot lajur [awal x, z, akhir x, z (dinormalisasi), panjang / panjang terbesar,
-           sudah disemprot], lalu [posisi drone x, z, sisa tangki (0..1), pecahan lajur selesai].
+           sudah disemprot], lalu [posisi drone x, z, sisa tangki (0..1), pecahan lajur selesai,
+           angin x, z (m/s / WIND_SCALE, arah tiup), baterai (0..1)] (v2, R10-3).
 - aksi   : 2 x indeks lajur + arah (0 = maju, 1 = dibalik); topeng: lajur yang ada dan belum
            disemprot, dan arah tanpa ancang-ancang lurus (titik ancang-ancang dibuang karena
            terhalang/di luar peta) bila arah sebaliknya punya. Tanpa ancang-ancang drone mulai
            menyemprot sambil memutar badan dan lajurnya melengkung; model dosis tidak meniru itu
            (uji paritas R3, docs/rl.md), jadi RL tidak boleh memilihnya.
-- reward : per langkah -(tambahan panjang jalur 3D rencana) / skala (transit antar lajur, isi ulang
-           ke H termasuk turun-naik). Di akhir episode: rencana dipasca-proses (rintangan) dan
-           dinilai dengan model dosis simulator (`core/metrics.py`, `core/simdose.py`):
-           -0,5 per poin cakupan di bawah 100 dan -5 per pelanggaran (tiap sel noSpray yang
-           tersemprot, tangki kosong, zona noFly, dsb.; `metrics["violation_total"]`).
+- reward : (v3, R10-3) jumlah reward satu episode = perkiraan skor resmi M3 - 100 (poin,
+           `core/padservice.py m3_score_estimate`: cakupan 40, pemborosan 20, efisiensi 20 =
+           faktor waktu 360-660 s dan ganti baterai x cakupan, ketinggian/kecepatan 10, tangki
+           10), dikurangi 5 per pelanggaran lain (sel noSpray tersemprot, zona noFly, dsb.).
+           Per langkah: -(tambahan kehilangan poin efisiensi) dari model waktu/baterai
+           (`core/metrics.py simulate`: melawan angin lebih lambat, transit, isi ulang, jeda di H
+           termasuk ganti baterai), dengan anggapan cakupan penuh. Di akhir episode rencana
+           dipasca-proses (rintangan), dinilai dengan model dosis simulator (cakupan harapan di
+           bawah hembusan), dan selisihnya ke perkiraan skor ditambahkan.
+           (v1: panjang jalur + 0,5/poin cakupan; v2: waktu + 0,5/poin cakupan.)
 """
 from __future__ import annotations
 
@@ -27,9 +33,10 @@ from typing import Any
 import numpy as np
 
 from dronelab_planner.core.geometry import bbox, dist2d
-from dronelab_planner.core.metrics import compute_metrics
+from dronelab_planner.core.metrics import compute_metrics, simulate
+from dronelab_planner.core.padservice import M3_WEIGHTS, m3_efficiency, m3_score_estimate
 from dronelab_planner.core.planner import Plan, Problem
-from dronelab_planner.core.simdose import SAMPLE_DT, segment_time
+from dronelab_planner.core.simdose import SAMPLE_DT, segment_time, upwind_speed
 from dronelab_planner.coverage.boustrophedon import (
     DEFAULT_LEAD,
     PIECE_OVERHEAD,
@@ -39,8 +46,9 @@ from dronelab_planner.coverage.boustrophedon import (
 from dronelab_planner.coverage.sweep import SweepConfig, build_sweep_plan, sweep_lanes
 
 MAX_LANES = 24
-COVERAGE_WEIGHT = 0.5
-VIOLATION_WEIGHT = 5.0
+EXTRA = 7               # angka keadaan sesudah slot lajur (lihat docstring "state")
+WIND_SCALE = 5.0        # m/s; angin kurikulum 1-5 m/s
+VIOLATION_WEIGHT = 5.0     # poin per pelanggaran selain tangki kosong (yang sudah ada di skor)
 
 
 def best_config(problem: Problem, options: dict[str, Any] | None = None) -> SweepConfig:
@@ -67,12 +75,6 @@ def quick_config(problem: Problem, altitude: float = 4.0, factor: float = 0.75) 
                        lead=DEFAULT_LEAD, zone_pad=max(pad, 0.05), piece_overhead=PIECE_OVERHEAD)
 
 
-def _length(plan: Plan) -> float:
-    wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
-    return sum(math.dist((a["x"], a["y"], a["z"]), (b["x"], b["y"], b["z"]))
-               for a, b in zip(wps, wps[1:], strict=False))
-
-
 class CoverageEnv:
     """Satu lahan dengan satu rancangan sapuan. `reset()` mengulang dari H dengan tangki penuh."""
 
@@ -96,10 +98,16 @@ class CoverageEnv:
         self._scale = max(1.0, (box.max_x - box.min_x) / 2, (box.max_z - box.min_z) / 2)
         self._lens = [sum(dist2d(p0, q0) for p0, q0 in lane) for lane in self.lanes]
         self._dscale = max(1.0, float(sum(self._lens)))
-        self.observation_size = 6 * max_lanes + 4
+        self._params = dict(p, speed=float(self.cfg.speed))
+        self._battery = float(p["battery"])
+        wind = p.get("wind") or {}
+        ws, wd = float(wind.get("speed") or 0.0), math.radians(float(wind.get("dir", 0.0)))
+        self._wind = (math.sin(wd) * ws / WIND_SCALE, -math.cos(wd) * ws / WIND_SCALE)
+        self._cache: tuple[tuple, dict[str, Any]] | None = None
+        self.observation_size = 6 * max_lanes + EXTRA
         self.action_size = 2 * max_lanes
         self.order: list[tuple[int, bool]] = []
-        self._len = 0.0
+        self._loss = 0.0
         self.approach_ok = [[self._straight_approach(i, r) for r in (False, True)]
                             for i in range(len(self.lanes))]
 
@@ -157,6 +165,14 @@ class CoverageEnv:
                     break
         return out
 
+    def _sim(self) -> dict[str, Any]:
+        """Model waktu/baterai (`simulate`) untuk urutan sekarang tanpa pasca-proses (di-cache)."""
+        key = tuple(self.order)
+        if self._cache is None or self._cache[0] != key:
+            wps = [w for r in self.plan(post=False).routes for w in r["waypoints"]]
+            self._cache = (key, simulate(self._params, self.problem.depot, wps))
+        return self._cache[1]
+
     # ---- antarmuka gaya Gymnasium -----------------------------------------
     def _state(self) -> tuple[tuple[float, float], float]:
         """Posisi dan sisa tangki (pecahan) setelah urutan sekarang, dari rencana planner."""
@@ -173,7 +189,9 @@ class CoverageEnv:
                     on = (w["x"], w["z"])
                 elif on is not None:
                     length = dist2d(on, (w["x"], w["z"]))
-                    tank -= self._flow * (segment_time(length, self.cfg.speed) + SAMPLE_DT)
+                    ux, uz = ((w["x"] - on[0]) / length, (w["z"] - on[1]) / length) if length else (0, 0)
+                    vv = upwind_speed(self.cfg.speed, ux, uz, self._params.get("wind"))
+                    tank -= self._flow * (segment_time(length, vv) + SAMPLE_DT)
                     on = None
         last = next(w for w in reversed(wps) if w.get("action") == "spray")
         return (last["x"], last["z"]), max(0.0, tank / self._cap)
@@ -194,6 +212,9 @@ class CoverageEnv:
         obs[k:k + 2] = self._norm(*pos)
         obs[k + 2] = tank
         obs[k + 3] = len(self.order) / len(self.lanes)
+        obs[k + 4:k + 6] = self._wind
+        obs[k + 6] = (max(0.0, self._sim()["final_battery"]) / self._battery
+                      if self.order else 1.0)
         return obs
 
     def action_masks(self) -> np.ndarray:
@@ -206,22 +227,28 @@ class CoverageEnv:
 
     def reset(self, seed: int | None = None) -> tuple[np.ndarray, dict[str, Any]]:
         self.order = []
-        self._len = 0.0
+        self._loss = 0.0
         return self.observation(), {}
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, dict[str, Any]]:
         if not self.action_masks()[action]:
             raise ValueError(f"aksi {action} tidak sah (lajur sudah disemprot atau tidak ada)")
         self.order.append((int(action) // 2, bool(action % 2)))
-        length = _length(self.plan(post=False))
-        reward = -(length - self._len) / self._dscale
-        self._len = length
+        sim = self._sim()
+        loss = M3_WEIGHTS["efficiency"] * (1.0 - m3_efficiency(float(sim["total_time"]),
+                                                                int(sim["battery_swaps"])))
+        reward = -(loss - self._loss)
+        self._loss = loss
         done = len(self.order) == len(self.lanes)
         info: dict[str, Any] = {}
         if done:
             plan = self.plan()
             m = compute_metrics(self.problem, plan)
-            reward -= (COVERAGE_WEIGHT * max(0.0, 100.0 - m["coverage"])
-                       + VIOLATION_WEIGHT * m["violation_total"])
-            info = {"order": list(self.order), "metrics": m}
+            empties = int(m["violations"].get("tank", 0))
+            est = m3_score_estimate(m["coverage"], m["waste"], m["time"], m["battery_swaps"],
+                                    empties)
+            # total episode = est - 100 - 5 x pelanggaran lain
+            reward += (est - 100.0 + self._loss
+                       - VIOLATION_WEIGHT * (m["violation_total"] - empties))
+            info = {"order": list(self.order), "metrics": m, "score_estimate": est}
         return self.observation(), float(reward), done, False, info

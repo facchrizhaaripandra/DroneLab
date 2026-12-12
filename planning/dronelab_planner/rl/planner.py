@@ -4,6 +4,11 @@ Urutan dipilih kebijakan beku (`models/rl_coverage.npz`, `models/rl_delivery.npz
 oleh planner klasik dengan urutan itu (lajur, ancang-ancang, isi ulang, lompatan rintangan, turun ke
 1,5 m), lalu dinilai dengan metrik yang sama. Galat apa pun (bobot hilang, hash tidak cocok, rencana
 melanggar aturan) dilempar sebagai `RLUnavailable`; pemanggil jatuh ke planner klasik.
+
+Pengaman M3 (R10-3): rencana RL dibandingkan dengan rencana urutan klasik pada rancangan sapuan
+yang sama, keduanya dinilai dengan perkiraan skor resmi (`m3_score_estimate`). Bila perkiraan RL
+tidak lebih tinggi (seri termasuk: model tidak bisa membedakan, simulator memihak klasik),
+`RLUnavailable` dilempar (pemain mendapat rencana klasik dan peringatannya).
 """
 from __future__ import annotations
 
@@ -11,12 +16,21 @@ import time
 from typing import Any
 
 from dronelab_planner.core.metrics import compute_metrics
+from dronelab_planner.core.padservice import m3_score_estimate
 from dronelab_planner.core.planner import Plan, Problem
 from dronelab_planner.rl.env_coverage import CoverageEnv, best_config
 from dronelab_planner.rl.env_delivery import DeliveryEnv
 from dronelab_planner.rl.policy import MaskedPolicy, rollout
 
 MODEL = {"spray": "rl_coverage", "delivery": "rl_delivery"}
+GUARD_MARGIN = 0.05  # poin; RL dipakai hanya bila perkiraannya lebih tinggi (seri = klasik)
+
+
+def score_estimate(m: dict[str, Any]) -> float:
+    """Perkiraan skor run M3 dari metrik rencana semprot (model simulator)."""
+    return m3_score_estimate(m["coverage"], m.get("waste", 0.0), m["time"],
+                             int(m.get("battery_swaps", 0)),
+                             int(m["violations"].get("tank", 0)))
 
 
 class RLUnavailable(Exception):
@@ -53,7 +67,18 @@ def plan_rl(mission: dict[str, Any], kind: str, options: dict[str, Any],
     if plan.metrics["violation_total"] > 0:
         bad = {k: v for k, v in plan.metrics["violations"].items() if v}
         raise RLUnavailable(f"rencana RL melanggar aturan {bad}")
+    guard = None
+    if kind == "spray":
+        classical = env.plan(env.classical_order())
+        cm = compute_metrics(problem, classical)
+        est_rl, est_cl = score_estimate(plan.metrics), score_estimate(cm)
+        if cm["violation_total"] == 0 and est_rl < est_cl + GUARD_MARGIN:
+            raise RLUnavailable(f"perkiraan skor rencana RL {est_rl:.1f} tidak lebih tinggi dari "
+                                f"urutan klasik {est_cl:.1f}")
+        guard = {"rl": round(est_rl, 2), "classical": round(est_cl, 2)}
     plan.metrics["runtime_s"] = time.perf_counter() - t0
     plan.metadata.update({"method": "rl", "rl_order": info.get("order")})
+    if guard:
+        plan.metadata["rl_guard"] = guard
     meta = {k: policy.meta.get(k) for k in ("model_version", "seed", "sha256")}
     return plan, meta

@@ -59,10 +59,33 @@ def m3_battery_factor(swaps: int) -> float:
     return max(0.0, 1.0 - M3_SCORE["battery_swap_penalty"] * swaps)
 
 
+# bobot skor M3 (src/catalog.js m3_agri.weights)
+M3_WEIGHTS = {"coverage": 40.0, "waste": 20.0, "efficiency": 20.0, "envelope": 10.0, "tank": 10.0}
+
+
+def m3_efficiency(t: float, swaps: int) -> float:
+    """Faktor efisiensi M3 sebelum dikali cakupan (src/scoring.js scoreM3)."""
+    return 0.5 * m3_time_factor(t) + 0.5 * m3_battery_factor(swaps)
+
+
+def m3_score_estimate(coverage: float, waste: float, t: float, swaps: int, empties: int,
+                      envelope: float = 1.0) -> float:
+    """Perkiraan skor run M3 (poin 0-100) dengan rumus src/scoring.js scoreM3. `coverage` dan
+    `waste` dalam persen, `t` waktu run termasuk jeda di H. `envelope` (bagian waktu semprot di
+    3-8 m dan <= 4 m/s) dianggap penuh: sapuan terbang di ketinggian dan kecepatan dalam batas."""
+    w, c, ws = M3_WEIGHTS, coverage / 100.0, waste / 100.0
+    return (w["coverage"] * c + w["waste"] * (0.0 if ws >= 1.0 else 1.0 - ws)
+            + w["efficiency"] * m3_efficiency(t, swaps) * c + w["envelope"] * envelope
+            + w["tank"] * max(0.0, 1.0 - 0.5 * empties))
+
+
 __all__ = [
     "M3_SCORE",
+    "M3_WEIGHTS",
     "PAD_SERVICE",
     "m3_battery_factor",
+    "m3_efficiency",
+    "m3_score_estimate",
     "m3_time_factor",
     "pad_pause",
     "refill_seconds",

@@ -75,7 +75,7 @@ def official(run: dict[str, Any]) -> dict[str, Any]:
 def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """Rata-rata dan sebaran (simpangan baku populasi) atas ulangan."""
     agg: dict[str, Any] = {"n": len(runs)}
-    for k in ("score", "coverage", "waste", "time_s", "battery_used", "nospray_l", "nofly_s",
+    for k in ("run_score", "score", "coverage", "waste", "time_s", "battery_used", "nospray_l", "nofly_s",
               "model_length_m", "model_time_s", "model_energy", "model_coverage"):
         vals = [r[k] for r in runs if r.get(k) is not None]
         if vals:
@@ -100,7 +100,7 @@ def _ms(v: tuple[float, float] | None, fmt: str, scale: float = 1.0) -> str:
 
 
 def table(summary: dict[str, dict[str, dict[str, Any]]]) -> str:
-    head = ("| Dunia | Planner | Skor resmi (per bagian) | Cakupan | Terbuang | Waktu sim (s) | "
+    head = ("| Dunia | Planner | Skor resmi satu run (per bagian) | Cakupan | Terbuang | Waktu sim (s) | "
             "Baterai terpakai (%) | Pelanggaran zona | Misi selesai | Model B: panjang (m) / "
             "waktu (s) / energi |")
     rows = [head, "|" + "---|" * 10]
@@ -120,7 +120,8 @@ def table(summary: dict[str, dict[str, dict[str, Any]]]) -> str:
             done = "ya" if a["all_completed"] and a["all_parse_ok"] else "**tidak**"
             model = (f"{_ms(a.get('model_length_m'), '.0f')} / {_ms(a.get('model_time_s'), '.0f')}"
                      f" / {_ms(a.get('model_energy'), '.1f')}")
-            rows.append(f"| {world} | {label} | {_ms(a['score'], '.1f')} ({per_part}) | "
+            run = a.get("run_score") or a["score"]
+            rows.append(f"| {world} | {label} | {_ms(run, '.1f')} ({per_part}) | "
                         f"{_ms(a.get('coverage'), '.1f', 100)}{'%' if 'coverage' in a else ''} | "
                         f"{_ms(a.get('waste'), '.1f', 100)}{'%' if 'waste' in a else ''} | "
                         f"{_ms(a.get('time_s'), '.1f')} | {_ms(a.get('battery_used'), '.0f')} | "
@@ -129,18 +130,21 @@ def table(summary: dict[str, dict[str, dict[str, Any]]]) -> str:
 
 
 def verdict(summary: dict[str, dict[str, dict[str, Any]]]) -> list[str]:
-    """Selisih skor resmi RL − klasik per dunia (kalimat apa adanya)."""
+    """Selisih skor resmi satu run RL − klasik per dunia (kalimat apa adanya). M3 sejak R10:
+    semua bagian diterbangkan sebagai satu run (`replay_parts.mjs` combined), jadi rata-rata
+    skor per bagian tidak sebanding bila jumlah bagian berbeda."""
     lines = []
     for world, p in summary.items():
         if "classical" not in p or "rl" not in p:
             continue
-        d = p["rl"]["score"][0] - p["classical"]["score"][0]
+        key = "run_score" if "run_score" in p["rl"] and "run_score" in p["classical"] else "score"
+        d = p["rl"][key][0] - p["classical"][key][0]
         word = "sama" if abs(d) < 0.05 else ("RL lebih baik" if d > 0 else "RL lebih buruk")
         extra = ""
         if "coverage" in p["rl"]:
             dc = 100 * (p["rl"]["coverage"][0] - p["classical"]["coverage"][0])
             extra = f", cakupan {dc:+.1f} poin"
-        lines.append(f"- {world}: skor rata-rata {d:+.1f} ({word}){extra}")
+        lines.append(f"- {world}: skor run {d:+.1f} ({word}){extra}")
     return lines
 
 
@@ -182,6 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--out", default=str(RESULTS))
     args = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")         # konsol Windows (cp1252): tanda − dsb.
     summary = run(args.repeats, Path(args.out))
     print(table(summary))
     print("\n".join(["", "Selisih RL − klasik:", *verdict(summary)]))

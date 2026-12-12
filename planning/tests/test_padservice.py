@@ -76,3 +76,12 @@ def test_m3_adapter_sends_the_pad_rules():
     m = config_to_mission({"mission": {"field": {"min": [0, 0], "max": [10, 10], "cell": 2},
                                        "dose": {"capacity": 200}}})
     assert m["constraints"]["pad_service"] == PAD_SERVICE
+
+
+def test_m3_score_estimate_follows_the_simulator_formula():
+    from dronelab_planner.core.padservice import m3_score_estimate
+    assert m3_score_estimate(100, 0, 300, 0, 0) == pytest.approx(100.0)
+    # 90 % cakupan, 10 % terbuang, 510 s (faktor waktu 0,5), 1 ganti baterai (0,75), 1 tangki kosong
+    eff = 0.5 * 0.5 + 0.5 * 0.75
+    assert m3_score_estimate(90, 10, 510, 1, 1) == pytest.approx(
+        40 * 0.9 + 20 * 0.9 + 20 * eff * 0.9 + 10 + 10 * 0.5)

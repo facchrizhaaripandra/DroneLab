@@ -28,7 +28,12 @@ from dronelab_planner.core.geometry import (
 )
 from dronelab_planner.core.metrics import assign_times, swath_width
 from dronelab_planner.core.planner import Plan, Problem, Waypoint, make_wp
-from dronelab_planner.core.simdose import SAMPLE_DT, segment_time, wind_drift
+from dronelab_planner.core.simdose import (
+    SAMPLE_DT,
+    segment_time,
+    upwind_speed,
+    wind_drift,
+)
 
 Segment = tuple[Point, Point]
 
@@ -247,18 +252,20 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
         lead["lead"] = cfg.lead                         # type: ignore[typeddict-unknown-key]
         wps.append(lead)
 
-    def liters(length: float) -> float:
+    def liters(length: float, ux: float = 0.0, uz: float = 0.0) -> float:
         """Cairan untuk satu potongan lajur. Mode model simulator: lama goto menurut profil
-        kecepatan (core/simdose.py) + satu sampel cadangan; selain itu panjang/kecepatan."""
+        kecepatan (core/simdose.py), melawan angin lebih lambat (`upwind_speed`, sama dengan
+        model dosis), + satu sampel cadangan; selain itu panjang/kecepatan."""
         if cfg.piece_overhead > 0:
-            return float(params["flow"]) * (segment_time(length, v) + SAMPLE_DT)
+            vv = upwind_speed(v, ux, uz, params.get("wind"))
+            return float(params["flow"]) * (segment_time(length, vv) + SAMPLE_DT)
         return length * liters_per_m + overhead
 
     def spray_piece(p: Point, q: Point) -> None:
         start, remaining = p, dist2d(p, q)
         ux, uz = (q[0] - p[0]) / remaining, (q[1] - p[1]) / remaining
         while True:
-            need = liters(remaining)
+            need = liters(remaining, ux, uz)
             if cfg.piece_overhead > 0 and state["tank"] < need <= cap:
                 # mode simulator: jangan memotong lajur yang muat satu tangki penuh (sambungan
                 # potongan menumpuk dosis karena drone melambat lalu mulai lagi di titik yang sama)
@@ -273,7 +280,7 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
                 state["spray_len"] += remaining
                 return
             reach = (state["tank"] - overhead) / liters_per_m
-            while reach > MIN_STEP and liters(reach) > state["tank"] + 1e-9:
+            while reach > MIN_STEP and liters(reach, ux, uz) > state["tank"] + 1e-9:
                 reach -= 0.25 * v                     # model waktu: kurangi sampai muat
             if reach > MIN_STEP:
                 x = (start[0] + ux * reach, start[1] + uz * reach)
