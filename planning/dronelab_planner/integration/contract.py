@@ -352,7 +352,7 @@ def prepare_gateway(body: Any) -> Prepared:
     config, stored_bounds, seed = resolve_world(scenario, body.get("world"), params)
 
     warnings: list[str] = []
-    wanted = params.get("planner", "classical")
+    wanted = params.get("planner", default_planner())
     if wanted not in ("classical", "rl"):
         raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
 
@@ -595,6 +595,18 @@ def _empty_reply(kind: str, t0: float, warnings: list[str], seed: Any) -> dict[s
             "meta": {"planner": "classical", "model_version": None,
                      "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
                      "method": "patch", "contract": CONTRACT_VERSION}}
+
+
+PLANNER_ENV = "DRONELAB_PLANNER"
+
+
+def default_planner() -> str:
+    """Planner bila permintaan tidak mengirim `params.planner`: env `DRONELAB_PLANNER`
+    ("classical" atau "rl"; server: `--planner`), selain itu "classical". Editor simulator tidak
+    mengirim `params.planner`, jadi ini satu-satunya cara memakai RL dari peramban. Nilai lain
+    diabaikan (klasik)."""
+    v = os.environ.get(PLANNER_ENV, "").strip().lower()
+    return v if v in ("classical", "rl") else "classical"
 
 
 def plan_gateway(body: Any) -> dict[str, Any]:

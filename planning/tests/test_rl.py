@@ -245,3 +245,23 @@ def test_rl_spray_plan_is_used_only_when_its_score_estimate_beats_the_classical_
     r = plan_gateway(gateway_body("m3_agri", "lahan", planner="rl"))
     assert r["meta"]["planner"] == "classical"
     assert any("perkiraan skor rencana RL 80.0 tidak lebih tinggi" in w for w in r["warnings"])
+
+
+@needs_backend
+def test_server_default_planner_from_env(tmp_path, monkeypatch):
+    """Editor simulator tidak mengirim params.planner: DRONELAB_PLANNER memilih bawaan server."""
+    from dronelab_planner.integration.contract import default_planner, plan_gateway
+    from dronelab_planner.rl.env_delivery import MAX_NODES
+    from tests.test_contract import gateway_body
+
+    _write_policy(tmp_path, "rl_delivery", 6 * MAX_NODES + 4, MAX_NODES, prefer="first")
+    monkeypatch.setenv("DRONELAB_RL_MODELS", str(tmp_path))
+    monkeypatch.delenv("DRONELAB_PLANNER", raising=False)
+    assert default_planner() == "classical"
+    assert plan_gateway(gateway_body("m4_delivery", "acak"))["meta"]["planner"] == "classical"
+    monkeypatch.setenv("DRONELAB_PLANNER", "RL")
+    assert plan_gateway(gateway_body("m4_delivery", "acak"))["meta"]["planner"] == "rl"
+    r = plan_gateway(gateway_body("m4_delivery", "acak", planner="classical"))
+    assert r["meta"]["planner"] == "classical"                  # permintaan eksplisit menang
+    monkeypatch.setenv("DRONELAB_PLANNER", "lain")
+    assert default_planner() == "classical"

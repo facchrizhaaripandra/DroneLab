@@ -53,8 +53,9 @@ def _rect(x0: float, z0: float, x1: float, z1: float, **extra: Any) -> dict[str,
 
 def curriculum_wind(seed: int) -> dict[str, float] | None:
     """Angin kurikulum latih M3 (R10-3), ber-seed dan terpisah dari undian lahan: 25 % tenang,
-    selebihnya 1–5 m/s (langkah 0,5) ke arah 0–355° (langkah 5°). Simulator mengundi angin
-    per run dalam rentang yang sama (src/agri.js) dan mengirimnya lewat `params.wind`."""
+    selebihnya 1–5 m/s (langkah 0,5) ke arah 0–355° (langkah 5°). Peramban mengundi angin per run
+    lebih lebar (`src/sky.js` randomWind: 0,5–7 m/s, 6 % run 9–12 m/s) dan mengirimnya lewat
+    `params.wind`; di atas 5 m/s model berada di luar rentang latih (pengaman tetap berlaku)."""
     rng = random.Random(seed * 7919 + 17)
     if rng.random() < 0.25:
         return None

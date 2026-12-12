@@ -93,3 +93,60 @@ Sesudah perbaikan (`random_worlds.py --only m3`, satu run headless dengan jeda d
 |---|---|---|
 | 4,5 m/s ke 225° (`--send-wind`) | 24/24 selesai, skor 84,1 (terendah 74), cakupan 94,0 %, 0 tabrakan | skor 87, 0 tabrakan |
 | tenang | 24/24 selesai, skor 91,9 (terendah 85), cakupan 97,8 %, 0 tabrakan | skor 99, 0 tabrakan |
+
+## Uji lewat peramban (2026-12-12)
+
+`npm run dev:all -- --skip ai` (gateway 8000, planner B 8001, Vite 5173), misi "Penyiraman dan pupuk:
+sawah (peta realistis)", gateway tersambung (run resmi). Angin dan hembusan diundi peramban
+(`src/sky.js`); editor perintah → "Rencanakan jalur" → jalankan bagian 1, lalu bagian 2. Skor dari
+layar hasil (skor resmi gateway).
+
+| Run | Angin | Rencana planner | Skor | Cakupan | Terbuang | Waktu | Ganti baterai | Isi ulang | Tabrakan |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 4,5 m/s ke 176° | klasik, 2 bagian (44 + 38 pernyataan), lajur digeser 5,6 m | **94** emas | 100 % | 13 % | 389 s | 1 | 3 | 0 |
+| 2 | 1,1 m/s ke 9° | klasik, 954 m, perkiraan 269 s, 2 bagian | **97** emas | 99 % | 13 % | 270 s | 0 | 2 | 0 |
+
+Yang terlihat di peramban:
+
+- `params.wind` sampai ke planner (peringatan "Angin 4.5 m/s ke arah 176°: lajur semprot digeser
+  …"), juga lompatan rintangan dan pemecahan skrip.
+- Baterai **berlanjut antar skrip**: bagian 1 run 1 mendarat dengan 72 %, bagian 2 mulai dengan
+  72 % (tidak diganti karena ≥ 60 %). Di tengah bagian 2 baterai 59 % saat mendarat → jeda di H
+  "isi air 8 s · ganti baterai 30 s" lalu `takeoff` menunggu, sama dengan runner headless.
+- Waktu perkiraan model B (269 s) hampir sama dengan simulator (270 s) pada run 2.
+- Editor tidak mengirim `params.planner`. Untuk RL lewat peramban, B menambah bawaan server:
+  `DRONELAB_PLANNER=rl` (atau `--planner rl`); tanpa itu tetap `classical`.
+
+### Planner RL lewat peramban (`DRONELAB_PLANNER=rl`)
+
+| Run | Angin | Rencana | Hasil |
+|---|---|---|---|
+| 3 | 1,0 m/s ke 93° | pengaman menolak RL (perkiraan skor RL 97,1 tidak lebih tinggi), dipakai klasik | tidak diterbangkan |
+| 4 | 5,5 m/s ke 34°, hembusan 0,31 | **RL**: petak 24, 1908 m, perkiraan 760 s, 4 bagian | **tidak sah (kesalahan prosedur uji)**: waktu habis 1200 s, skor 59 |
+| 5, 6 | 1,9 dan 2 m/s | pengaman menolak RL (98,0 vs 98,2; 89,2 vs 91,2) | tidak diterbangkan |
+| 7 | 3,2 m/s ke 333° | **RL**: 1874 m, perkiraan 529 s, 2 bagian, perkiraan cakupan 99,7 % | **skor 90 emas**, cakupan 99 %, terbuang 9 %, 517 s, 1 ganti baterai, 0 tangki kosong, 3 isi ulang, 100 % waktu semprot dalam batas |
+
+**Kenapa run 4 gagal** (diselidiki dari telemetri run di basis data gateway, `backend/data/dronelab.db`,
+run 6, hanya dibaca):
+
+- Kemajuan per bagian sama dengan replay headless pada bagian 1 dan 2 (26 % vs 28,2 %, 53 % vs 54,0 %),
+  lalu menyimpang di bagian 3 (68 % vs 84,2 %).
+- Pada 677 s, di tengah lajur pertama sortie kedua bagian 3, drone berhenti, naik ke 18 m, ke H, lalu
+  ke (−20,08; −16,89) dan turun ke 5 m. Itu persis pembuka skrip bagian 4. **Bagian 4 dijalankan
+  saat bagian 3 belum selesai**: alat uji menandai selesai dengan mencari teks "Skrip selesai" di
+  seluruh halaman, dan teks lama dari bagian sebelumnya masih ada di log.
+- Skrip baru menggantikan skrip yang sedang berjalan tanpa mematikan semprotan, jadi tangki habis
+  dipakai menyemprot sambil melompat di 18 m (20 s semprot = 200 L). Dua lajur terakhir bagian 3 tidak
+  pernah diterbangkan, dan bagian 4 kehabisan air.
+- Replay headless petak 24 dengan angin persis run itu (5,5 m/s, 34°, hembusan 0,31, seed 47,17):
+  skor 82, cakupan 98 %, 759 s, 0 tangki kosong. Hembusan 0,15–0,45 × 5 seed: skor 77–83, semua
+  selesai.
+
+Jadi kegagalan run 4 bukan karena planner RL. Uji ulang (run 7) menandai selesai dari **baris
+terakhir** log editor dan selesai dengan skor 90. Catatan untuk A (bukan bug B): menekan "Jalankan"
+saat skrip lain masih berjalan menggantikan skrip itu tanpa `spray("off")`; pemain yang sama
+cerobohnya akan kehilangan isi tangki.
+
+Kesimpulan: bawaan server tetap `classical` (keunggulan RL di tabel resmi kecil, +0,2 poin rata-rata);
+`DRONELAB_PLANNER=rl` dipakai untuk uji dan demo. 5,5 m/s ada di luar rentang latih RL (1–5 m/s),
+tetapi replay headless pada angin itu tetap selesai.

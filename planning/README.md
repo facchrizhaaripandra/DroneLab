@@ -2,7 +2,7 @@
 
 Perencana jalur untuk skenario **penyiraman/pupuk** (coverage) dan **pengiriman** (routing) dengan satu antarmuka `Planner`.
 
-**Status (2026-12-12):** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B), ditambah R1–R10: angin (`params.wind`), replan dari peta dosis (`params.progress`), jeda isi air/ganti baterai di H, dan planner RL beku (`params.planner = "rl"`, `rl_coverage-v3-s2`, `rl_delivery-v1-s0`). Semua uji simulator memakai runner headless A. Belum: uji lewat peramban, review oleh A dan C, dekomposisi sel, eksperimen pembanding OR-Tools (modul siap). Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`, `docs/angin.md`, `docs/replan.md`, `docs/rl.md`.
+**Status (2026-12-12):** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B), ditambah R1–R10: angin (`params.wind`), replan dari peta dosis (`params.progress`), jeda isi air/ganti baterai di H, dan planner RL beku (`params.planner = "rl"`, `rl_coverage-v3-s2`, `rl_delivery-v1-s0`). Uji simulator memakai runner headless A, ditambah 2 run M3 lewat peramban (planner klasik, skor 94 dan 97); pembanding OR-Tools sudah dijalankan (setara dengan usulan). Planner RL lewat peramban (`DRONELAB_PLANNER=rl`): 1 run sah, skor 90 emas; bawaan tetap klasik (`docs/angin.md`). Belum: review oleh A dan C, dekomposisi sel. Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`, `docs/angin.md`, `docs/replan.md`, `docs/rl.md`.
 
 ## Menjalankan
 Semua perintah di README ini dijalankan **dari folder `planning/`** (`cd planning`).
@@ -53,7 +53,7 @@ Planner bisa dipakai dua cara:
 **1. Server HTTP/JSON terpisah** (FastAPI + Uvicorn, seperti gateway A), port bawaan **8001**
 (ubah dengan `--port` atau variabel lingkungan `PLANNER_PORT`; host dengan `PLANNER_HOST`):
 ```bash
-python -m dronelab_planner.integration.server                 # http://127.0.0.1:8001   (--port, --cors, --verbose)
+python -m dronelab_planner.integration.server                 # http://127.0.0.1:8001   (--port, --cors, --verbose, --planner rl)
 uvicorn dronelab_planner.integration.server:app --port 8001   # setara; dokumentasi OpenAPI di /docs
 curl localhost:8001/health
 curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
@@ -73,7 +73,7 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
   Hasil replay di simulator (B8/B9): `docs/hasil_integrasi.md`, ulangi dengan `python experiments/replay_worlds.py`.
   Server memakai FastAPI (`docs/asumsi.md` butir 27); OpenAPI di `/docs` dan `/openapi.json`. Konsumen jawaban sebaiknya
   memakai `script`/`scripts` apa adanya; aksi asli tiap waypoint ada di `params.op` (penyelarasan dengan C: `docs/selaras_c.md`).
-  Opsional: `params.planner` (`classical` | `rl`; `rl` jatuh ke klasik dengan peringatan bila bobot tidak ada atau gagal), `params.method`,
+  Opsional: `params.planner` (`classical` | `rl`; `rl` jatuh ke klasik dengan peringatan bila bobot tidak ada atau gagal; tanpa field ini dipakai bawaan server: env `DRONELAB_PLANNER` atau `--planner`, selain itu `classical`. Editor simulator tidak mengirim field ini, jadi RL dari peramban memakai `DRONELAB_PLANNER=rl`), `params.method`,
   `params.options`, `params.time_limit_s` (bawaan 8 s, di bawah batas tunggu gateway 10 s).
 - Keluar: `waypoints[{id, x, y, z, speed, action, params}]` (aksi `fly`/`spray`/`hover`/`drop`; aksi asli planner di
   `params.op`), `stats{length_m, est_time_s, est_energy, coverage_pct, compute_ms}` (perkiraan model B, bukan skor

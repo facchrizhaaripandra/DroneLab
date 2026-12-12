@@ -72,7 +72,7 @@ Sumber fakta: keterangan pemilik simulator + contoh konfigurasi dunia. Tanda **[
 37. **Gap routing (disetujui; ditulis jujur sebagai gap terhadap SA, bukan OR-Tools)** terhadap Simulated Annealing 20 s dari solusi Clarke-Wright (bukan OR-Tools); gap negatif berarti metode menemukan rute lebih pendek daripada pembanding.
 
 ## Tambahan setelah Tahap 7
-38. **Modul OR-Tools (`routing/ortools_solver.py`) ditulis tetapi BELUM dijalankan.** Lingkungan kerja tidak punya `ortools`; yang teruji baru pembangun matriks (`build_arc_data`) dan alur eksperimen tanpa OR-Tools. Model: satu sortie = satu kendaraan, dimensi energi berkapasitas baterai - cadangan, pencarian PATH_CHEAPEST_ARC + GUIDED_LOCAL_SEARCH. Biaya akhir dihitung ulang dengan `RoutingInstance.cost`. Hasil `--ortools` perlu dijalankan di komputer pemilik proyek; sampai itu dilakukan, proposal tetap menyebut pembanding = Simulated Annealing.
+38. **Modul OR-Tools (`routing/ortools_solver.py`) sudah dijalankan (2026-12-12, ortools 9.15).** Hasil di `experiments/results/routing_results_ortools.csv` dan `docs/analisis_eksperimen.md` bagian 3a. (Catatan lama: dulu lingkungan kerja tidak punya `ortools`.) Model: satu sortie = satu kendaraan, dimensi energi berkapasitas baterai - cadangan, pencarian PATH_CHEAPEST_ARC + GUIDED_LOCAL_SEARCH. Biaya akhir dihitung ulang dengan `RoutingInstance.cost`. Gap di tabel utama tetap terhadap Simulated Annealing; OR-Tools dilaporkan sebagai pembanding tambahan.
 
 ## Rintangan (tahap 3)
 

@@ -200,10 +200,16 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=int(os.environ.get("PLANNER_PORT", DEFAULT_PORT)))
     ap.add_argument("--cors", action="store_true", help="izinkan CORS (pengembangan)")
     ap.add_argument("--verbose", action="store_true", help="log setiap permintaan")
+    ap.add_argument("--planner", choices=("classical", "rl"), default=None,
+                    help="planner bila permintaan tidak mengirim params.planner "
+                         "(sama dengan env DRONELAB_PLANNER; bawaan classical)")
     args = ap.parse_args()
+    if args.planner:
+        os.environ["DRONELAB_PLANNER"] = args.planner
     server = create_server(args.host, args.port, args.cors, args.verbose)
+    from dronelab_planner.integration.contract import default_planner
     print(f"Planner B siap di http://{args.host}:{server.server_address[1]}  "
-          "(Ctrl+C untuk berhenti; dokumentasi di /docs)")
+          f"(planner bawaan: {default_planner()}; Ctrl+C untuk berhenti; dokumentasi di /docs)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
