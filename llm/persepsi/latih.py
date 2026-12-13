@@ -1,10 +1,11 @@
-"""Latih YOLOv8n pada Dataset beku v1, ukur mAP per kelas pada gedung uji, dan ekspor ONNX.
+"""Latih YOLOv8n pada Dataset beku, ukur mAP per kelas pada gedung uji, dan ekspor ONNX.
 
 Jalankan dari folder llm/ dengan venv yang punya torch (GPU disarankan) dan ultralytics:
 
-    python -m persepsi.latih --data D:/yolo/v1 --runs D:/yolo/runs
+    python -m persepsi.latih --data D:/yolo/v2 --runs D:/yolo/runs
 
-Hasil: llm/models/dronelab_v1.onnx (dipakai /detect), llm/hasil_persepsi/v1.json dan v1.md (mAP).
+Nama keluaran mengikuti dataset_version di manifest (vN): llm/models/dronelab_vN.onnx (v2 dipakai
+/detect), llm/hasil_persepsi/vN.json dan vN.md (mAP), folder run <runs>/vN.
 """
 
 import argparse
@@ -16,12 +17,12 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from persepsi.dataset import CLASSES, TRAINED_WEIGHTS, check_dataset, map_table, write_data_yaml
+from persepsi.dataset import CLASSES, check_dataset, map_table, weights_for, write_data_yaml
 
 LLM = Path(__file__).resolve().parents[1]
 RESULTS = LLM / "hasil_persepsi"
 
-DATA_NOTE = """
+DATA_NOTE_V1 = """
 ## Catatan data
 
 Eksportir memberi label pada semua objek di dalam bingkai kamera; hanya asap yang dihitung
@@ -35,6 +36,15 @@ Kotak `dropzone` tidak jatuh pada penanda yang tampak (6 gambar diperiksa mata: 
 dinding gedung; di satu gambar lingkaran putih titik antar terlihat tetapi tidak berlabel). Posisi
 label dropzone di eksportir tampaknya tidak sama dengan posisi yang digambar, jadi mAP `dropzone`
 belum bermakna.
+"""
+
+DATA_NOTE = """
+## Catatan data
+
+Sejak v2 eksportir hanya memberi label objek yang terlihat: objek di balik gedung, rintangan,
+pohon, atau jembatan, dan cacat di sisi gedung yang membelakangi kamera, tidak diberi label; kotak
+`dropzone` adalah cincin penanda yang digambar di tanah. Pemeriksaan kasar, label cacat karat yang
+kotaknya memuat piksel berwarna karat (mode normal): {seen}.
 """
 
 
@@ -111,7 +121,7 @@ def main(argv=None):
     ap.add_argument(
         "--tanpa-latih",
         action="store_true",
-        help="pakai <runs>/v1/weights/best.pt yang sudah ada: hanya evaluasi dan ekspor ONNX",
+        help="pakai <runs>/vN/weights/best.pt yang sudah ada: hanya evaluasi dan ekspor ONNX",
     )
     args = ap.parse_args(argv)
 
@@ -125,10 +135,11 @@ def main(argv=None):
     import ultralytics
     from ultralytics import YOLO
 
+    version = report["version"] or "v1"
     runs = Path(args.runs)
-    data_yaml = write_data_yaml(args.data, runs / "data.yaml")
-    best = runs / "v1" / "weights" / "best.pt"
-    info_path = runs / "v1" / "pelatihan.json"
+    data_yaml = write_data_yaml(args.data, runs / f"data_{version}.yaml")
+    best = runs / version / "weights" / "best.pt"
+    info_path = runs / version / "pelatihan.json"
     if not args.tanpa_latih:
         t0 = time.time()
         model = YOLO(args.base)
@@ -142,7 +153,7 @@ def main(argv=None):
             device=args.device,
             workers=2,
             project=str(runs),
-            name="v1",
+            name=version,
             exist_ok=True,
             verbose=False,
         )
@@ -169,7 +180,8 @@ def main(argv=None):
     # lebih cepat dan lebih akurat di data uji daripada 640x640 berbingkai (mAP50 0,541 vs 0,524).
     onnx_shape = [384, args.imgsz]
     onnx_path = Path(trained.export(format="onnx", imgsz=onnx_shape, simplify=True))
-    target = LLM / TRAINED_WEIGHTS
+    weights = weights_for(version)
+    target = LLM / weights
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(onnx_path, target)
     test_onnx = evaluate(
@@ -196,14 +208,14 @@ def main(argv=None):
         "test": test,
         "test_onnx": test_onnx,
         "onnx": {
-            "path": TRAINED_WEIGHTS.as_posix(),
+            "path": weights.as_posix(),
             "bytes": target.stat().st_size,
             "input": [1, 3, *onnx_shape],
         },
         "karat_terlihat": rust_visibility(args.data),
     }
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / "v1.json").write_text(
+    (RESULTS / f"{version}.json").write_text(
         json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8"
     )
     val_counts = report["splits"]["val"]["instances"]
@@ -212,10 +224,10 @@ def main(argv=None):
     seen = ", ".join(f"{s} {v['terlihat']}/{v['label']}" for s, v in vis.items())
     warn = "; ".join(report["warnings"])
     md = (
-        "# Persepsi: YOLOv8n pada Dataset beku v1\n\n"
+        f"# Persepsi: YOLOv8n pada Dataset beku {version}\n\n"
         f"Dataset `{report['plan_hash']}`, seed {info['seed']}, {info['epochs']} epoch, "
         f"imgsz {info['imgsz']}, {info['gpu'] or 'CPU'}, {info['menit']} menit. "
-        "Dibuat oleh `python -m persepsi.latih` (catatan lengkap: `v1.json`).\n\n"
+        f"Dibuat oleh `python -m persepsi.latih` (catatan lengkap: `{version}.json`).\n\n"
         f"## Uji: {groups['test']} gedung yang tidak dipakai latih atau validasi\n\n"
         f"Bobot yang dipakai `/detect`: ONNX {onnx_shape[0]}x{onnx_shape[1]} di onnxruntime CPU, "
         f"{test_onnx['ms']:.0f} ms per gambar.\n\n"
@@ -226,10 +238,10 @@ def main(argv=None):
         f"mAP50-95 {test['map50_95']:.3f}.\n\n"
         f"## Validasi: {groups['val']} gedung\n\n"
         + map_table(CLASSES, val["per_class"], val_counts, (val["map50"], val["map50_95"]))
-        + DATA_NOTE.format(seen=seen)
+        + (DATA_NOTE_V1 if version == "v1" else DATA_NOTE).format(seen=seen)
         + (f"\nPeringatan dataset: {warn}.\n" if warn else "")
     )
-    (RESULTS / "v1.md").write_text(md, encoding="utf-8")
+    (RESULTS / f"{version}.md").write_text(md, encoding="utf-8")
     print(md)
 
 

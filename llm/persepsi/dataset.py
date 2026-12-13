@@ -7,7 +7,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-# Urutan kelas = LABELS di DSL simulator = indeks YOLO di Dataset beku v1.
+# Urutan kelas = LABELS di DSL simulator = indeks YOLO di Dataset beku (sama di v1 dan v2).
 CLASSES = [
     "person",
     "fire",
@@ -20,8 +20,17 @@ CLASSES = [
     "target",
 ]
 SPLITS = ("train", "val", "test")
-FROZEN_V1_HASH = "8a0ad7ef"
-TRAINED_WEIGHTS = Path("models") / "dronelab_v1.onnx"
+# Sidik rencana tiap Dataset beku. v2: label hanya objek yang terlihat, kotak dropzone = penanda.
+FROZEN_HASHES = {"v1": "8a0ad7ef", "v2": "fb14da6f"}
+CURRENT_VERSION = "v2"
+
+
+def weights_for(version: str) -> Path:
+    """Bobot ONNX hasil latih pada Dataset beku `version`, relatif terhadap folder llm/."""
+    return Path("models") / f"dronelab_{version}.onnx"
+
+
+TRAINED_WEIGHTS = weights_for(CURRENT_VERSION)
 COCO_WEIGHTS = "yolov8n.pt"
 
 
@@ -71,13 +80,13 @@ def check_dataset(root) -> dict:
             "instances": {c: inst.get(c, 0) for c in classes},
         }
 
-    if manifest.get("plan_hash") != FROZEN_V1_HASH:
-        warnings.append(
-            f"Sidik rencana {manifest.get('plan_hash')} bukan Dataset beku v1 ({FROZEN_V1_HASH})"
-        )
+    version, plan_hash = manifest.get("dataset_version"), manifest.get("plan_hash")
+    if FROZEN_HASHES.get(version) != plan_hash:
+        known = ", ".join(f"{v} {h}" for v, h in FROZEN_HASHES.items())
+        warnings.append(f"Sidik rencana {plan_hash} bukan Dataset beku {version} ({known})")
     return {
-        "version": manifest.get("dataset_version"),
-        "plan_hash": manifest.get("plan_hash"),
+        "version": version,
+        "plan_hash": plan_hash,
         "splits": splits,
         "problems": problems,
         "warnings": warnings,
@@ -114,7 +123,7 @@ def map_table(names, per_class: dict, counts: dict, overall) -> str:
 
 
 def default_weights(env_value: str | None, llm_dir) -> str:
-    """YOLO_MODEL_PATH bila diisi, lalu models/dronelab_v1.onnx, lalu yolov8n.pt (COCO)."""
+    """YOLO_MODEL_PATH bila diisi, lalu models/dronelab_v2.onnx, lalu yolov8n.pt (COCO)."""
     if env_value:
         return env_value
     trained = Path(llm_dir) / TRAINED_WEIGHTS

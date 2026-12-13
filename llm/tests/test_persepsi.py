@@ -18,7 +18,7 @@ CLASSES = [
 ]
 
 
-def make_dataset(root, items, classes=CLASSES, plan_hash="8a0ad7ef", skip_label=()):
+def make_dataset(root, items, classes=CLASSES, plan_hash="8a0ad7ef", skip_label=(), version="v1"):
     """Dataset tiruan berbentuk ekspor ?export=1: images/, labels/, manifest.json."""
     for it in items:
         img = root / it["file"]
@@ -32,7 +32,7 @@ def make_dataset(root, items, classes=CLASSES, plan_hash="8a0ad7ef", skip_label=
         lbl.write_text("\n".join(lines) + "\n", encoding="utf-8")
     groups = {it["group"]: it["split"] for it in items}
     manifest = {
-        "dataset_version": "v1",
+        "dataset_version": version,
         "plan_hash": plan_hash,
         "classes": classes,
         "groups": groups,
@@ -68,6 +68,25 @@ def test_good_dataset_has_no_problems_and_counts_instances(tmp_path):
     assert report["splits"]["train"]["instances"]["defect"] == 2
     assert report["splits"]["test"]["instances"]["obstacle"] == 1
     assert report["splits"]["val"]["groups"] == 1
+
+
+@pytest.mark.parametrize(("version", "plan_hash"), [("v1", "8a0ad7ef"), ("v2", "fb14da6f")])
+def test_known_frozen_dataset_gives_no_hash_warning(tmp_path, version, plan_hash):
+    report = ds.check_dataset(make_dataset(tmp_path, GOOD, plan_hash=plan_hash, version=version))
+
+    assert report["version"] == version
+    assert report["warnings"] == []
+
+
+def test_hash_not_matching_its_version_is_a_warning(tmp_path):
+    report = ds.check_dataset(make_dataset(tmp_path, GOOD, plan_hash="fb14da6f", version="v1"))
+
+    assert any("fb14da6f" in w and "v1" in w for w in report["warnings"])
+
+
+def test_weights_file_follows_dataset_version():
+    assert ds.weights_for("v2").as_posix() == "models/dronelab_v2.onnx"
+    assert ds.TRAINED_WEIGHTS == ds.weights_for(ds.CURRENT_VERSION)
 
 
 def test_building_in_two_splits_is_a_problem(tmp_path):
@@ -130,14 +149,14 @@ def test_map_table_lists_every_class_with_test_instances():
     ("env", "has_onnx", "expected"),
     [
         ("lain.pt", True, "lain.pt"),
-        (None, True, "models/dronelab_v1.onnx"),
+        (None, True, "models/dronelab_v2.onnx"),
         (None, False, "yolov8n.pt"),
     ],
 )
 def test_default_weights(tmp_path, env, has_onnx, expected):
     if has_onnx:
         (tmp_path / "models").mkdir()
-        (tmp_path / "models" / "dronelab_v1.onnx").write_bytes(b"onnx")
+        (tmp_path / "models" / "dronelab_v2.onnx").write_bytes(b"onnx")
     got = ds.default_weights(env, tmp_path)
 
     assert got == (str(tmp_path / expected) if expected.startswith("models") else expected)

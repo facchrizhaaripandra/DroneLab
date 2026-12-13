@@ -5,7 +5,7 @@ Layanan AI simulator DroneLab di port **8002**, dengan dua bagian:
 - **Penerjemah bahasa alami** (`/command`): instruksi bahasa Indonesia → intent (LLM lewat Ollama) →
   validasi → skrip misi untuk editor simulator.
 - **Persepsi** (`/detect`): deteksi 9 kelas simulator pada gambar kamera drone, dengan YOLOv8n yang dilatih
-  pada Dataset beku v1 (`models/dronelab_v1.onnx`, lihat [Persepsi](#persepsi)).
+  pada Dataset beku v2 (`models/dronelab_v2.onnx`, lihat [Persepsi](#persepsi)).
 
 Simulator tidak memanggil layanan ini langsung:
 
@@ -54,7 +54,7 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8002
 | `requirements.txt` | Lengkap: inti + `ultralytics`, `opencv-python-headless`, dan `onnxruntime` untuk `/detect` |
 | `requirements-core.txt` | Inti saja (FastAPI, numpy, requests): `/command`, `/health`, tes, dan CI |
 
-Bobot yang dipakai `/detect`, berurutan: `YOLO_MODEL_PATH` bila diisi, lalu `models/dronelab_v1.onnx`
+Bobot yang dipakai `/detect`, berurutan: `YOLO_MODEL_PATH` bila diisi, lalu `models/dronelab_v2.onnx`
 (hasil latih, disimpan di repo, berjalan di CPU lewat onnxruntime), lalu `yolov8n.pt` (COCO, 80 kelas umum,
 tidak mengenal kelas simulator; diunduh Ultralytics saat pertama dimuat). YOLO dimuat di latar belakang saat
 start. Tanpa `ultralytics`, `opencv`, atau bobotnya, layanan tetap hidup: `/command` dan `/health` jalan,
@@ -88,7 +88,7 @@ layanan di jendela yang sama.
 | `DRONELAB_VARIANT` | kosong | Varian bila tidak dikirim, mis. `gedung-acak`; kosong = varian pertama |
 | `PLAN_URL` | `http://127.0.0.1:8000/api/v1/plan` | `/plan` Peran B lewat gateway |
 | `PLAN_TIMEOUT_S` | `3` | Batas tunggu planner (detik); lewat dari itu dipakai rute cadangan C |
-| `YOLO_MODEL_PATH` | `models/dronelab_v1.onnx`, bila tidak ada `yolov8n.pt` | Lokasi bobot YOLO (`.onnx` atau `.pt`) |
+| `YOLO_MODEL_PATH` | `models/dronelab_v2.onnx`, bila tidak ada `yolov8n.pt` | Lokasi bobot YOLO (`.onnx` atau `.pt`) |
 | `YOLO_PRELOAD` | `1` | `0` = YOLO baru dimuat saat `/detect` pertama, tidak dipanaskan saat start |
 | `AI_PORT` | `8002` | Port layanan di skrip `.bat` |
 | `ALLOWED_ORIGINS` | `*` | Origin frontend yang diizinkan, pisahkan dengan koma |
@@ -162,34 +162,41 @@ Batasan:
 
 ## Persepsi
 
-`/detect` memakai YOLOv8n yang dilatih pada **Dataset beku v1** dari simulator (`?export=1`, tombol
-"Dataset beku v1": 1187 gambar 640×360, seed rencana 7, sidik `8a0ad7ef`), untuk 9 kelas yang sama dengan
-`LABELS` di DSL: person, fire, smoke, landmark, dropzone, defect, building, obstacle, target.
+`/detect` memakai YOLOv8n yang dilatih pada **Dataset beku v2** dari simulator (`?export=1`: 1145 gambar
+640×360, seed rencana 7, sidik `fb14da6f`), untuk 9 kelas yang sama dengan `LABELS` di DSL: person, fire,
+smoke, landmark, dropzone, defect, building, obstacle, target. Sejak v2 eksportir hanya memberi label objek
+yang terlihat (dinding, sisi gedung yang membelakangi kamera, dan gedung umum varian acak ikut menghalangi)
+dan kotak dropzone jatuh pada cincin penanda yang digambar.
 
-- Pembagian per gedung dari eksportir (satu dunia = satu split): latih 99 gedung / 784 gambar, validasi 33 /
-  264, uji 17 / 131. `persepsi.dataset.check_dataset` memastikan tidak ada gedung di dua split, urutan kelas
-  sama, dan tiap gambar punya label.
+- Pembagian per gedung dari eksportir (satu dunia = satu split): latih 100 gedung / 762 gambar, validasi
+  33 / 258, uji 17 / 125. `persepsi.dataset.check_dataset` memastikan tidak ada gedung di dua split, urutan
+  kelas sama, tiap gambar punya label, dan sidik rencana cocok dengan versinya.
 - Pelatihan: 100 epoch dari `yolov8n.pt` (COCO), imgsz 640, batch 16, seed 0, `deterministic=True`,
-  RTX 2050 (4 GB), 27 menit. Ekspor ONNX berbentuk tetap 1×3×384×640 (cocok untuk gambar 640×360), 12,8 MB,
+  RTX 2050 (4 GB), 27 menit. Ekspor ONNX berbentuk tetap 1×3×384×640 (cocok untuk gambar 640×360), 12,7 MB,
   sekitar 25 ms per gambar di CPU.
-- Hasil lengkap per kelas: `hasil_persepsi/v1.md`. Pada 17 gedung uji, ONNX: **mAP50 0,541, mAP50-95 0,354**
-  (building 0,85, landmark 0,85, obstacle 0,77, target 0,71, smoke 0,65, person 0,62). Validasi: mAP50 0,621.
-- **`defect` dan `dropzone` belum bisa dinilai** (mAP50 uji 0,02 dan 0,00). Eksportir memberi label pada
-  objek yang tidak tampak: hanya asap yang dihitung menghalangi, jadi cacat di sisi gedung yang membelakangi
-  kamera ikut berlabel (hanya 37% label cacat karat yang tampak di gambar, 0 dari 4 di split uji), dan
-  kotak dropzone tidak jatuh pada penanda yang terlihat. Perlu perbaikan eksportir (Peran A) lalu Dataset
-  beku v2. Kelas `fire` hanya punya 2 contoh uji, jadi angkanya juga belum bermakna.
+- Hasil lengkap per kelas: `hasil_persepsi/v2.md`. Pada 17 gedung uji, ONNX: **mAP50 0,836, mAP50-95 0,581**
+  (target 0,97, landmark 0,97, building 0,91, dropzone 0,91, obstacle 0,88, smoke 0,87, person 0,68).
+  Validasi: mAP50 0,802.
+- **`defect` hanya bisa diukur di validasi: mAP50 0,568** (52 label). Split uji v2 tidak berisi gedung M5
+  dan 8 gambar jembatannya tidak memuat cacat yang terlihat, jadi uji punya 0 label `defect`. Validasi juga
+  dipakai memilih bobot terbaik, jadi angka ini sedikit optimistis. Kelas `fire` hanya punya 2 contoh di
+  uji maupun validasi, jadi angkanya belum bermakna.
+- Dibanding v1 (`hasil_persepsi/v1.md`, bobotnya ada di commit `9cb3c48`): mAP50 uji 0,541 → 0,836,
+  `dropzone` 0,00 → 0,91, `defect` validasi 0,17 → 0,57. Label cacat karat yang benar-benar tampak naik dari
+  37% (v1) ke 56 dari 57 (v2). Perbedaan ini terutama datang dari label yang lebih jujur, bukan dari model.
 - `world_pos` selalu `null` (posisi dunia dari kotak belum dihitung).
 
 Melatih ulang, dengan venv terpisah berisi PyTorch CUDA (sekitar 2,8 GB unduhan) dan `ultralytics`,
 `onnx`, `onnxslim`, `onnxruntime`. Dari folder `llm/`, setelah ZIP diekstrak:
 
 ```powershell
-python -m persepsi.latih --data D:\yolo\v1 --runs D:\yolo\runs              # latih, uji, ekspor ONNX
-python -m persepsi.latih --data D:\yolo\v1 --runs D:\yolo\runs --tanpa-latih  # uji dan ekspor ulang saja
+python -m persepsi.latih --data D:\yolo\v2 --runs D:\yolo\runs              # latih, uji, ekspor ONNX
+python -m persepsi.latih --data D:\yolo\v2 --runs D:\yolo\runs --tanpa-latih  # uji dan ekspor ulang saja
 ```
 
-Hasilnya menimpa `models/dronelab_v1.onnx` dan `hasil_persepsi/v1.json`, `v1.md`.
+Nama keluaran mengikuti `dataset_version` di manifest: `models/dronelab_v2.onnx`, `hasil_persepsi/v2.json`
+dan `v2.md`. Versi dataset baru perlu ditambahkan ke `FROZEN_HASHES` dan `CURRENT_VERSION` di
+`persepsi/dataset.py`.
 
 ## Tes
 
@@ -327,8 +334,8 @@ IP `100.x.x.x` pada langkah di atas.
 | `route_planner.py` | Model scene dan perencana rute inspeksi (garis lurus, cek tabrakan) |
 | `index.html` | Halaman uji Three.js mandiri |
 | `persepsi/` | Pemeriksaan Dataset beku (`dataset.py`) dan pelatihan YOLO + ekspor ONNX (`latih.py`) |
-| `models/dronelab_v1.onnx` | Bobot YOLOv8n hasil latih, 9 kelas simulator |
-| `hasil_persepsi/` | mAP per kelas (`v1.md`) dan catatan pelatihan lengkap (`v1.json`) |
+| `models/dronelab_v2.onnx` | Bobot YOLOv8n hasil latih pada Dataset beku v2, 9 kelas simulator |
+| `hasil_persepsi/` | mAP per kelas (`v2.md`, riwayat `v1.md`) dan catatan pelatihan lengkap (`.json`) |
 | `tests/` | Tes tanpa Ollama dan YOLO |
 | `evaluasi_dronelab.py`, `penilaian.py` | Evaluasi set uji v2 tiga misi lewat gateway, dan aturan penilaiannya |
 | `evaluasi.py`, `eval_navigator.py` | Evaluasi set pengembangan empat kasus lama, dan uji cepat penerjemah |

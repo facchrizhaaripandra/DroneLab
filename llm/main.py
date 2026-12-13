@@ -30,7 +30,7 @@ from persepsi.dataset import default_weights
 from route_planner import PlanningError, Scene, compile_route, default_scene
 
 # --- KONFIGURASI (bisa diubah lewat environment variable) ---
-# Bawaan: bobot hasil latih models/dronelab_v1.onnx (9 kelas simulator) bila ada, kalau tidak yolov8n.pt (COCO).
+# Bawaan: bobot hasil latih models/dronelab_v2.onnx (9 kelas simulator) bila ada, kalau tidak yolov8n.pt (COCO).
 YOLO_MODEL_PATH = default_weights(os.getenv("YOLO_MODEL_PATH"), Path(__file__).parent)
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 # Daftar origin frontend yang diizinkan, dipisah koma. "*" = semua (hanya untuk pengembangan).
