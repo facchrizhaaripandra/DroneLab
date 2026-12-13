@@ -4,7 +4,8 @@ Layanan AI simulator DroneLab di port **8002**, dengan dua bagian:
 
 - **Penerjemah bahasa alami** (`/command`): instruksi bahasa Indonesia → intent (LLM lewat Ollama) →
   validasi → skrip misi untuk editor simulator.
-- **Persepsi** (`/detect`): deteksi objek pada gambar kamera drone (YOLO).
+- **Persepsi** (`/detect`): deteksi 9 kelas simulator pada gambar kamera drone, dengan YOLOv8n yang dilatih
+  pada Dataset beku v1 (`models/dronelab_v1.onnx`, lihat [Persepsi](#persepsi)).
 
 Simulator tidak memanggil layanan ini langsung:
 
@@ -50,13 +51,14 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8002
 
 | Berkas | Isi |
 |---|---|
-| `requirements.txt` | Lengkap: inti + `ultralytics` dan `opencv-python-headless` untuk `/detect` |
+| `requirements.txt` | Lengkap: inti + `ultralytics`, `opencv-python-headless`, dan `onnxruntime` untuk `/detect` |
 | `requirements-core.txt` | Inti saja (FastAPI, numpy, requests): `/command`, `/health`, tes, dan CI |
 
-Bobot YOLO (`yolov8n.pt`, berkas `*.pt`) tidak disimpan di repo; Ultralytics mengunduhnya otomatis saat
-pertama dimuat (butuh internet sekali), atau taruh bobot sendiri dan isi `YOLO_MODEL_PATH`. YOLO dimuat di
-latar belakang saat start. Tanpa `ultralytics`, `opencv`, atau bobotnya, layanan tetap hidup: `/command` dan
-`/health` jalan, `/detect` menjawab 501 `detector_unavailable`.
+Bobot yang dipakai `/detect`, berurutan: `YOLO_MODEL_PATH` bila diisi, lalu `models/dronelab_v1.onnx`
+(hasil latih, disimpan di repo, berjalan di CPU lewat onnxruntime), lalu `yolov8n.pt` (COCO, 80 kelas umum,
+tidak mengenal kelas simulator; diunduh Ultralytics saat pertama dimuat). YOLO dimuat di latar belakang saat
+start. Tanpa `ultralytics`, `opencv`, atau bobotnya, layanan tetap hidup: `/command` dan `/health` jalan,
+`/detect` menjawab 501 `detector_unavailable`. `/health` menyebut berkas bobot dan kelasnya di `yolo`.
 
 Bila `venv` berisi `opencv-python` dan `opencv-python-headless` sekaligus, keduanya bentrok pada `cv2`.
 Cukup versi headless:
@@ -86,7 +88,7 @@ layanan di jendela yang sama.
 | `DRONELAB_VARIANT` | kosong | Varian bila tidak dikirim, mis. `gedung-acak`; kosong = varian pertama |
 | `PLAN_URL` | `http://127.0.0.1:8000/api/v1/plan` | `/plan` Peran B lewat gateway |
 | `PLAN_TIMEOUT_S` | `3` | Batas tunggu planner (detik); lewat dari itu dipakai rute cadangan C |
-| `YOLO_MODEL_PATH` | `yolov8n.pt` | Lokasi bobot YOLO |
+| `YOLO_MODEL_PATH` | `models/dronelab_v1.onnx`, bila tidak ada `yolov8n.pt` | Lokasi bobot YOLO (`.onnx` atau `.pt`) |
 | `YOLO_PRELOAD` | `1` | `0` = YOLO baru dimuat saat `/detect` pertama, tidak dipanaskan saat start |
 | `AI_PORT` | `8002` | Port layanan di skrip `.bat` |
 | `ALLOWED_ORIGINS` | `*` | Origin frontend yang diizinkan, pisahkan dengan koma |
@@ -99,7 +101,7 @@ layanan di jendela yang sama.
 |---|---|
 | `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `contract` (versi kontrak). HUD: "Server AI terhubung" / "AI offline" |
 | `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}` |
-| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections", "model"}` (YOLO) |
+| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos": null}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4 |
 | `POST /decide` | Belum tersedia: 501 `not_supported` |
 
 Galat ke gateway selalu `{"error": {"code", "message"}}`: `unknown_world` (422), `bad_request` (422),
@@ -157,6 +159,37 @@ Batasan:
   belakang ikut terdeteksi dan sebagian `mark()` dinilai salah.
 - Perencana pola foto lain: segmen lurus, tanpa A*, tanpa kunjungan ulang.
 - Model 3B dapat salah menafsirkan instruksi kompleks. Semua keluaran tetap melewati validator.
+
+## Persepsi
+
+`/detect` memakai YOLOv8n yang dilatih pada **Dataset beku v1** dari simulator (`?export=1`, tombol
+"Dataset beku v1": 1187 gambar 640×360, seed rencana 7, sidik `8a0ad7ef`), untuk 9 kelas yang sama dengan
+`LABELS` di DSL: person, fire, smoke, landmark, dropzone, defect, building, obstacle, target.
+
+- Pembagian per gedung dari eksportir (satu dunia = satu split): latih 99 gedung / 784 gambar, validasi 33 /
+  264, uji 17 / 131. `persepsi.dataset.check_dataset` memastikan tidak ada gedung di dua split, urutan kelas
+  sama, dan tiap gambar punya label.
+- Pelatihan: 100 epoch dari `yolov8n.pt` (COCO), imgsz 640, batch 16, seed 0, `deterministic=True`,
+  RTX 2050 (4 GB), 27 menit. Ekspor ONNX berbentuk tetap 1×3×384×640 (cocok untuk gambar 640×360), 12,8 MB,
+  sekitar 25 ms per gambar di CPU.
+- Hasil lengkap per kelas: `hasil_persepsi/v1.md`. Pada 17 gedung uji, ONNX: **mAP50 0,541, mAP50-95 0,354**
+  (building 0,85, landmark 0,85, obstacle 0,77, target 0,71, smoke 0,65, person 0,62). Validasi: mAP50 0,621.
+- **`defect` dan `dropzone` belum bisa dinilai** (mAP50 uji 0,02 dan 0,00). Eksportir memberi label pada
+  objek yang tidak tampak: hanya asap yang dihitung menghalangi, jadi cacat di sisi gedung yang membelakangi
+  kamera ikut berlabel (hanya 37% label cacat karat yang tampak di gambar, 0 dari 4 di split uji), dan
+  kotak dropzone tidak jatuh pada penanda yang terlihat. Perlu perbaikan eksportir (Peran A) lalu Dataset
+  beku v2. Kelas `fire` hanya punya 2 contoh uji, jadi angkanya juga belum bermakna.
+- `world_pos` selalu `null` (posisi dunia dari kotak belum dihitung).
+
+Melatih ulang, dengan venv terpisah berisi PyTorch CUDA (sekitar 2,8 GB unduhan) dan `ultralytics`,
+`onnx`, `onnxslim`, `onnxruntime`. Dari folder `llm/`, setelah ZIP diekstrak:
+
+```powershell
+python -m persepsi.latih --data D:\yolo\v1 --runs D:\yolo\runs              # latih, uji, ekspor ONNX
+python -m persepsi.latih --data D:\yolo\v1 --runs D:\yolo\runs --tanpa-latih  # uji dan ekspor ulang saja
+```
+
+Hasilnya menimpa `models/dronelab_v1.onnx` dan `hasil_persepsi/v1.json`, `v1.md`.
 
 ## Tes
 
@@ -221,9 +254,7 @@ per instruksi dan menyimpan detail ke `eval_result.json`. Tambahkan instruksi di
 Pola inspeksi (`pattern`): `single_view` (satu foto), `orbit` (8 titik mengelilingi objek), `sweep` (menyapu
 dari atas; ketinggian harus di atas puncak objek + 2 m). Rute yang menembus objek lain ditolak.
 
-Model YOLO bawaan hanya mengenali 80 kelas umum (COCO), bukan kelas simulator. Untuk kelas simulator
-(`person`, `fire`, `defect`, dan lainnya), latih model pada dataset ekspor simulator lalu isi
-`YOLO_MODEL_PATH`.
+Jalur `vision-*` memakai bobot yang sama dengan `/detect` (lihat [Paket](#paket)).
 
 ## Menjalankan di device berbeda
 
@@ -256,6 +287,9 @@ IP `100.x.x.x` pada langkah di atas.
 | `navigator.py` | Pemanggilan Ollama, skema `MissionIntent`, normalisasi, validator |
 | `route_planner.py` | Model scene dan perencana rute inspeksi (garis lurus, cek tabrakan) |
 | `index.html` | Halaman uji Three.js mandiri |
+| `persepsi/` | Pemeriksaan Dataset beku (`dataset.py`) dan pelatihan YOLO + ekspor ONNX (`latih.py`) |
+| `models/dronelab_v1.onnx` | Bobot YOLOv8n hasil latih, 9 kelas simulator |
+| `hasil_persepsi/` | mAP per kelas (`v1.md`) dan catatan pelatihan lengkap (`v1.json`) |
 | `tests/` | Tes tanpa Ollama dan YOLO |
 | `evaluasi.py`, `evaluasi_dronelab.py`, `eval_navigator.py` | Evaluasi dan uji cepat |
 | `dataset/` | Set pengembangan, set uji v2, set uji pendahuluan, scene 4 studi kasus, panduan dataset |

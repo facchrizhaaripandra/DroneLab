@@ -82,10 +82,14 @@ GATEWAY_PATHS = {"/health", "/command", "/detect", "/decide"}
 
 
 def configure(*, run_yolo: Optional[Callable], decode_image: Optional[Callable], write_log: Callable,
-              yolo_status: Optional[Callable] = None, yolo_unavailable: type = RuntimeError):
-    """Dipanggil dari main.py agar adapter memakai model YOLO dan logger yang sama."""
+              yolo_status: Optional[Callable] = None, yolo_unavailable: type = RuntimeError,
+              model_name: str = "yolo"):
+    """Dipanggil dari main.py agar adapter memakai model YOLO dan logger yang sama.
+
+    model_name = nama berkas bobot, dikirim di field "model" jawaban /detect.
+    """
     _hooks.update(run_yolo=run_yolo, decode_image=decode_image, write_log=write_log,
-                  yolo_status=yolo_status, yolo_unavailable=yolo_unavailable)
+                  yolo_status=yolo_status, yolo_unavailable=yolo_unavailable, model_name=model_name)
 
 
 def api_error(status: int, code: str, message: str) -> JSONResponse:
@@ -1211,7 +1215,7 @@ def gateway_detect(body: DetectBody):
     dets = [{"cls": o["label"], "conf": o["confidence"],
              "bbox": [o["bbox"]["x1"], o["bbox"]["y1"], o["bbox"]["x2"], o["bbox"]["y2"]],
              "world_pos": None} for o in res["objects"]]
-    return {"frame_id": body.frame_id, "detections": dets, "model": "yolo"}
+    return {"frame_id": body.frame_id, "detections": dets, "model": _hooks.get("model_name") or "yolo"}
 
 
 @router.post("/decide")

@@ -6,6 +6,7 @@ Galat untuk gateway berbentuk {error:{code,message}}.
 import base64
 import importlib
 import sys
+from typing import ClassVar
 
 import dronelab_adapter as adapter
 import pytest
@@ -63,6 +64,34 @@ def test_detect_without_yolo_is_501_so_ai_stays_online(service):
     assert error_of(r) == "detector_unavailable"
 
 
+def test_detect_names_the_weights_in_use(monkeypatch):
+    res = {
+        "objects": [
+            {"label": "defect", "confidence": 0.8, "bbox": {"x1": 1, "y1": 2, "x2": 30, "y2": 40}}
+        ]
+    }
+    monkeypatch.setattr(adapter, "_hooks", dict(adapter._hooks))
+    adapter.configure(
+        run_yolo=lambda frame, conf: res,
+        decode_image=lambda b: "frame",
+        write_log=lambda r: None,
+        model_name="dronelab_v1.onnx",
+    )
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    app.include_router(adapter.router)
+    image = base64.b64encode(b"jpeg").decode()
+    r = TestClient(app).post("/detect", json={"frame_id": "f_2", "image_b64": image})
+
+    assert r.status_code == 200
+    body = r.json()
+    assert body["model"] == "dronelab_v1.onnx"
+    assert body["detections"] == [
+        {"cls": "defect", "conf": 0.8, "bbox": [1, 2, 30, 40], "world_pos": None}
+    ]
+
+
 def test_bad_base64_is_400_in_error_shape(service):
     _, client = service
     r = client.post("/detect", json={"frame_id": "f_1", "image_b64": "@@bukan base64@@"})
@@ -98,13 +127,41 @@ def test_invalid_gateway_body_is_422_in_error_shape(service):
     assert error_of(r) == "bad_request"
 
 
+def test_preload_also_runs_one_detection(monkeypatch):
+    """Ultralytics membuat sesi ONNX saat deteksi pertama; itu harus terjadi saat start, bukan saat
+    /detect pertama (gateway hanya menunggu 2 detik)."""
+    frames = []
+
+    class FakeYolo:
+        names: ClassVar[dict] = {0: "person"}
+
+        def __init__(self, path, task=None):
+            pass
+
+        def __call__(self, frame, **kw):
+            frames.append(frame.shape)
+            return []
+
+    monkeypatch.setitem(sys.modules, "ultralytics", type(sys)("ultralytics"))
+    sys.modules["ultralytics"].YOLO = FakeYolo
+    monkeypatch.setitem(sys.modules, "cv2", type(sys)("cv2"))
+    monkeypatch.delitem(sys.modules, "main", raising=False)
+    main = importlib.import_module("main")
+    try:
+        main._preload_yolo()
+        assert frames == [(360, 640, 3)]
+    finally:
+        sys.modules.pop("main", None)
+        adapter.configure(run_yolo=None, decode_image=None, write_log=lambda r: None)
+
+
 def test_yolo_loads_on_first_use_only(monkeypatch):
     calls = []
 
     class FakeYolo:
         names = {0: "person"}
 
-        def __init__(self, path):
+        def __init__(self, path, task=None):
             calls.append(path)
 
     monkeypatch.setitem(sys.modules, "ultralytics", type(sys)("ultralytics"))

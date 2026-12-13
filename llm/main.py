@@ -26,10 +26,12 @@ from navigator import (
     validate_intent,
     warm_up,
 )
+from persepsi.dataset import default_weights
 from route_planner import PlanningError, Scene, compile_route, default_scene
 
 # --- KONFIGURASI (bisa diubah lewat environment variable) ---
-YOLO_MODEL_PATH = os.getenv("YOLO_MODEL_PATH", "yolov8n.pt")
+# Bawaan: bobot hasil latih models/dronelab_v1.onnx (9 kelas simulator) bila ada, kalau tidak yolov8n.pt (COCO).
+YOLO_MODEL_PATH = default_weights(os.getenv("YOLO_MODEL_PATH"), Path(__file__).parent)
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 # Daftar origin frontend yang diizinkan, dipisah koma. "*" = semua (hanya untuk pengembangan).
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
@@ -76,8 +78,8 @@ def get_yolo():
             try:
                 from ultralytics import YOLO
 
-                # Model Nano bawaan (80 kelas COCO); ganti YOLO_MODEL_PATH untuk bobot custom.
-                _yolo["model"] = YOLO(YOLO_MODEL_PATH)
+                # task wajib untuk .onnx (Ultralytics tidak bisa menebaknya dari berkas ONNX).
+                _yolo["model"] = YOLO(YOLO_MODEL_PATH, task="detect")
             except Exception as e:  # paket tidak ada, bobot tidak ada, unduhan gagal
                 _yolo["error"] = f"{type(e).__name__}: {e}"[:300]
         if _yolo["model"] is None:
@@ -105,10 +107,16 @@ def yolo_status() -> dict:
 
 
 def _preload_yolo() -> None:
+    """Muat bobot dan jalankan satu deteksi pada gambar kosong 640x360: Ultralytics baru membuat sesi
+    (onnxruntime atau torch) saat deteksi pertama, dan itu bisa lebih lama dari batas gateway (2 detik)."""
     try:
-        get_yolo()
+        model = get_yolo()
     except YoloUnavailable:
-        pass
+        return
+    try:
+        model(np.zeros((360, 640, 3), dtype=np.uint8), verbose=False)
+    except Exception as e:  # pemanasan saja: /detect sendiri melaporkan galatnya
+        print(f"Pemanasan YOLO gagal: {type(e).__name__}: {e}")
 
 
 # Panaskan model Ollama di background agar perintah pertama tidak lambat.
@@ -317,7 +325,8 @@ async def detect_from_file(
 
 # --- ADAPTER SIMULATOR WEB TIM (/api/health, /api/command, /api/vision) ---
 dronelab_adapter.configure(run_yolo=run_yolo_inference, decode_image=decode_image, write_log=write_log,
-                           yolo_status=yolo_status, yolo_unavailable=YoloUnavailable)
+                           yolo_status=yolo_status, yolo_unavailable=YoloUnavailable,
+                           model_name=Path(YOLO_MODEL_PATH).name)
 app.include_router(dronelab_adapter.router)
 
 
