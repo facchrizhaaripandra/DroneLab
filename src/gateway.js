@@ -8,7 +8,7 @@ import { withPickedParcels } from './parcelpick.js';
 
 const TIMEOUT_MS = 1500;      // gateway calls
 const AI_TIMEOUT_MS = 2000;   // detect, decide (SHARED section 5)
-const LLM_TIMEOUT_MS = 10000; // command may call the LLM
+const LLM_TIMEOUT_MS = 25000; // command may call the LLM; above the gateway's 20 s, so its own error arrives first
 const PLAN_TIMEOUT_MS = 15000; // above the gateway's own PLANNER_TIMEOUT_S (10 s), so its 503 arrives first
 
 // Context of a natural-language command (/command). The variant tells the AI service which world

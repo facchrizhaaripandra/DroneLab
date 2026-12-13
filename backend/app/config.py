@@ -14,7 +14,7 @@ class Settings:
     planner_url: str = "http://localhost:8001"
     detector_url: str = "http://localhost:8002"
     ai_timeout_s: float = 2.0
-    llm_timeout_s: float = 10.0
+    llm_timeout_s: float = 20.0  # the first call after start waits for Ollama to load the model
     planner_timeout_s: float = 10.0
     health_timeout_s: float = 0.5
     flush_interval_s: float = 1.0

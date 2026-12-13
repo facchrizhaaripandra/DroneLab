@@ -3,13 +3,24 @@
 // The planning and the ground-truth boxes are in dataset.js (tested in Node); this file only draws and saves.
 import * as THREE from 'three';
 import { CAM } from './camera-model.js';
-import { SIZE, CLASSES, FROZEN, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip, worldGroup, splitOfGroups, planHash, datasetReadme } from './dataset.js';
+import { SIZE, CLASSES, FROZEN, datasetObjects, occluders, inSight, labelFrame, yoloLines, planDataset, poseFor, makeZip, worldGroup, splitOfGroups, planHash, datasetReadme } from './dataset.js';
 import { makeMissionConfig } from './worldconfig.js';
 import { smokeBlocks } from './vision.js';
 
 const DEG = Math.PI / 180;
 const THERMAL_FILTER = 'grayscale(1) contrast(1.5) sepia(1) hue-rotate(-25deg) saturate(3.5)'; // same look as the game's thermal mode
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+// M4: every drop place is labeled `dropzone`, so every drop marker must be drawn. In the game a marker only shows
+// once the mission reaches it (beacon.js); the export has no mission, so the drop rings and beams are shown fully
+// grown and the pickup markers stay hidden (they have no class).
+function showDropMarkers(wd) {
+  if (!wd.delivery) return;
+  for (const p of wd.delivery.pairs) {
+    p.drop.setState('active', -10); p.drop.update(0, null);
+    p.pickup.setState('hidden', -10); p.pickup.update(0, null);
+  }
+}
 
 // ctx: { stage, renderer, scene, drone, hud, loadWorld(cfg), getWorld(), getConfig(), setExporting(bool), restore() }
 export function openExporter(ctx) {
@@ -64,7 +75,8 @@ export function openExporter(ctx) {
       const cfg = makeMissionConfig(world.mission, world.seed, world.variant);
       ctx.loadWorld(cfg);
       ctx.drone.group.visible = false;
-      const config = ctx.getConfig(), wd = ctx.getWorld(), objs = datasetObjects(config);
+      const config = ctx.getConfig(), wd = ctx.getWorld(), objs = datasetObjects(config), cols = occluders(config);
+      showDropMarkers(wd);
       const classes = [...new Set(objs.map((o) => o.label))];
       let i = 0;
       for (const shot of world.shots) {
@@ -73,7 +85,8 @@ export function openExporter(ctx) {
         const target = pool[(shot.k >> 3) % pool.length];
         const pose = poseFor(target, shot);
         const thermal = withThermal && shot.thermal;
-        const labels = labelFrame(pose, objs, { blocked: thermal ? null : (o) => smokeBlocks(config, pose.pos, o) });
+        const hidden = (o) => (!thermal && smokeBlocks(config, pose.pos, o)) || !inSight(cols, pose.pos, o);
+        const labels = labelFrame(pose, objs, { blocked: hidden });
         if (!labels.length) continue; // frames without any object are skipped
         wd.setShadows(shot.shadows); wd.setSun(shot.sunAz, shot.sunEl); wd.followLight(pose.pos[0], pose.pos[2]); wd.setThermal(thermal);
         cam.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);

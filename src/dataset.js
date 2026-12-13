@@ -5,6 +5,7 @@
 // The images are rendered by exporter.js (needs Three.js and a browser).
 import { worldObjects } from './vision.js';
 import { parcelsOf } from './parcelpick.js';
+import { worldColliders } from './colliders.js';
 
 export const CLASSES = ['person', 'fire', 'smoke', 'landmark', 'dropzone', 'defect', 'building', 'obstacle', 'target'];
 export const SIZE = { w: 640, h: 360 }; // SHARED section 4: JPEG, 640 px wide, 16:9
@@ -23,8 +24,10 @@ export function datasetObjects(config) {
     else if (o.label === 'landmark') { const l = m.landmarks.find((x) => x.id === o.id); half = [o.hx, o.hy, l.kind === 'peak' || l.kind === 'lake' ? o.hx : l.d ? l.d / 2 : o.hx * 0.3]; }
     else if (o.label === 'defect') half = [o.hx, o.hy, 0.05].map((v, i) => (i < 2 ? v : Math.max(v, 0.05)));
     // K4: the YOLO class stays `defect`; the kind (retak, karat) is kept as a subclass in the manifest
-    const sub = o.label === 'defect' ? ((m.defects || []).find((d) => d.id === o.id) || {}).kind : undefined;
-    out.push(sub ? { ...o, half, sub } : { ...o, half });
+    const d = o.label === 'defect' ? (m.defects || []).find((x) => x.id === o.id) || {} : null;
+    const extra = d ? { ...(d.kind ? { sub: d.kind } : {}), ...(Number.isFinite(d.nx) ? { normal: [d.nx, 0, d.nz] } : {}) } : {};
+    if (extra.normal && extra.normal[0] !== 0) half = [half[2], half[1], half[0]]; // E/W wall: thin along x, wide along z
+    out.push({ ...o, half, ...extra });
   }
   for (const b of config.buildings) out.push({ label: 'building', x: b.x, y: b.h / 2, z: b.z, half: [b.w / 2, b.h / 2, b.d / 2], range: 150 });
   for (const b of [...config.obstacles, ...(config.trees || [])]) out.push({ label: 'obstacle', x: b.x, y: b.h / 2, z: b.z, half: [b.w / 2, b.h / 2, b.d / 2], range: 80 });
@@ -32,6 +35,73 @@ export function datasetObjects(config) {
   const mm = config.mission;
   for (const { drop: d } of parcelsOf(mm)) out.push({ label: 'dropzone', x: d.x, y: (d.y || 0) + 0.1, z: d.z, half: [d.r, 0.1, d.r], range: 100 });
   return out;
+}
+
+// ---- visibility (v2): what the camera really sees ----
+// A label is only given when the object can be seen: a line of sight from the camera to enough sample points of the
+// object must miss every collider of the world (buildings, including the generic GEDUNG_xx of the random variants,
+// obstacles, trees, bridge, solid blocks), and a defect must face the camera (the far side of a wall is hidden).
+// Colliders inside the object's own box (its own walls) do not hide it. Thermal does not see through walls.
+const SIGHT_SLACK = 0.3;   // m cut off the end of a sight line, so the surface an object sits on does not hide it
+const SIGHT_SHARE = 1 / 3; // share of the sample points that must be in sight
+
+export function occluders(config) {
+  return worldColliders(config);
+}
+
+// Segment p -> q against an axis-aligned box (slab test), for t in [0, tMax].
+function segmentHitsBox(p, d, tMax, c) {
+  let t0 = 0, t1 = tMax;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (p[i] < c.min[i] || p[i] > c.max[i]) return false; continue; }
+    let a = (c.min[i] - p[i]) / d[i], b = (c.max[i] - p[i]) / d[i];
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+// Sample points of an object: its center and the 8 corners pulled 20% toward the center.
+// A flat object with a normal (defect) uses its face: center and 4 corners, lifted a little off the wall.
+function samplePoints(o) {
+  const [hx, hy, hz] = o.half;
+  if (o.normal) {
+    const [nx, , nz] = o.normal, lift = 0.05;
+    const ax = nz !== 0 ? [1, 0, 0] : [0, 0, 1]; // along the wall
+    const w = (nz !== 0 ? hx : hz || hx) * 0.8, h = hy * 0.8;
+    const c = [o.x + nx * lift, o.y, o.z + nz * lift];
+    return [[0, 0], [-1, -1], [-1, 1], [1, -1], [1, 1]].map(([u, v]) => [c[0] + ax[0] * u * w, c[1] + v * h, c[2] + ax[2] * u * w]);
+  }
+  const pts = [[o.x, o.y, o.z]];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) pts.push([o.x + sx * hx * 0.8, o.y + sy * hy * 0.8, o.z + sz * hz * 0.8]);
+  return pts;
+}
+
+// true when the object can be seen from pos. cols = occluders(config).
+export function inSight(cols, pos, o) {
+  if (o.normal) { // back side of a wall: hidden
+    const [nx, , nz] = o.normal;
+    if ((pos[0] - o.x) * nx + (pos[2] - o.z) * nz <= 0) return false;
+  }
+  const lo = [o.x - o.half[0] - 0.5, o.y - o.half[1] - 0.5, o.z - o.half[2] - 0.5];
+  const hi = [o.x + o.half[0] + 0.5, o.y + o.half[1] + 0.5, o.z + o.half[2] + 0.5];
+  const own = (c) => c.min.every((v, i) => v >= lo[i]) && c.max.every((v, i) => v <= hi[i]);
+  const list = cols.filter((c) => !own(c));
+  const pts = samplePoints(o);
+  let seen = 0;
+  for (const q of pts) {
+    const d = [q[0] - pos[0], q[1] - pos[1], q[2] - pos[2]], len = Math.hypot(d[0], d[1], d[2]);
+    if (len <= SIGHT_SLACK) { seen++; continue; }
+    const tMax = 1 - SIGHT_SLACK / len;
+    let hit = false;
+    for (const c of list) {
+      if (c.min[0] <= q[0] && q[0] <= c.max[0] && c.min[1] <= q[1] && q[1] <= c.max[1] && c.min[2] <= q[2] && q[2] <= c.max[2]) continue; // the point is in it (an object inside a wall box)
+      if (segmentHitsBox(pos, d, tMax, c)) { hit = true; break; }
+    }
+    if (!hit) seen++;
+  }
+  return seen / pts.length >= SIGHT_SHARE - 1e-9;
 }
 
 // Tight 2D box of an axis-aligned 3D box seen from a pose: samples points along the 12 edges, keeps those in front of the camera.
@@ -64,7 +134,7 @@ function projectBox(pose, o) {
 
 // Ground-truth labels for one camera pose: [{ cls, id, box: [cx, cy, w, h] }] normalized (YOLO order).
 // Boxes are clipped to the frame; an object needs at least 50% of its box inside and a minimum size.
-// `blocked(o)` hides objects (smoke); thermal sees through it, so pass null then.
+// `blocked(o)` hides objects: smoke (not in thermal) and, since v2, walls and back faces (inSight).
 export function labelFrame(pose, objs, { minSize = 0.012, blocked = null } = {}) {
   const out = [];
   for (const o of objs) {
@@ -100,7 +170,7 @@ export { WORLD_VARIANTS };
 
 // count images, spread over world variants. Each world is rendered with `perWorld` camera poses.
 // Returns [{ split, mission, variant, seed, shots: [{ cls, k, dist, alt, pitchJitter, yawJitter, sunAz, sunEl, thermal, shadows }] }].
-export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WORLD_VARIANTS } = {}) {
+export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WORLD_VARIANTS, unique = true } = {}) {
   const r = rng(seed), worlds = [];
   const nWorlds = Math.ceil(count / perWorld);
   for (let i = 0; i < nWorlds; i++) {
@@ -113,13 +183,20 @@ export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WO
         sunAz: Math.round(r() * 360), sunEl: Math.round(20 + r() * 50), thermal: r() < 0.1, shadows: r() < 0.7,
       });
     }
-    worlds.push({ split, mission, variant, seed: SEED_BASE[split] + Math.floor(r() * 500), shots });
+    let wseed = SEED_BASE[split] + Math.floor(r() * 500);
+    if (unique) { // v2: one world at most once (v1 drew m5_inspeksi gedung 3314 twice, files overwrote each other)
+      const used = (sd) => worlds.some((w) => w.mission === mission && w.variant === variant && w.seed === sd);
+      for (let k = 0; used(wseed) && k < 500; k++) wseed = SEED_BASE[split] + ((wseed - SEED_BASE[split] + 1) % 500);
+    }
+    worlds.push({ split, mission, variant, seed: wseed, shots });
   }
   return worlds;
 }
 
-// The frozen dataset handed to role C (A11): fixed plan, so the same code gives the same images.
-export const FROZEN = { version: 'v1', count: 1200, perWorld: 8, seed: 7, thermal: true };
+// The frozen dataset handed to role C: fixed plan, so the same code gives the same images.
+// v1 (A11, plan 8a0ad7ef): smoke was the only thing that hid an object, drop markers were not drawn, one world twice.
+// v2: labels only for what the camera sees (walls, back faces), drop markers drawn, every world once.
+export const FROZEN = { version: 'v2', count: 1200, perWorld: 8, seed: 7, thermal: true };
 export const DEFECT_KINDS = ['retak', 'karat'];
 
 // One building = one world: mission, variant and world seed build the structure, its defects and the
@@ -155,6 +232,7 @@ export function datasetReadme({ version = null, seed, count, hash, groups }) {
     `Gedung per split: latih ${splits.train}, validasi ${splits.val}, uji ${splits.test}.`,
     `Seed dunia: latih ${SEED_BASE.train}-${SEED_BASE.train + 499}, validasi ${SEED_BASE.val}-${SEED_BASE.val + 499}, uji ${SEED_BASE.test}-${SEED_BASE.test + 499}.`,
     'Kotak berasal dari proyeksi kotak 3D objek dunia (tidak rapat per piksel). Objek tertutup asap tidak diberi label di mode normal.',
+    'Sejak v2: objek di balik gedung, rintangan, pohon, atau jembatan, dan cacat di sisi gedung yang membelakangi kamera, tidak diberi label (juga di mode panas). Kotak dropzone = cincin penanda tujuan yang digambar di tanah.',
     '',
   ].join('\n');
 }

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CLASSES, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip, crc32, SEED_BASE, WORLD_VARIANTS,
-  FROZEN, DEFECT_KINDS, worldGroup, splitOfGroups, planHash, datasetReadme } from '../src/dataset.js';
+  FROZEN, DEFECT_KINDS, worldGroup, splitOfGroups, planHash, datasetReadme, occluders, inSight } from '../src/dataset.js';
 import { makeMissionConfig } from '../src/worldconfig.js';
 
 test('labelFrame: an object ahead gets a centered box, behind or too small gets none', () => {
@@ -139,4 +139,62 @@ test('the README names the classes, the seed, the plan hash and the per-building
   assert.match(text, /retak, karat/);
   assert.match(text, new RegExp(planHash(plan)));
   assert.match(text, /Satu gedung hanya ada di satu split/);
+});
+
+// ---- v2 (request C, stage 6): labels only for what the camera sees ----
+const lookAt = (from, o) => {
+  const dx = o.x - from[0], dz = o.z - from[2], dy = o.y - from[1];
+  return { pos: from, yaw: ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360, pitch: (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI };
+};
+
+test('v2: a defect on the far side of the building is not labeled, the same defect seen from its side is', () => {
+  const c = makeMissionConfig('m5_inspeksi', 1001, 'gedung');
+  const objs = datasetObjects(c), cols = occluders(c), s = c.mission.structure;
+  for (const d of c.mission.defects) {
+    const o = objs.find((x) => x.label === 'defect' && x.id === d.id);
+    const front = lookAt([d.x + d.nx * 10, d.y, d.z + d.nz * 10], o);
+    const back = lookAt([s.x - d.nx * (s.w / 2 + 12), d.y, s.z - d.nz * (s.d / 2 + 12)], o); // opposite side
+    assert.ok(inSight(cols, front.pos, o), `defect ${d.id} seen from the front`);
+    assert.equal(inSight(cols, back.pos, o), false, `defect ${d.id} hidden from the back`);
+    const hide = (pose) => (x) => !inSight(cols, pose.pos, x);
+    assert.ok(labelFrame(front, objs, { blocked: hide(front) }).some((l) => l.id === d.id && l.cls === 'defect'));
+    assert.ok(!labelFrame(back, objs, { blocked: hide(back) }).some((l) => l.id === d.id && l.cls === 'defect'));
+  }
+});
+
+test('v2: a defect box on an east or west wall is thin across the wall and wide along it', () => {
+  const c = makeMissionConfig('m5_inspeksi', 1001, 'gedung');
+  const objs = datasetObjects(c);
+  for (const d of c.mission.defects) {
+    const o = objs.find((x) => x.label === 'defect' && x.id === d.id);
+    const across = d.nx !== 0 ? o.half[0] : o.half[2], along = d.nx !== 0 ? o.half[2] : o.half[0];
+    assert.ok(across <= 0.05 + 1e-9 && along >= 0.2, `defect ${d.id} on ${d.face}`);
+  }
+});
+
+test('v2: a generic building of a random variant hides what is behind it', () => {
+  const c = makeMissionConfig('m1_sar', 1003, 'gedung');
+  const objs = datasetObjects(c), cols = occluders(c);
+  const b = c.buildings.find((x) => x.h >= 10 && x.w >= 6 && x.d >= 6);
+  assert.ok(b, 'a big building');
+  const o = { label: 'obstacle', x: b.x, y: 1, z: b.z - b.d / 2 - 3, half: [0.5, 0.5, 0.5] }; // just behind its north wall
+  assert.equal(inSight(cols, [b.x, 2, b.z + b.d / 2 + 15], o), false, 'through the building');
+  assert.ok(inSight(cols, [b.x, 2, b.z - b.d / 2 - 15], o), 'from the open side');
+  assert.ok(objs.some((x) => x.label === 'building'));
+});
+
+test('v2: the building label itself is not hidden by its own walls', () => {
+  const c = makeMissionConfig('m5_inspeksi', 1001, 'gedung');
+  const s = c.mission.structure, cols = occluders(c);
+  const o = datasetObjects(c).find((x) => x.label === 'building' && Math.hypot(x.x - s.x, x.z - s.z) < 0.5);
+  assert.ok(inSight(cols, [s.x, 10, s.z + 40], o));
+});
+
+test('v2: every world of the frozen plan is rendered once; v1 stays reproducible', () => {
+  assert.equal(FROZEN.version, 'v2');
+  const plan = planDataset({ count: FROZEN.count, perWorld: FROZEN.perWorld, seed: FROZEN.seed });
+  assert.equal(new Set(plan.map(worldGroup)).size, plan.length);
+  const v1 = planDataset({ count: 1200, perWorld: 8, seed: 7, unique: false });
+  assert.equal(planHash(v1), '8a0ad7ef');
+  assert.equal(new Set(v1.map(worldGroup)).size, v1.length - 1); // the world C found twice
 });

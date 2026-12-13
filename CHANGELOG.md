@@ -1,5 +1,15 @@
 # Changelog
 
+## Belum dirilis
+
+### Diperbaiki
+- Dataset beku **v2** (permintaan C, tahap 6): label hanya untuk objek yang terlihat kamera. Garis pandang diuji terhadap semua collider dunia (gedung, termasuk gedung umum varian acak, rintangan, pohon, jembatan), dan cacat di sisi gedung yang membelakangi kamera tidak diberi label (juga di mode panas). Kotak cacat di dinding timur/barat kini tipis melintang dinding.
+- Eksportir menggambar penanda tujuan M4 (cincin dan sinar hijau), sehingga kotak `dropzone` jatuh pada penanda. Sebelumnya penanda hanya muncul saat misi berjalan.
+- Rencana dataset tidak lagi memuat dunia yang sama dua kali (v1: `m5_inspeksi_gedung` muncul ganda dan berkasnya saling menimpa). Rencana v1 tetap bisa dibuat ulang dengan `unique: false` (sidik `8a0ad7ef`).
+
+### Diubah
+- Batas waktu `/command` gateway 10 s menjadi 20 s (`LLM_TIMEOUT_S`), karena panggilan pertama menunggu Ollama memuat model. Simulator menunggu 25 s supaya galat dari gateway sampai lebih dulu.
+
 ## Kontrak v0.2.2 (2026-12-12, disahkan A, B, C; tag `contract-v0.2.2`)
 
 ### Ditambahkan
