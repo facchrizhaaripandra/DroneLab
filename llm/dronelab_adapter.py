@@ -53,8 +53,10 @@ from navigator import (
     command_violations,
     match_scene_objects,
     normalize_intent,
+    vague_reference,
     validate_intent,
 )
+from navigator import _DEICTIC, _LAND_HERE, _LAND_WORD, _RETURN_WORDS
 from route_planner import PlanningError, Scene, SceneLimits, SceneObject, Vec3, compile_route
 
 router = APIRouter(tags=["DroneLab3D (gateway Peran C)"])
@@ -439,6 +441,58 @@ def _compile(intent, scene: Scene):
 # --- Misi khusus: antar paket (M4) ---
 _ALT_WORDS = re.compile(r"\b(ketinggian|setinggi|tinggi)\b|\d+\s*(m|meter)\b")
 _DELIVERY_WORDS = re.compile(r"\b(antar|antarkan|kirim|kirimkan|bawa|ambil paket|paket)\b")
+# Kata kerja misi yang memang dikerjakan jalur khusus (M3 semprot, M4 antar), jadi bukan "aksi tidak didukung".
+_MISSION_VERBS = re.compile(r"semprot\w*|menyemprot\w*|siram\w*|menyiram\w*|antar|mengantar|bawa|membawa|ambil",
+                            re.IGNORECASE)
+_STATED_ALT = re.compile(r"\b(?:ketinggian|setinggi|tinggi)\D{0,12}?(\d+(?:[.,]\d+)?)\s*(?:m|meter)\b",
+                         re.IGNORECASE)
+# "ke <tempat>" sampai penghubung berikutnya; tempat pulang dan arah tidak diperiksa.
+_DEST = re.compile(r"\bke\s+(.+?)(?=\s*(?:[,.;]|$)|\s+(?:lalu|dan|kemudian|setelah|sesudah|terus|lewat|"
+                   r"melalui|hindari|sambil|untuk|dengan|di)\b)", re.IGNORECASE)
+_NOT_A_PLACE = re.compile(r"^(?:h|home|rumah|pangkalan|asal|awal|atas|bawah|udara|titik\s+(?:awal|lepas\s+landas|"
+                          r"start)|tempat\s+(?:semula|asal|awal))\b", re.IGNORECASE)
+
+
+def altitude_problems(text: str, scene: Scene) -> list[str]:
+    """Ketinggian yang disebut di luar batas. Jalur aturan tidak lewat validator intent, jadi dicek di sini."""
+    lim = scene.limits
+    out = []
+    for m in _STATED_ALT.finditer(text):
+        v = float(m.group(1).replace(",", "."))
+        if not lim.alt_min <= v <= lim.alt_max:
+            out.append(f"Ditolak: Ketinggian {_f(v)} m di luar batas {_f(lim.alt_min)}–{_f(lim.alt_max)} m.")
+    return out
+
+
+def unknown_destinations(text: str, scene: Scene) -> list[str]:
+    """Tempat tujuan ("ke ...") yang tidak cocok dengan objek mana pun di dunia ini."""
+    out = []
+    for m in _DEST.finditer(text):
+        place = m.group(1).strip()
+        if not place or _NOT_A_PLACE.match(place) or _DEICTIC.search(place):
+            continue
+        specific, generic = match_scene_objects(place, scene)
+        if not (specific or generic):
+            out.append(place)
+    return out
+
+
+def lands_at_drop(text: str, scene: Scene) -> bool:
+    """Diminta mendarat di titik antar (klinik) atau di tempat, tanpa diminta pulang sesudahnya."""
+    m = _LAND_WORD.search(text)
+    if not m or _RETURN_WORDS.search(text[m.end():]):
+        return False
+    if _LAND_HERE.search(text):
+        return True
+    specific, generic = match_scene_objects(text[m.end():], scene)
+    return bool(specific | generic) and (specific | generic) <= {"KLINIK"}
+
+
+def land_after_last_drop(script: str) -> str:
+    """Potong rute sesudah drop() terakhir lalu mendarat di sana."""
+    lines = script.splitlines()
+    idx = max((i for i, ln in enumerate(lines) if ln.strip() == "drop();"), default=None)
+    return script if idx is None else "\n".join([*lines[: idx + 1], "land();"])
 
 
 def parcels_of(mission: dict) -> list[tuple[dict, dict]]:
@@ -742,6 +796,9 @@ def inspection_command(text: str, low: str, scene: Scene, world: Optional[dict],
     if not (((world or {}).get("config") or {}).get("mission") or {}).get("structure"):
         return done("rejected", [], ["Dunia M5 tanpa data struktur, jadi rute inspeksi tidak bisa disusun."],
                     route_source="inspection")
+    bad = altitude_problems(text, scene)
+    if bad:
+        return done("rejected", [], bad, route_source="inspection")
     errors = []
     for standoff in (INSPECT_STANDOFF_M, 6.0, 4.0, 7.0):
         try:
@@ -765,6 +822,9 @@ def inspection_command(text: str, low: str, scene: Scene, world: Optional[dict],
     if asked and _ALT_WORDS.search(low):
         notes.append(f"Ketinggian {asked.group(1)} m tidak dipakai: panel ada di ketinggian {rows}, "
                      "jadi drone terbang di baris-baris itu.")
+    if _LAND_HERE.search(text) and not _RETURN_WORDS.search(text) and lines and lines[-1] == "return_home();":
+        lines = [*lines[:-1], "land();"]
+        notes.append("Mendarat di tempat sesudah titik foto terakhir sesuai permintaan, tidak pulang ke H.")
     return done("ok", lines, notes, mode="rule", route_source="inspection")
 
 
@@ -1094,22 +1154,43 @@ def gateway_command(body: CommandBody):
         write_log(rec)
         return _reply(status, lines, warnings, **extra)
 
+    # Rujukan samar tanpa objek ("ke sana", "yang tadi"): tanya dulu, kecuali aksinya memang tidak bisa.
+    vague = vague_reference(text, scene)
+    if vague and not command_violations(text, allow=_MISSION_VERBS):
+        return done("needs_clarification", [], [f"Perlu klarifikasi: {vague}"])
+
     # M4: antar paket tidak dimodelkan MissionIntent. Rute dari planner Peran B; aturan C hanya cadangan.
     if mission_id == "m4_delivery" and _DELIVERY_WORDS.search(low):
+        bad = command_violations(text, allow=_MISSION_VERBS) + altitude_problems(text, scene)
+        if bad:
+            return done("rejected", [], bad)
+        unknown = unknown_destinations(text, scene)
+        if unknown:
+            places = ", ".join(o.label or o.id for o in scene.objects if o.type == "pad")
+            return done("rejected", [], [f"Ditolak: Tujuan tidak ada di dunia ini: {', '.join(unknown)}. "
+                                         f"Tempat yang ada: {places or '-'}."])
+        land_note = ["Mendarat di titik antar terakhir sesuai permintaan, tidak pulang ke H."]
+        land_here = lands_at_drop(text, scene)
         data, how = request_plan(mission_id, world or {}, {"type": "delivery"}, text, ctx)
         parts = plan_parts(data, "return_home") if data else None
         if parts:
+            if land_here:
+                parts = [*parts[:-1], land_after_last_drop(parts[-1])]
             return done("ok", parts[0].splitlines(), ["Rute antar paket dari planner Peran B.",
-                                                      *planner_notes(data, parts)],
+                                                      *planner_notes(data, parts),
+                                                      *(land_note if land_here else [])],
                         mode="planner", route_source="planner", **({"scripts": parts} if len(parts) > 1 else {}))
         try:
             parcels = parcels_of((world or {}).get("config", {}).get("mission", {})) if world else None
             lines = delivery_script(planning_scene(scene, world), parcels)
+            if land_here:
+                lines = land_after_last_drop("\n".join(lines)).splitlines()
             _check_script(lines, scene)
         except ScriptError as e:
             return done("rejected", [], [str(e)], route_source="fallback")
         n = sum(ln == "drop();" for ln in lines)
-        return done("ok", lines, [f"Rute cadangan C ({n} paket, aturan, bukan LLM) karena {how}."],
+        return done("ok", lines, [f"Rute cadangan C ({n} paket, aturan, bukan LLM) karena {how}.",
+                                  *(land_note if land_here else [])],
                     mode="rule", route_source="fallback")
 
     guarded = text

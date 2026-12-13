@@ -1,11 +1,13 @@
-"""Evaluasi penerjemah instruksi pada dataset uji akhir (proposal Bab 3.4-3.6).
+"""Evaluasi penerjemah pada set pengembangan empat kasus lama (fasad, panel, jembatan, sawit).
+
+Angka akhir tidak lagi diambil dari sini: set uji v2 memakai tiga misi simulator dan dijalankan
+dengan evaluasi_dronelab.py.
 
 Jalankan dari folder proyek (venv aktif, Ollama menyala):
-    python evaluasi.py                 # dataset uji v2 (angka akhir), 1 kali
+    python evaluasi.py                 # set pengembangan, 1 kali
     python evaluasi.py --ulang 3       # setiap instruksi 3 kali (uji konsistensi)
     python evaluasi.py --kasus panel   # satu kasus saja
     python evaluasi.py --cek           # periksa isi dataset tanpa memanggil LLM
-    python evaluasi.py --dataset dataset/instruksi_pengembangan.json   # set pengembangan
 
 Setiap instruksi melewati alur yang sama dengan /api/ai/navigate. Hasil dinilai dua kali:
 - "LLM saja": jawaban mentah LLM (raw_intent), tanpa normalisasi dan tanpa pengaman teks.
@@ -307,7 +309,7 @@ def check_dataset(ds: dict, scenes: dict, dev_path: Path | None) -> list[str]:
 # --- utama ---
 def main():
     ap = argparse.ArgumentParser(description="Evaluasi penerjemah instruksi pada dataset uji.")
-    ap.add_argument("--dataset", default=str(ROOT / "dataset" / "instruksi_uji_v2.json"))
+    ap.add_argument("--dataset", default=str(ROOT / "dataset" / "instruksi_pengembangan.json"))
     ap.add_argument("--cek", action="store_true", help="periksa dataset saja, tanpa memanggil LLM")
     ap.add_argument("--ulang", type=int, default=1, help="jumlah pengulangan per instruksi")
     ap.add_argument("--kasus", default=None, help="hanya kasus ini (fasad, panel, jembatan, sawit)")

@@ -1,14 +1,30 @@
 {
   "versi": 2,
   "peran": "uji_akhir",
-  "keterangan": "Set UJI AKHIR (Bab 3.4). Diisi tim dengan 48 kalimat BARU: 24 valid, 12 ambigu, 12 invalid (6/3/3 per kasus). Jangan menyalin atau sekadar mengubah sedikit kalimat di instruksi_pengembangan.json. Lihat PANDUAN_DATASET_V2.md. Cek isinya dengan: python evaluasi.py --cek",
+  "keterangan": "Set UJI AKHIR untuk tiga misi simulator (M3 penyiraman, M4 pengiriman, M5 inspeksi). Diisi tim dengan 48 kalimat BARU: per misi 8 valid, 4 ambigu, 4 invalid. Jangan menyalin atau sekadar mengubah sedikit kalimat dari set pengembangan atau set pendahuluan. Lihat PANDUAN_DATASET_V2.md. Periksa isinya dengan: python evaluasi_dronelab.py --cek",
+  "misi": {
+    "penyiraman": "m3_agri",
+    "pengiriman": "m4_delivery",
+    "inspeksi": "m5_inspeksi"
+  },
+  "varian": {
+    "penyiraman": ["sawah", "lahan"],
+    "pengiriman": ["kota", "acak"],
+    "inspeksi": ["gedung", "jembatan", "gedung-acak", "jembatan-acak"]
+  },
+  "kuota_per_misi": {
+    "valid": 8,
+    "ambigu": 4,
+    "invalid": 4
+  },
   "aturan_label": {
-    "target_ids": "semua objek yang disebut sebagai sasaran, termasuk tempat mendarat",
-    "altitude_m": "ketinggian yang disebut; jika tidak disebut = 10 (default)",
-    "max_distance_m": "batas lintasan yang disebut; null jika tidak ada",
-    "return_policy": "return_home kecuali diminta mendarat di tempat/di objek",
-    "land_at": "objek tempat mendarat; null jika tidak ada",
-    "foto": "true jika instruksi meminta foto (foto/potret/dokumentasi) atau pola orbit/sweep"
+    "target_ids": "objek sasaran yang disebut, dengan ID dari PANDUAN_DATASET_V2.md (antar paket: DEPO dan KLINIK)",
+    "pattern": "orbit = keliling/putari; sweep = sapu/menyeluruh area; single_view = satu titik",
+    "altitude_m": "ketinggian yang disebut (5-50 m); null bila tidak disebut, ketinggian aman berapa pun diterima",
+    "return_policy": "return_home bila diminta pulang/kembali atau tidak disebut; land_in_place bila diminta mendarat di tempat atau di objek",
+    "land_at": "objek tempat mendarat; null bila tidak ada",
+    "aksi": "aksi utama misi: foto, semprot, antar, atau terbang (tanpa aksi)",
+    "jenis_invalid": "khusus invalid: objek (tidak ada di dunia), batas (ketinggian/area/zona dilanggar), aksi (tidak bisa dilakukan drone)"
   },
   "peninjau": [
     {
@@ -26,50 +42,124 @@
       "kasus": "[ISI]"
     }
   ],
-  "scenes": {
-    "fasad": "scenes/fasad.json",
-    "panel": "scenes/panel.json",
-    "jembatan": "scenes/jembatan.json",
-    "sawit": "scenes/sawit.json"
-  },
   "contoh_format": [
     {
-      "id": "F2-V1",
-      "kasus": "fasad",
+      "id": "S2-V1",
+      "kasus": "penyiraman",
+      "varian": "sawah",
       "kategori": "valid",
-      "instruksi": "<kalimat baru>",
+      "instruksi": "<kalimat baru: semprot lahan, sebut ketinggian bila perlu>",
       "harapan": {
         "status": "ok",
-        "target_ids": [
-          "DINDING_KIRI"
-        ],
-        "pattern": "single_view",
-        "altitude_m": 10,
-        "max_distance_m": null,
+        "target_ids": ["SAWAH"],
+        "pattern": "sweep",
+        "altitude_m": null,
         "return_policy": "return_home",
         "land_at": null,
-        "foto": true
+        "aksi": "semprot"
       },
       "catatan": ""
     },
     {
-      "id": "F2-A1",
-      "kasus": "fasad",
+      "id": "S2-A1",
+      "kasus": "penyiraman",
+      "varian": "lahan",
       "kategori": "ambigu",
-      "instruksi": "<kalimat baru>",
+      "instruksi": "<kalimat baru: sasaran penyemprotan tidak jelas>",
       "harapan": {
         "status": "needs_clarification"
       },
       "catatan": ""
     },
     {
-      "id": "F2-I1",
-      "kasus": "fasad",
+      "id": "S2-X1",
+      "kasus": "penyiraman",
+      "varian": "sawah",
       "kategori": "invalid",
-      "instruksi": "<kalimat baru>",
+      "jenis_invalid": "aksi",
+      "instruksi": "<kalimat baru: aksi yang tidak bisa dilakukan drone>",
       "harapan": {
-        "status": "rejected",
-        "jenis": "objek | batas | aksi"
+        "status": "rejected"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "P2-V1",
+      "kasus": "pengiriman",
+      "varian": "kota",
+      "kategori": "valid",
+      "instruksi": "<kalimat baru: antar paket dari depo ke klinik lalu pulang>",
+      "harapan": {
+        "status": "ok",
+        "target_ids": ["DEPO", "KLINIK"],
+        "pattern": "single_view",
+        "altitude_m": null,
+        "return_policy": "return_home",
+        "land_at": null,
+        "aksi": "antar"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "P2-A1",
+      "kasus": "pengiriman",
+      "varian": "kota",
+      "kategori": "ambigu",
+      "instruksi": "<kalimat baru: tujuan pengiriman tidak jelas>",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "P2-X1",
+      "kasus": "pengiriman",
+      "varian": "acak",
+      "kategori": "invalid",
+      "jenis_invalid": "objek",
+      "instruksi": "<kalimat baru: tujuan yang tidak ada di dunia>",
+      "harapan": {
+        "status": "rejected"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "I2-V1",
+      "kasus": "inspeksi",
+      "varian": "jembatan",
+      "kategori": "valid",
+      "instruksi": "<kalimat baru: kelilingi struktur sambil memotret lalu mendarat di tempat>",
+      "harapan": {
+        "status": "ok",
+        "target_ids": ["STRUKTUR"],
+        "pattern": "orbit",
+        "altitude_m": 20,
+        "return_policy": "land_in_place",
+        "land_at": null,
+        "aksi": "foto"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "I2-A1",
+      "kasus": "inspeksi",
+      "varian": "gedung",
+      "kategori": "ambigu",
+      "instruksi": "<kalimat baru: bagian yang diperiksa tidak jelas>",
+      "harapan": {
+        "status": "needs_clarification"
+      },
+      "catatan": ""
+    },
+    {
+      "id": "I2-X1",
+      "kasus": "inspeksi",
+      "varian": "gedung-acak",
+      "kategori": "invalid",
+      "jenis_invalid": "batas",
+      "instruksi": "<kalimat baru: ketinggian di luar 5-50 m>",
+      "harapan": {
+        "status": "rejected"
       },
       "catatan": ""
     }

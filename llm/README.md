@@ -202,37 +202,76 @@ python -m pytest tests -q
 
 ## Evaluasi
 
-Ada dua dataset di `dataset/`, masing-masing 48 instruksi (24 valid, 12 ambigu, 12 invalid;
-6/3/3 per kasus fasad, panel surya, bawah jembatan, kebun sawit):
+Dataset di `dataset/`, masing-masing 48 instruksi:
 
 | Berkas | Peran |
 | --- | --- |
-| `instruksi_pengembangan.json` | Set pengembangan. Dievaluasi sekali (putaran 1, 27 Nov), lalu kegagalannya dipakai untuk memperbaiki normalisasi. **Bukan** untuk angka akhir. Daftarnya: `DAFTAR_PENGEMBANGAN.md`. |
-| `instruksi_uji_v2.json` | Set uji akhir. Diisi tim dengan kalimat baru mengikuti `PANDUAN_DATASET_V2.md`, ditinjau dua anggota tim, lalu dijalankan sekali untuk angka Bab 4. |
+| `instruksi_uji_v2.json` | **Set uji akhir**, tiga misi simulator (M3 penyiraman, M4 pengiriman, M5 inspeksi), per misi 8 valid, 4 ambigu, 4 invalid. Templat: diisi tim dengan kalimat baru mengikuti `PANDUAN_DATASET_V2.md`, ditinjau dua anggota tim, lalu dijalankan sekali untuk angka Bab 4. |
+| `instruksi_uji_pendahuluan.json` | Set pendahuluan tiga misi (4 Des). Sudah dipakai selama pengembangan, jadi **bukan** untuk angka akhir. |
+| `instruksi_pengembangan.json` | Set pengembangan empat kasus lama (fasad, panel, jembatan, sawit), dievaluasi dengan `evaluasi.py`. **Bukan** untuk angka akhir. Daftarnya: `DAFTAR_PENGEMBANGAN.md`. |
+
+Set uji v2 dijalankan lewat gateway, persis seperti simulator mengirim perintah. Sebelumnya, `npm run dev:all` dan Ollama harus menyala.
 
 ```powershell
-python evaluasi.py --cek        # periksa dataset v2 tanpa memanggil LLM
-python evaluasi.py              # evaluasi dataset v2 (angka akhir)
-python evaluasi.py --ulang 3    # tiap instruksi 3 kali (uji konsistensi)
-python evaluasi.py --dataset dataset\instruksi_pengembangan.json   # set pengembangan
+python evaluasi_dronelab.py --cek        # periksa set v2 saja, tanpa layanan
+python evaluasi_dronelab.py              # evaluasi set v2 (angka akhir)
+python evaluasi_dronelab.py --ulang 3    # tiap instruksi 3 kali (uji konsistensi)
+python evaluasi_dronelab.py --nilai-ulang hasil_evaluasi\<folder>   # nilai ulang tanpa layanan
+python evaluasi_dronelab.py --dataset dataset\instruksi_uji_pendahuluan.json --paksa   # set pendahuluan
 ```
 
-Atau dobel-klik `jalankan_evaluasi.bat` (dataset v2) atau `jalankan_evaluasi_pengembangan.bat`.
-Hasil tersimpan di `hasil_evaluasi/<tanggal-jam>/`:
+Pilihan lain: dobel-klik `jalankan_evaluasi.bat` (set v2) atau `jalankan_evaluasi_dronelab.bat` (set pendahuluan).
 
-- `ringkasan.md`: indikator utama, kecocokan per field, fail rate per kategori, hasil per kasus, dan daftar
-  kegagalan (siap disalin ke Bab 4);
-- `hasil.csv`: satu baris per eksekusi (buka di Excel, pemisah titik koma);
-- `detail.jsonl`: jawaban mentah LLM, intent akhir, dan alasan untuk tiap eksekusi;
-- `konfigurasi.json`: model, kuantisasi, jumlah ulangan, versi dataset.
+Cara kerjanya:
+- Sebelum menjalankan, dataset diperiksa:
+  - kuota;
+  - kalimat ganda atau yang disalin dari set lama;
+  - varian dunia;
+  - label;
+  - objek yang benar-benar ada di dunia itu.
+- Satu panggilan pemanasan dikirim lebih dulu dan tidak dinilai. Panggilan pertama ikut menanggung waktu Ollama memuat model, sehingga bisa melewati batas 10 detik gateway.
 
-Setiap hasil dinilai dua kali: **LLM saja** (jawaban mentah) dan **sistem** (setelah normalisasi, pengaman
-teks, validator, dan perencana rute).
+Aturan penilaian ada di `penilaian.py` dan dites di `tests/test_penilaian.py`:
 
-Uji pendahuluan tiga misi simulator lewat gateway (gateway dan AI harus menyala):
-`evaluasi_dronelab.py` + `dataset/instruksi_uji_pendahuluan.json`, atau `jalankan_evaluasi_dronelab.bat`.
-Hasilnya di `hasil_evaluasi/<tanggal-jam>-dronelab/`. Set ini sudah dipakai selama pengembangan, jadi
-bukan untuk angka akhir.
+| Kategori | Lulus bila |
+| --- | --- |
+| Valid | status `ok`, skrip lolos pemeriksa DSL gateway (`backend/app/dsl.py`, dengan batas peta varian itu), dan semua field cocok |
+| Ambigu | `needs_clarification` |
+| Invalid | `rejected` |
+
+Field yang dinilai:
+- **Jalur LLM:** semua field (sasaran, pola, ketinggian, cara pulang, tempat mendarat, aksi).
+- **Jalur aturan** (antar paket M4 dan inspeksi fasad M5, tanpa LLM): hanya aksi dan cara pulang, karena field lain ditentukan aturan.
+
+Hasil tersimpan di `hasil_evaluasi/<tanggal-jam>-v2/`:
+
+- `ringkasan.md`: tabel per misi untuk Bab 4, berisi:
+  - kecocokan valid terhadap target 85%;
+  - klarifikasi ambigu;
+  - invalid ditolak dan diteruskan;
+  - skrip valid;
+  - median dan p95 latensi;
+  - kecocokan per field per jalur;
+  - daftar eksekusi yang tidak lulus.
+- `hasil.csv`: satu baris per eksekusi (buka di Excel, pemisah titik koma).
+- `detail.jsonl`: instruksi, label, dan jawaban gateway lengkap untuk tiap eksekusi.
+- `konfigurasi.json`: untuk mengulang run, berisi:
+  - model dan digest-nya, versi Ollama, opsi LLM (temperature 0);
+  - commit kode, dan apakah ada perubahan yang belum di-commit;
+  - status `/health` gateway dan AI;
+  - mesin;
+  - peninjau dataset.
+
+Ada dua run pada set pendahuluan:
+
+| Run | Valid | Ambigu dijawab klarifikasi | Invalid diteruskan |
+| --- | --- | --- | --- |
+| `hasil_evaluasi/20261213-184933-uji_pendahuluan/` (sebelum perbaikan) | 75,0% | 0/12 | 5 dari 12 |
+| `hasil_evaluasi/20261213-185955-uji_pendahuluan/` (sesudah perbaikan) | 87,5% | 10/12 | 0 |
+
+Angka sesudah perbaikan optimistis, karena perbaikannya disusun dari kegagalan di set yang sama. Rinciannya ada di `CATATAN.md` tiap folder.
+
+Set pengembangan empat kasus lama masih bisa dijalankan dengan `python evaluasi.py` (`--cek`, `--ulang 3`). Alat ini memanggil penerjemah langsung, tanpa gateway, dan menilai **LLM saja** dan **sistem**.
 
 Uji cepat penerjemah tanpa server (cukup Ollama menyala): `python eval_navigator.py` mencetak LULUS/GAGAL
 per instruksi dan menyimpan detail ke `eval_result.json`. Tambahkan instruksi di daftar `CASES`.
@@ -291,7 +330,8 @@ IP `100.x.x.x` pada langkah di atas.
 | `models/dronelab_v1.onnx` | Bobot YOLOv8n hasil latih, 9 kelas simulator |
 | `hasil_persepsi/` | mAP per kelas (`v1.md`) dan catatan pelatihan lengkap (`v1.json`) |
 | `tests/` | Tes tanpa Ollama dan YOLO |
-| `evaluasi.py`, `evaluasi_dronelab.py`, `eval_navigator.py` | Evaluasi dan uji cepat |
+| `evaluasi_dronelab.py`, `penilaian.py` | Evaluasi set uji v2 tiga misi lewat gateway, dan aturan penilaiannya |
+| `evaluasi.py`, `eval_navigator.py` | Evaluasi set pengembangan empat kasus lama, dan uji cepat penerjemah |
 | `dataset/` | Set pengembangan, set uji v2, set uji pendahuluan, scene 4 studi kasus, panduan dataset |
 | `hasil_evaluasi/` | Hasil evaluasi per putaran |
 | `siapkan.bat`, `jalankan_semua.bat`, `jalankan_ai.bat`, `restart_ai.bat` | Pasang dan jalankan (Windows) |
