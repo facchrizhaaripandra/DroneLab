@@ -21,8 +21,9 @@ CLASSES = [
 ]
 SPLITS = ("train", "val", "test")
 # Sidik rencana tiap Dataset beku. v2: label hanya objek yang terlihat, kotak dropzone = penanda.
-FROZEN_HASHES = {"v1": "8a0ad7ef", "v2": "fb14da6f"}
-CURRENT_VERSION = "v2"
+# v3: tiap misi punya gedung di tiap split, foto M5 ke cacat dan foto M1 ke api (mode panas).
+FROZEN_HASHES = {"v1": "8a0ad7ef", "v2": "fb14da6f", "v3": "ae8cff15"}
+CURRENT_VERSION = "v3"
 
 
 def weights_for(version: str) -> Path:
@@ -123,7 +124,7 @@ def map_table(names, per_class: dict, counts: dict, overall) -> str:
 
 
 def default_weights(env_value: str | None, llm_dir) -> str:
-    """YOLO_MODEL_PATH bila diisi, lalu models/dronelab_v2.onnx, lalu yolov8n.pt (COCO)."""
+    """YOLO_MODEL_PATH bila diisi, lalu models/dronelab_v3.onnx, lalu yolov8n.pt (COCO)."""
     if env_value:
         return env_value
     trained = Path(llm_dir) / TRAINED_WEIGHTS
