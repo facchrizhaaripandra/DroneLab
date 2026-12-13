@@ -3,7 +3,7 @@
 // The planning and the ground-truth boxes are in dataset.js (tested in Node); this file only draws and saves.
 import * as THREE from 'three';
 import { CAM, THERMAL_FILTER } from './camera-model.js';
-import { SIZE, CLASSES, FROZEN, datasetObjects, occluders, inSight, labelFrame, yoloLines, planDataset, poseFor, makeZip, worldGroup, splitOfGroups, planHash, datasetReadme } from './dataset.js';
+import { SIZE, CLASSES, FROZEN, datasetObjects, occluders, inSight, labelFrame, yoloLines, planDataset, shotClass, poseFor, makeZip, worldGroup, splitOfGroups, planHash, datasetReadme } from './dataset.js';
 import { makeMissionConfig } from './worldconfig.js';
 import { smokeBlocks } from './vision.js';
 
@@ -55,7 +55,7 @@ export function openExporter(ctx) {
   };
 
   async function run(count, seed, withThermal, version) {
-    const plan = planDataset({ count, perWorld: FROZEN.perWorld, seed });
+    const plan = planDataset({ count, perWorld: FROZEN.perWorld, seed, stratify: FROZEN.stratify, focus: FROZEN.focus }); // a hand-made export uses the same rules
     const groups = splitOfGroups(plan), hash = planHash(plan);
     const cam = new THREE.PerspectiveCamera(CAM.vfov, CAM.aspect, 0.1, 500);
     cam.rotation.order = 'YXZ';
@@ -79,7 +79,7 @@ export function openExporter(ctx) {
       const classes = [...new Set(objs.map((o) => o.label))];
       let i = 0;
       for (const shot of world.shots) {
-        const cls = classes[shot.k % classes.length];
+        const cls = shotClass(shot, classes);
         const pool = objs.filter((o) => o.label === cls);
         const target = pool[(shot.k >> 3) % pool.length];
         const pose = poseFor(target, shot);

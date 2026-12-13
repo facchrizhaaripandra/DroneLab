@@ -1,6 +1,7 @@
 // Dataset export for the YOLO training (Orang 2): pure parts, testable in Node.
 // - labelFrame: ground-truth boxes for one camera pose, from the world config (same truth as the `visible` list);
-// - planDataset: which worlds and camera poses to render, with domain randomization and a 70/20/10 split by world seed;
+// - planDataset: which worlds and camera poses to render, with domain randomization and a split by world seed
+//   (v1/v2: drawn 70/20/10 per world; v3: dealt per world variant, see STRATA);
 // - makeZip: a ZIP writer (stored, no compression) so the browser can save the whole dataset as one file.
 // The images are rendered by exporter.js (needs Three.js and a browser).
 import { worldObjects } from './vision.js';
@@ -169,19 +170,47 @@ const WORLD_VARIANTS = [
 export { WORLD_VARIANTS };
 
 // count images, spread over world variants. Each world is rendered with `perWorld` camera poses.
-// Returns [{ split, mission, variant, seed, shots: [{ cls, k, dist, alt, pitchJitter, yawJitter, sunAz, sunEl, thermal, shadows }] }].
-export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WORLD_VARIANTS, unique = true } = {}) {
+// Returns [{ split, mission, variant, seed, shots: [{ k, dist, alt, pitchJitter, yawJitter, sunAz, sunEl, thermal, shadows, want?, face? }] }].
+// v3 options (off for v1 and v2, so their plans and hashes stay the same):
+//  - stratify: splits are dealt per world variant instead of drawn per world, so every variant has worlds in val and test;
+//  - focus: in worlds that have them, some shots aim at the rare classes (FOCUS): `want` names the class, a defect shot
+//    looks at the face that carries the defect from close by (`face`), a fire shot is thermal (smoke hides fire otherwise).
+export const FOCUS = { m5_inspeksi: { cls: 'defect', shots: 4 }, m1_sar: { cls: 'fire', shots: 3 } };
+export const STRATA = { val: 0.2, test: 0.12, min: 2 }; // share of a variant's worlds, and at least `min` worlds each
+function stratifiedSplits(nWorlds, nVariants, r) {
+  const out = new Array(nWorlds);
+  for (let v = 0; v < nVariants; v++) {
+    const idx = [];
+    for (let i = v; i < nWorlds; i += nVariants) idx.push(i);
+    const nTest = Math.max(STRATA.min, Math.round(idx.length * STRATA.test));
+    const nVal = Math.max(STRATA.min, Math.round(idx.length * STRATA.val));
+    const deal = idx.map((_, j) => (j < nTest ? 'test' : j < nTest + nVal ? 'val' : 'train'));
+    for (let j = deal.length - 1; j > 0; j--) { const t = Math.floor(r() * (j + 1)); [deal[j], deal[t]] = [deal[t], deal[j]]; }
+    idx.forEach((i, j) => { out[i] = deal[j]; });
+  }
+  return out;
+}
+
+export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WORLD_VARIANTS, unique = true, stratify = false, focus = false } = {}) {
   const r = rng(seed), worlds = [];
   const nWorlds = Math.ceil(count / perWorld);
+  const dealt = stratify ? stratifiedSplits(nWorlds, variants.length, rng(seed ^ 0x5ca1ab1e)) : null;
   for (let i = 0; i < nWorlds; i++) {
-    const u = r(), split = u < 0.7 ? 'train' : u < 0.9 ? 'val' : 'test';
+    const u = r(), split = dealt ? dealt[i] : u < 0.7 ? 'train' : u < 0.9 ? 'val' : 'test';
     const [mission, variant] = variants[i % variants.length];
+    const aim = focus ? FOCUS[mission] : null;
     const shots = [];
     for (let k = 0; k < perWorld && worlds.reduce((s, w) => s + w.shots.length, 0) + shots.length < count; k++) {
-      shots.push({
+      const shot = {
         k: Math.floor(r() * 1e6), dist: 6 + r() * 40, alt: 2 + r() * 34, pitchJitter: (r() - 0.5) * 16, yawJitter: (r() - 0.5) * 40,
         sunAz: Math.round(r() * 360), sunEl: Math.round(20 + r() * 50), thermal: r() < 0.1, shadows: r() < 0.7,
-      });
+      };
+      if (aim && k < aim.shots) {
+        shot.want = aim.cls;
+        if (aim.cls === 'defect') { shot.face = true; shot.dist = 3 + (shot.dist - 6) / 4; shot.yawJitter /= 4; shot.pitchJitter /= 2; } // 3..13 m, facing the wall
+        if (aim.cls === 'fire') shot.thermal = true;
+      }
+      shots.push(shot);
     }
     let wseed = SEED_BASE[split] + Math.floor(r() * 500);
     if (unique) { // v2: one world at most once (v1 drew m5_inspeksi gedung 3314 twice, files overwrote each other)
@@ -193,10 +222,16 @@ export function planDataset({ count = 200, perWorld = 8, seed = 7, variants = WO
   return worlds;
 }
 
+// Which class a shot aims at, among the classes of its world: the wanted one (v3 focus) when the world has it,
+// otherwise one picked by the shot's random number.
+export const shotClass = (shot, classes) => (shot.want && classes.includes(shot.want) ? shot.want : classes[shot.k % classes.length]);
+
 // The frozen dataset handed to role C: fixed plan, so the same code gives the same images.
 // v1 (A11, plan 8a0ad7ef): smoke was the only thing that hid an object, drop markers were not drawn, one world twice.
 // v2: labels only for what the camera sees (walls, back faces), drop markers drawn, every world once.
-export const FROZEN = { version: 'v2', count: 1200, perWorld: 8, seed: 7, thermal: true };
+// v3: splits dealt per world variant (every mission has worlds in val and test) and shots aimed at the rare classes
+//     (defects from the front, fire in thermal), because v2 had no defect at all in its test split.
+export const FROZEN = { version: 'v3', count: 1200, perWorld: 8, seed: 7, thermal: true, stratify: true, focus: true };
 export const DEFECT_KINDS = ['retak', 'karat'];
 
 // One building = one world: mission, variant and world seed build the structure, its defects and the
@@ -233,13 +268,15 @@ export function datasetReadme({ version = null, seed, count, hash, groups }) {
     `Seed dunia: latih ${SEED_BASE.train}-${SEED_BASE.train + 499}, validasi ${SEED_BASE.val}-${SEED_BASE.val + 499}, uji ${SEED_BASE.test}-${SEED_BASE.test + 499}.`,
     'Kotak berasal dari proyeksi kotak 3D objek dunia (tidak rapat per piksel). Objek tertutup asap tidak diberi label di mode normal.',
     'Sejak v2: objek di balik gedung, rintangan, pohon, atau jembatan, dan cacat di sisi gedung yang membelakangi kamera, tidak diberi label (juga di mode panas). Kotak dropzone = cincin penanda tujuan yang digambar di tanah.',
+    'Sejak v3: split dibagi per varian dunia (tiap misi punya minimal 2 gedung di validasi dan di uji), separuh foto M5 diarahkan ke cacat dari depan fasadnya (3-13 m), dan 3 foto per dunia M1 diarahkan ke api dalam mode panas (asap menutupi api di mode normal).',
     '',
   ].join('\n');
 }
 
 // Pose that looks at object o from a random side. shot comes from planDataset. Pure and deterministic.
 export function poseFor(o, shot) {
-  const bearing = ((shot.k % 360) * DEG);
+  // v3 defect shot: from in front of the face that carries the defect (bearing = its normal, +-40 degrees)
+  const bearing = shot.face && o.normal ? Math.atan2(o.normal[0], -o.normal[2]) + ((shot.k % 81) - 40) * DEG : (shot.k % 360) * DEG;
   const dist = shot.dist + Math.max(...o.half) * 1.5;
   const pos = [o.x + Math.sin(bearing) * dist, Math.max(1.5, shot.alt), o.z - Math.cos(bearing) * dist];
   const dx = o.x - pos[0], dz = o.z - pos[2], dy = o.y - pos[1];

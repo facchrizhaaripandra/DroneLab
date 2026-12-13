@@ -3,6 +3,7 @@
 ## Belum dirilis
 
 ### Ditambahkan
+- Dataset beku **v3** (permintaan C setelah v2, yang split ujinya tidak punya label `defect`). Split sekarang dibagi per varian dunia, jadi tiap misi punya minimal 2 gedung di validasi dan 2 di uji. Separuh foto M5 diarahkan ke cacat dari depan fasadnya, dan 3 foto per dunia M1 diarahkan ke api dalam mode panas. Perkiraan label uji: 40 `defect` (gedung 21, jembatan 19) dan 14 `fire`. Aturan label v2 tetap. Rencana v1 (`8a0ad7ef`) dan v2 (`fb14da6f`) tetap bisa dibuat ulang.
 - Simulator memanggil detektor C (`POST /api/v1/detect`, permintaan C butir 7): setiap foto yang berhasil mengirim gambar kamera drone 640x360 (dengan filter panas bila mode panas menyala) beserta `camera_pose`. Kotak hasilnya tampil 3 s di popup kamera atau layar penuh, dan satu baris masuk ke log editor. Hanya tampilan: penilaian dan `detect("label")` di skrip tidak berubah.
 
 ### Diperbaiki

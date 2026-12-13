@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CLASSES, datasetObjects, labelFrame, yoloLines, planDataset, poseFor, makeZip, crc32, SEED_BASE, WORLD_VARIANTS,
-  FROZEN, DEFECT_KINDS, worldGroup, splitOfGroups, planHash, datasetReadme, occluders, inSight } from '../src/dataset.js';
+  FROZEN, DEFECT_KINDS, worldGroup, splitOfGroups, planHash, datasetReadme, occluders, inSight, shotClass } from '../src/dataset.js';
+import { smokeBlocks } from '../src/vision.js';
 import { makeMissionConfig } from '../src/worldconfig.js';
 
 test('labelFrame: an object ahead gets a centered box, behind or too small gets none', () => {
@@ -190,11 +191,75 @@ test('v2: the building label itself is not hidden by its own walls', () => {
   assert.ok(inSight(cols, [s.x, 10, s.z + 40], o));
 });
 
-test('v2: every world of the frozen plan is rendered once; v1 stays reproducible', () => {
-  assert.equal(FROZEN.version, 'v2');
-  const plan = planDataset({ count: FROZEN.count, perWorld: FROZEN.perWorld, seed: FROZEN.seed });
-  assert.equal(new Set(plan.map(worldGroup)).size, plan.length);
+test('v1 and v2 plans stay reproducible', () => {
   const v1 = planDataset({ count: 1200, perWorld: 8, seed: 7, unique: false });
   assert.equal(planHash(v1), '8a0ad7ef');
   assert.equal(new Set(v1.map(worldGroup)).size, v1.length - 1); // the world C found twice
+  const v2 = planDataset({ count: 1200, perWorld: 8, seed: 7 });
+  assert.equal(planHash(v2), 'fb14da6f');
+  assert.equal(new Set(v2.map(worldGroup)).size, v2.length);
+});
+
+// ---- v3 (request C after v2): every mission in every split, rare classes aimed at ----
+const frozenPlan = () => planDataset(FROZEN);
+
+test('v3: frozen plan, every world once, a building never in two splits', () => {
+  assert.equal(FROZEN.version, 'v3');
+  const plan = frozenPlan();
+  assert.equal(planHash(plan), 'ae8cff15');
+  assert.equal(planHash(plan), planHash(frozenPlan()));
+  assert.equal(plan.reduce((s, w) => s + w.shots.length, 0), FROZEN.count);
+  assert.equal(new Set(plan.map(worldGroup)).size, plan.length);
+  splitOfGroups(plan); // throws when a group spans two splits
+});
+
+test('v3: every world variant has at least two worlds in val and in test', () => {
+  const plan = frozenPlan();
+  for (const [mission, variant] of WORLD_VARIANTS) {
+    const mine = plan.filter((w) => w.mission === mission && w.variant === variant);
+    for (const split of ['val', 'test']) assert.ok(mine.filter((w) => w.split === split).length >= 2, `${mission} ${variant} ${split}`);
+    assert.ok(mine.filter((w) => w.split === 'train').length > mine.length / 2, `${mission} ${variant} train`);
+  }
+});
+
+test('v3: defect shots look at the defect from in front, fire shots are thermal', () => {
+  const plan = frozenPlan();
+  const m5 = plan.filter((w) => w.mission === 'm5_inspeksi');
+  for (const w of m5) assert.equal(w.shots.filter((s) => s.want === 'defect' && s.face).length, 4);
+  for (const w of plan.filter((x) => x.mission === 'm1_sar')) assert.ok(w.shots.filter((s) => s.want === 'fire').every((s) => s.thermal));
+  assert.ok(plan.filter((w) => !['m5_inspeksi', 'm1_sar'].includes(w.mission)).every((w) => w.shots.every((s) => !s.want)));
+  const w = m5[0], objs = datasetObjects(makeMissionConfig(w.mission, w.seed, w.variant));
+  const defects = objs.filter((o) => o.label === 'defect');
+  for (const shot of w.shots.filter((s) => s.face)) {
+    const o = defects[(shot.k >> 3) % defects.length];
+    const p = poseFor(o, shot).pos;
+    assert.ok((p[0] - o.x) * o.normal[0] + (p[2] - o.z) * o.normal[2] > 0, 'camera in front of the face');
+  }
+});
+
+test('shotClass: the wanted class when the world has it, otherwise the random pick', () => {
+  assert.equal(shotClass({ k: 5, want: 'defect' }, ['building', 'defect']), 'defect');
+  assert.equal(shotClass({ k: 5, want: 'fire' }, ['building', 'defect']), 'defect'); // 5 % 2 = 1
+  assert.equal(shotClass({ k: 4 }, ['building', 'defect']), 'building');
+});
+
+test('v3: the test split has at least 30 visible defects (both M5 variants) and fire', () => {
+  const count = {};
+  for (const w of frozenPlan().filter((x) => x.split === 'test')) {
+    const config = makeMissionConfig(w.mission, w.seed, w.variant);
+    const objs = datasetObjects(config), cols = occluders(config), classes = [...new Set(objs.map((o) => o.label))];
+    for (const shot of w.shots) {
+      const pool = objs.filter((o) => o.label === shotClass(shot, classes));
+      const pose = poseFor(pool[(shot.k >> 3) % pool.length], shot);
+      const hidden = (o) => (!shot.thermal && smokeBlocks(config, pose.pos, o)) || !inSight(cols, pose.pos, o);
+      for (const l of labelFrame(pose, objs, { blocked: hidden })) {
+        const key = `${l.cls} ${w.variant || ''}`;
+        count[key] = (count[key] || 0) + 1;
+      }
+    }
+  }
+  const defects = (count['defect gedung'] || 0) + (count['defect jembatan'] || 0);
+  assert.ok(defects >= 30, `defect ${defects}`);
+  assert.ok(count['defect gedung'] >= 10 && count['defect jembatan'] >= 10, JSON.stringify(count));
+  assert.ok((count['fire gedung'] || 0) + (count['fire hutan'] || 0) >= 10, JSON.stringify(count));
 });
