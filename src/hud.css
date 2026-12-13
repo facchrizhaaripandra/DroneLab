@@ -67,6 +67,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05090c; }
 #minimap canvas { display: block; width: 148px; height: 148px; }
 #pip { left: 946px; top: 460px; width: 270px; height: 156px; padding: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border: 0; }
 #pip .hole { position: absolute; left: 7px; top: 7px; width: 254px; height: 140px; border-radius: 4px; box-shadow: 0 0 0 8px var(--glass-strong), 0 6px 24px 8px rgba(0, 0, 0, 0.28); outline: 1px solid var(--edge); }
+/* Kotak detektor peran C (hud.showDetections): di lubang popup kamera, atau menutup panggung saat mode kamera depan. */
+.det { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.det i { position: absolute; box-sizing: border-box; border: 2px solid #ffd23f; border-radius: 2px; }
+.det i b { position: absolute; left: 0; top: 0; padding: 0 4px; font: 600 11px/15px system-ui, sans-serif; white-space: nowrap; background: #ffd23f; color: #111; }
 #pip .tag { position: absolute; left: 14px; top: 13px; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: rgba(5, 9, 12, 0.6); color: var(--ink); }
 #pip .tag::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--bad); vertical-align: 1px; }
 

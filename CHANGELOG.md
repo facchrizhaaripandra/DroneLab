@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+### Ditambahkan
+- Simulator memanggil detektor C (`POST /api/v1/detect`, permintaan C butir 7): setiap foto yang berhasil mengirim gambar kamera drone 640x360 (dengan filter panas bila mode panas menyala) beserta `camera_pose`. Kotak hasilnya tampil 3 s di popup kamera atau layar penuh, dan satu baris masuk ke log editor. Hanya tampilan: penilaian dan `detect("label")` di skrip tidak berubah.
+
 ### Diperbaiki
 - Dataset beku **v2** (permintaan C, tahap 6): label hanya untuk objek yang terlihat kamera. Garis pandang diuji terhadap semua collider dunia (gedung, termasuk gedung umum varian acak, rintangan, pohon, jembatan), dan cacat di sisi gedung yang membelakangi kamera tidak diberi label (juga di mode panas). Kotak cacat di dinding timur/barat kini tipis melintang dinding.
 - Eksportir menggambar penanda tujuan M4 (cincin dan sinar hijau), sehingga kotak `dropzone` jatuh pada penanda. Sebelumnya penanda hanya muncul saat misi berjalan.

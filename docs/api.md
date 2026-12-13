@@ -163,7 +163,7 @@ Status mesin misi: `siap → lepas_landas → menjalankan → kembali → mendar
 |---|---|---|
 | `POST /api/v1/plan` | planner `POST /plan` | lihat di bawah |
 | `POST /api/v1/detect` | detektor `POST /detect` | lihat di bawah |
-| `POST /api/v1/command` | layanan AI `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant", "run_id", "world"}}`, batas 10 s; lihat di bawah |
+| `POST /api/v1/command` | layanan AI `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant", "run_id", "world"}}`, batas 20 s (`LLM_TIMEOUT_S`); lihat di bawah |
 | `POST /api/v1/decide` | layanan AI `POST /decide` | `{"obs": []}`; 501 `ai_not_supported` selama layanan AI belum menyediakannya |
 
 ### Perintah bahasa alami (v0.2.1)
@@ -214,7 +214,8 @@ Galat: penolakan planner (4xx dengan `{"error": {"code","message"}}`, misalnya 4
 
 ### Deteksi
 
-Deteksi dari simulator: `{"image": "<jpeg base64 640x360>", "mode": "normal" | "thermal", "camera_pose": {"pos", "quat", "fov"} (opsional)}`.
+Deteksi dari simulator: `{"image": "<jpeg base64 640x360>", "mode": "normal" | "thermal", "camera_pose": {"pos", "quat", "fov"} (opsional)}`. `quat` = orientasi dunia kamera `[x, y, z, w]` (Three.js, arah pandang = −z), `fov` = FOV vertikal dalam derajat setelah zoom.
+Simulator mengirim satu gambar kamera drone setiap kali foto berhasil diambil (tombol F, `photo()` di skrip), bila server AI terhubung dan permintaan sebelumnya sudah dijawab. Kotak hasilnya tampil 3 s di popup kamera (atau layar penuh di mode kamera depan), dan satu baris masuk ke log editor. Hasil detektor tidak dinilai: skor tetap dari daftar `visible`, dan `detect("label")` di skrip tetap dihitung lokal.
 Ke detektor: `{"frame_id", "image_b64", "camera_pose"}`; `camera_pose` bisa `null`, dan `mode` tidak diteruskan.
 Dari detektor: `{"frame_id", "detections": [{"cls", "conf", "bbox": [x1,y1,x2,y2] piksel, "world_pos"}]}`.
 Ke simulator: `{"objects": [{"label", "score", "box": [x,y,w,h] 0..1, "world_pos"}], "latency_ms", "model"}`.

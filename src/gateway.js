@@ -151,7 +151,10 @@ export function createGateway(baseUrl, { fetchImpl = globalThis.fetch, WebSocket
     async command(text, context = {}) {
       return aiCall('/api/v1/command', { text, context }, LLM_TIMEOUT_MS);
     },
-    async detect(image, mode = 'normal') { return aiCall('/api/v1/detect', { image, mode }, AI_TIMEOUT_MS); },
+    // image: JPEG base64 640x360 tanpa awalan data:; pose: { pos, quat [x,y,z,w], fov } dari detector.js (opsional).
+    async detect(image, mode = 'normal', pose = null) {
+      return aiCall('/api/v1/detect', pose ? { image, mode, camera_pose: pose } : { image, mode }, AI_TIMEOUT_MS);
+    },
     async decide(obs) { return aiCall('/api/v1/decide', { obs }, AI_TIMEOUT_MS); },
     // Route planning (role B, through the gateway). Never throws: { ok: true, waypoints, stats, script?, scripts?,
     // warnings?, meta? } or { ok: false, reason: 'offline' | 'planner_down' | 'rejected' | 'error', code?, message }.

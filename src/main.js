@@ -4,7 +4,8 @@ import * as THREE from "three";
 import "./hud.css";
 import { STEP } from "./config.js";
 import { Flight, ALT_GRACE, ALT_FAIL } from "./flight.js";
-import { ZOOM } from "./camera-model.js";
+import { ZOOM, THERMAL_FILTER } from "./camera-model.js";
+import { DETECT_SIZE, DETECT_JPEG_QUALITY, DETECT_SHOW_MS, detectBoxes, detectPose, createDetectGate } from "./detector.js";
 import { heatAt, HEAT_RATE, FIRE_WARN } from "./fire.js";
 import { randomWind, windText } from "./sky.js";
 const GIMBAL_RATE = 45; // derajat per detik, kecepatan gimbal drone konsumen (sekitar 20-100)
@@ -210,9 +211,7 @@ function setThermal(on) {
   thermal = on;
   world.setThermal(on);
   // Fake thermal camera: grey, high contrast, warm tint. (A filter on the canvas, not a real heat model.)
-  renderer.domElement.style.filter = on
-    ? "grayscale(1) contrast(1.5) sepia(1) hue-rotate(-25deg) saturate(3.5)"
-    : "";
+  renderer.domElement.style.filter = on ? THERMAL_FILTER : "";
 }
 function doAction(name, arg) {
   const run = session && session.run;
@@ -225,10 +224,14 @@ function doAction(name, arg) {
       if (sim.mode !== "flying") return "terbang dulu";
       if (!drone.cameraOk) return "kamera pecah";
       hud.flash();
+      wantDetect();
       return "Foto diambil (freeroam: tidak dinilai)";
     }
     const msg = run.photo(sim, thermal);
-    if (msg && msg.startsWith("Foto #")) hud.flash();
+    if (msg && msg.startsWith("Foto #")) {
+      hud.flash();
+      wantDetect();
+    }
     return msg;
   }
   if (name === "record") {
@@ -251,6 +254,39 @@ function doAction(name, arg) {
     return run.setSpray(arg === "on" || arg === true, sim);
   }
   return null;
+}
+
+// ---- detektor peran C (detector.js): setiap foto yang berhasil dikirim ke /detect bila server AI terhubung ----
+// Gambar diambil di frame() berikutnya, tepat setelah kamera drone dirender, lalu dikirim tanpa menunggu.
+// Hasilnya hanya ditampilkan; skor tetap dari daftar `visible` (vision.js).
+const detectGate = createDetectGate();
+const detectCanvas = document.createElement("canvas");
+detectCanvas.width = DETECT_SIZE.w;
+detectCanvas.height = DETECT_SIZE.h;
+const detectCtx = detectCanvas.getContext("2d");
+const detectPos = new THREE.Vector3();
+const detectQuat = new THREE.Quaternion();
+let detectWanted = null; // { thermal } menunggu frame berikutnya
+function wantDetect() {
+  if (gateway.ai && drone.cameraOk && !detectGate.busy) detectWanted = { thermal };
+}
+function captureDetect(fpv) {
+  const want = detectWanted;
+  detectWanted = null;
+  if (!want || !detectGate.begin()) return;
+  const pc = drone.pipCamera;
+  renderer.render(scene, pc); // layar penuh, 16:9 seperti kamera drone; pass berikutnya menimpanya
+  detectCtx.filter = want.thermal ? THERMAL_FILTER : "none"; // gambar langsung setelah render, selagi kanvas WebGL masih sah
+  detectCtx.drawImage(renderer.domElement, 0, 0, DETECT_SIZE.w, DETECT_SIZE.h);
+  const image = detectCanvas.toDataURL("image/jpeg", DETECT_JPEG_QUALITY).split(",")[1];
+  pc.getWorldPosition(detectPos);
+  pc.getWorldQuaternion(detectQuat);
+  const pose = detectPose(detectPos.toArray(), detectQuat.toArray(), drone.zoom);
+  gateway.detect(image, want.thermal ? "thermal" : "normal", pose).then((r) => {
+    const line = detectGate.end(r);
+    if (line) editor.logText(line.text, line.kind);
+    if (r.ok) hud.showDetections(detectBoxes(r), fpv, DETECT_SHOW_MS);
+  });
 }
 
 const editor = createEditor(stage, {
@@ -1131,6 +1167,7 @@ function frame(now) {
     session.run.gimbal = drone.gimbal;
     session.run.gimbalRoll = drone.gimbalRoll;
   }
+  if (detectWanted && drone.cameraOk && (state === "play" || state === "paused")) captureDetect(fpv);
   if (fpv) {
     const pc = drone.pipCamera;
     if (drone.cameraOk) {

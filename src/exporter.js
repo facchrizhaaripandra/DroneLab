@@ -2,13 +2,12 @@
 // saves 640x360 JPEGs with YOLO label files and a manifest, all in one ZIP download. Needs a browser (WebGL).
 // The planning and the ground-truth boxes are in dataset.js (tested in Node); this file only draws and saves.
 import * as THREE from 'three';
-import { CAM } from './camera-model.js';
+import { CAM, THERMAL_FILTER } from './camera-model.js';
 import { SIZE, CLASSES, FROZEN, datasetObjects, occluders, inSight, labelFrame, yoloLines, planDataset, poseFor, makeZip, worldGroup, splitOfGroups, planHash, datasetReadme } from './dataset.js';
 import { makeMissionConfig } from './worldconfig.js';
 import { smokeBlocks } from './vision.js';
 
 const DEG = Math.PI / 180;
-const THERMAL_FILTER = 'grayscale(1) contrast(1.5) sepia(1) hue-rotate(-25deg) saturate(3.5)'; // same look as the game's thermal mode
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 // M4: every drop place is labeled `dropzone`, so every drop marker must be drawn. In the game a marker only shows

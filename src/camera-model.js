@@ -4,6 +4,8 @@
 // Roll is not used for projection (it only matters for the "horizon level" photo score).
 const DEG = Math.PI / 180;
 export const CAM = { vfov: 70, aspect: 16 / 9 };
+// Kamera panas tiruan: filter warna pada gambar (bukan model panas). Satu sumber untuk layar, Dataset beku, dan /detect.
+export const THERMAL_FILTER = 'grayscale(1) contrast(1.5) sepia(1) hue-rotate(-25deg) saturate(3.5)';
 // Zoom kamera drone konsumen: 1x sampai 6x (Mini 4 Pro 4x, Air 3 3x optik + digital, Mavic 3 Pro 7x; rata-rata 3-6x).
 export const ZOOM = { min: 1, max: 6, presets: [1, 2, 3, 4, 6] };
 export const clampZoom = (z) => Math.max(ZOOM.min, Math.min(ZOOM.max, z));

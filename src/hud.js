@@ -41,7 +41,8 @@ export function createHud(root, config) {
       <div class="row"><span>Kontrol</span><span id="s-ctl"></span></div>
       <div class="row"><span>FPS</span><span class="mono" id="s-fps"></span></div></div>
     <div id="minimap" class="panel"><canvas id="mm" width="296" height="296"></canvas></div>
-    <div id="pip" class="panel"><div class="hole"></div><div class="tag">Kamera drone<span id="zoomtag"></span></div></div>
+    <div id="pip" class="panel"><div class="hole"><div id="det-pip" class="det"></div></div><div class="tag">Kamera drone<span id="zoomtag"></span></div></div>
+    <div id="det-fs" class="det"></div>
     <div id="zoomfs" class="panel"></div>
     <div id="side" class="panel"><h2>Asisten AI</h2><div id="side-rows"></div><p class="muted">Belum terhubung ke server AI (Fase 4). Tombol 1-4 mengganti pilihan.</p></div>
     <div id="hint" class="panel"></div>
@@ -70,6 +71,8 @@ export function createHud(root, config) {
   let pipOn = true;
   let lastZoom = '', lastZoomFull = null;
   const pipEl = root.querySelector('#pip');
+  const detLayers = { pip: $('det-pip'), fs: $('det-fs') };
+  let detTimer = 0;
   let lastHold = -1;
   let lastMode = '';
   let lastDmg = '';
@@ -147,6 +150,22 @@ export function createHud(root, config) {
       if (on === pipOn) return;
       pipOn = on;
       pipEl.style.visibility = on ? '' : 'hidden';
+    },
+    // Kotak dari detektor peran C (detector.js detectBoxes) di atas gambar kamera drone: di popup, atau di layar
+    // penuh saat mode kamera depan. Hilang sendiri setelah ms. Label dari server ditulis sebagai teks, bukan HTML.
+    showDetections(boxes, full, ms) {
+      clearTimeout(detTimer);
+      for (const k of ['pip', 'fs']) detLayers[k].replaceChildren();
+      const layer = full ? detLayers.fs : detLayers.pip;
+      for (const b of boxes) {
+        const box = document.createElement('i');
+        box.style.cssText = `left:${b.left}%;top:${b.top}%;width:${b.width}%;height:${b.height}%`;
+        const tag = document.createElement('b');
+        tag.textContent = `${b.label} ${Math.round(b.score * 100)}%`;
+        box.append(tag);
+        layer.append(box);
+      }
+      if (boxes.length) detTimer = setTimeout(() => layer.replaceChildren(), ms);
     },
     flash() { el.flash.classList.remove('go'); void el.flash.offsetWidth; el.flash.classList.add('go'); },
     // HUD size (graphics setting): shrinks the whole layer toward the center, so it never leaves the screen.
