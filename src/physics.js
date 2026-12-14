@@ -32,13 +32,15 @@ export class AabbPhysics {
   }
 }
 
-export const CONTACT_EPS = 1e-4; // m: the least move Rapier must take away from one step to count as a contact
+export const CONTACT_EPS = 1e-4; // m: the least move Rapier must take away from one step to start a contact
+export const CONTACT_HOLD = 1e-6; // m: a contact already going on lasts while Rapier takes away at least this
 
 // RAPIER = the initialised @dimforge/rapier3d-compat module (passed in so tests can fake it).
 export function createRapierPhysics(RAPIER) {
   const fallback = new AabbPhysics();
   const self = { kind: 'rapier' };
   let world = null, controller = null, player = null, playerRadius = 0;
+  let touching = false; // hysteresis: a drone pressed slowly to a wall must not flicker into many collisions
   let statics = [];
   let boxes = [];
 
@@ -101,7 +103,8 @@ export function createRapierPhysics(RAPIER) {
       // 3.9-5 m from any box, B run r_19), which counted as a collision and cost M4 points. A real touch removes
       // far more (pressing a wall at 0.1 m/s is 1.7e-3 m per step), and the controller reports a collider.
       const touched = typeof controller.numComputedCollisions === 'function' ? controller.numComputedCollisions() > 0 : true;
-      if (rl < CONTACT_EPS || !touched) return false;
+      touching = touched && rl >= (touching ? CONTACT_HOLD : CONTACT_EPS);
+      if (!touching) return false;
       const nx = -rx / rl, ny = -ry / rl, nz = -rz / rl;
       const vn = vel[0] * nx + vel[1] * ny + vel[2] * nz;
       if (vn < 0) {

@@ -411,6 +411,7 @@ async function planRoute(patch = false) {
       autoPart = -1;
       commander.stop(`Dihentikan untuk ${label.toLowerCase()}`);
       await settleDrone();
+      if (!session || session.run !== run) return; // the player left the mission meanwhile
       if (run.done) return editor.logText("Misi sudah selesai", "warn");
     }
     if (run.agri) {

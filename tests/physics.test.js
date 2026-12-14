@@ -111,6 +111,10 @@ test('rapier adapter: a few micrometres trimmed off a free move are not a collis
   // a real touch still counts
   const pos2 = [4.51, 2, 0], vel2 = [0.6, 0, 0];
   assert.equal(p.resolve([4.49, 2, 0], pos2, vel2, 0.5, {}), true);
+  // and goes on while pressed slowly to the wall (no flicker into new collisions), ending on a free move
+  assert.equal(p.resolve([4.5, 2, 0], [4.50005, 2, 0], [0.003, 0, 0], 0.5, {}), true);
+  assert.equal(p.resolve([4.5, 2, 0], [4.4, 2, 0], [-1, 0, 0], 0.5, {}), false);
+  assert.equal(p.resolve([4.49, 2, 0], [4.50005, 2, 0], [0.003, 0, 0], 0.5, {}), false, 'a new contact needs 1e-4 m');
 });
 
 test('rapier adapter: setStatic replaces old colliders; raycast works', () => {
