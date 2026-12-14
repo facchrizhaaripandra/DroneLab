@@ -64,10 +64,55 @@ terpenuhi di semua 24 dunia.
 Sisa waktu di luar pita aman hampir seluruhnya saat lepas landas dan mendarat di H. Di dunia gedung,
 H berjarak 14,5 m dari fasad selatan, jadi masih di dalam `near_band`.
 
+## Replan M5 (Tahap 5, kontrak v0.3 bagian 3)
+
+`/plan m5_inspeksi` dengan `params.progress` (`pos`, `battery`, `panels_done`, `detections`)
+menjawab rute dari posisi drone dengan `meta.method: "replan"`:
+
+- **Isi rute.** Urutannya diatur oleh tur yang sama dengan rute penuh (graf transit di pita aman).
+  Isinya:
+  1. tembakan dekat untuk deteksi yang belum `marked` atau `conf` < 0,5. Tiap deteksi menjadi
+     panel semu di `world_pos`, dengan normal dari panel terdekat, lalu difoto dari 4 m dengan
+     `hover(1)`, `photo()` dan `if (detect("defect")) { mark(); }`. Waypoint-nya berisi
+     `params.detection`;
+  2. panel yang belum ada di `panels_done`;
+  3. pulang ke H dan mendarat.
+- **Awal rute.** `progress` tidak memuat arah hadap drone. Bila drone dekat struktur (≤ 15 m), ia
+  keluar dulu tegak lurus fasad terdekat sejauh 4,3 m (atau 6 m bila terhalang). `goto` lebih dari
+  3 m memutar drone ke arah terbang, jadi arah hadapnya diketahui untuk `rotate` berikutnya. Cara
+  ini juga mencegah lintasan diagonal melintasi struktur, sesuai catatan A. Drone yang di darat
+  lepas landas di tempat.
+- **Batas baterai.** Batasnya `progress.battery` dikurangi cadangan 5 %, dengan rumus energi yang
+  sama dengan perkiraan rute (idle × waktu + drain_speed × jarak). Titik foto dibuang satu per satu,
+  mulai dari yang paling menghemat energi; panel dibuang sebelum tembakan dekat. Bila skrip jadi
+  masih melebihi batas, batasnya dikurangi selisihnya dan direncanakan ulang. Yang dibuang
+  disebutkan di `warnings`. Bila tidak ada yang muat, jawabannya rute pulang saja.
+- **Tidak ada yang diterbangkan.** Bila semua panel sudah terfoto, tidak ada deteksi yang perlu
+  difoto ulang, dan drone sudah di H, jawabannya `scripts: []` dengan alasan di `warnings`.
+
+Hasil simulator ada di `python experiments/m5_replan_compare.py` dan
+`experiments/results/m5/m5_replan.md`. Ujinya memakai 4 varian. Rute penuh tiruan A dan rute penuh
+B masing-masing dipotong di 20, 40, 55, 70 dan 85 % waktunya, dengan detektor oracle. Ada juga 8 run
+"deteksi ragu": semua deteksi dikirim `marked: false`, `conf` 0,4.
+
+Hasilnya, **48/48 lulus**: semua panel dan semua cacat, 0 tanda salah, 0 tabrakan, dan misi
+selesai di H.
+- Skor bila drone berhenti di detik potong: 9–97. Sesudah replan: 87–99.
+- Dari rute B, skor replan 99 di semua potongan (run penuh 99–100).
+- Dari rute tiruan A, skor replan 87–98, sedangkan lanjutan tiruan A mendapat 87–97. Jarak aman
+  replan lebih baik (jembatan 0,28–0,74 vs 0,15), dan waktunya 18–112 s lebih cepat.
+- Tembakan dekat (1–4 per run) menambah 13–41 s, tanpa tanda salah.
+
+Tes ada di `tests/test_replan_m5.py`: 10 tes, termasuk satu penerbangan headless (gedung-acak 40 %,
+progress dari kasus acuan).
+
 ## Batasan
 
 - Tanpa angin. Kontrak M5 tidak mengirim `params.wind`.
-- Replan M5 (`params.progress`) dijawab 422 sampai Tahap 5. `plan_inspection` sudah menerima
-  `start` dan `skip` untuk itu.
+- Replan M5 tidak tahu arah hadap drone, karena `progress` tidak memuat `yaw` (usulan B untuk
+  versi berikutnya). Karena itu, dekat struktur drone selalu keluar tegak lurus fasad dulu.
+- Tembakan dekat baru diuji dengan deteksi yang dibuat ragu. Oracle headless selalu memberi skor 1,
+  dan pola skrip langsung menandai cacat yang terdeteksi. Bagian ini diuji ulang setelah YOLO
+  sungguhan dari C tersedia.
 - RL M5 belum ada. `params.planner: "rl"` memakai planner klasik dan memberi peringatan.
 - Waktu hitung 0,3–1,7 s. Paling lama di gedung, karena peta 3D-nya punya 2181 collider.

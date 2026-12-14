@@ -1,9 +1,9 @@
 """Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.3.0.
 
 M5 `m5_inspeksi` (bagian 1): planner klasik `inspection/`, `meta.method: "inspect"`.
-Replan M4 `params.progress` (bagian 2): rute dari posisi drone untuk paket tersisa,
-`meta.method: "replan"` (`delivery_replan`). Belum didukung (dijawab 422
-`unsupported_scenario`): replan M5.
+Replan `params.progress`, `meta.method: "replan"`: M4 (bagian 2, `delivery_replan`) rute dari
+posisi drone untuk paket tersisa; M5 (bagian 3, `inspect_gateway`) tembakan dekat untuk deteksi
+yang belum ditandai atau ragu, panel yang belum terfoto, lalu pulang, dalam batas baterai.
 
 Masuk  : {scenario, world, goal, params}
          params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
@@ -750,9 +750,6 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
     wanted = params.get("planner", default_planner())
     if wanted not in ("classical", "rl"):
         raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
-    if params.get("progress") is not None:
-        raise PlanError(422, "unsupported_scenario",
-                        "rencana ulang (params.progress) untuk misi inspeksi belum didukung planner B")
     warnings: list[str] = []
     if wanted == "rl":
         warnings.append("RL M5 belum tersedia; memakai planner klasik")
@@ -760,27 +757,135 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
     boxes, box_warnings = world_boxes(config)
     warnings += box_warnings
     bounds = map_bounds(limits, stored_bounds)
-    plan = plan_inspection(m, Obstacles(boxes), inspect=inspect, bounds=bounds)
-    warnings += plan.warnings
     bat = config.get("battery") if isinstance(config.get("battery"), dict) else {}
-    # src/battery.js: (drain_idle + drain_speed x laju) %/s, jadi idle x waktu + drain_speed x jarak
-    energy = (float(bat.get("drain_idle", 0.05)) * plan.est_time_s
-              + float(bat.get("drain_speed", 0.02)) * plan.length_m)
-    if energy > 85.0:
-        warnings.append(f"perkiraan baterai terpakai {energy:.0f} % (model B); rute bisa tidak selesai")
+    idle, per_m = float(bat.get("drain_idle", 0.05)), float(bat.get("drain_speed", 0.02))
     n_total = len(m["panels"])
+    method, done = "inspect", 0
+    progress = params.get("progress")
+
+    def energy_of(pl: Any) -> float:
+        return idle * pl.est_time_s + per_m * pl.length_m
+
+    if progress is None:
+        plan = plan_inspection(m, Obstacles(boxes), inspect=inspect, bounds=bounds)
+    else:
+        rp = parse_inspect_progress(progress, m)
+        method, done = "replan", len(rp["panels_done"])
+        if rp["landed_home"] and not rp["shots"] and done == n_total:
+            warnings.append("Semua panel sudah terfoto, tidak ada deteksi yang perlu difoto ulang, "
+                            "dan drone sudah di H: tidak ada yang diterbangkan.")
+            return _inspect_reply([], [], 0.0, 0.0, 0.0, 100.0, t0, warnings, seed, method)
+        mission = dict(m, panels=[*m["panels"], *rp["shots"]])
+        avail = rp["battery"] - INSPECT_REPLAN_RESERVE if rp["battery"] is not None else None
+        target = avail
+        for _ in range(4):
+            # batas untuk membuang titik foto memakai perkiraan kasar (rotate rata-rata); bila
+            # skrip jadi masih melebihi baterai yang boleh dipakai, batasnya dikurangi selisihnya
+            plan = plan_inspection(mission, Obstacles(boxes), inspect=inspect, bounds=bounds,
+                                   start=rp["pos"], skip=set(rp["panels_done"]),
+                                   budget=None if target is None else (max(target, 0.0), idle,
+                                                                       per_m),
+                                   keep={int(p["id"]) for p in rp["shots"]})
+            if avail is None or not plan.order or energy_of(plan) <= avail:
+                break
+            target = target - (energy_of(plan) - avail) - 0.2  # type: ignore[operator]
+        _label_shots(plan, rp["shots"])
+        if not plan.order:
+            warnings.append("Tidak ada panel atau deteksi yang perlu difoto"
+                            + (" dalam batas baterai" if plan.skipped else "")
+                            + "; rute pulang ke H saja.")
+    # id panel semu tembakan dekat (SHOT_ID + i) ditulis sebagai "deteksi i" di peringatan planner
+    warnings += [re.sub(r"\b1(\d{4})\b", lambda mt: f"deteksi {int(mt.group(1))}", w)
+                 for w in plan.warnings]
+    if progress is not None and rp["battery"] is not None and energy_of(plan) > rp["battery"]:
+        warnings.append(f"Baterai {rp['battery']:.0f}% diperkirakan tidak cukup sampai H "
+                        f"(perlu sekitar {energy_of(plan):.0f}%).")
+    # src/battery.js: (drain_idle + drain_speed x laju) %/s, jadi idle x waktu + drain_speed x jarak
+    energy = idle * plan.est_time_s + per_m * plan.length_m
+    if energy > 85.0 and progress is None:
+        warnings.append(f"perkiraan baterai terpakai {energy:.0f} % (model B); rute bisa tidak selesai")
+    shots = sum(1 for o in plan.order if o >= SHOT_ID)
+    if shots:
+        warnings.append(f"{shots} tembakan dekat untuk deteksi yang belum ditandai atau ragu "
+                        f"(conf < {RESHOOT_CONF:g}).")
+    planned = sum(1 for o in plan.order if o < SHOT_ID)
+    cover = 100.0 * (done + planned) / n_total if n_total else 0.0
+    return _inspect_reply(plan.scripts, plan.waypoints, plan.length_m, plan.est_time_s, energy,
+                          cover, t0, warnings, seed, method)
+
+
+SHOT_ID = 10000              # id panel semu untuk tembakan dekat deteksi (replan M5)
+RESHOOT_CONF = 0.5           # kontrak v0.3 bagian 3: foto ulang deteksi dengan conf < 0,5
+INSPECT_REPLAN_RESERVE = 5.0  # % baterai yang disisakan saat tiba di H
+
+
+def parse_inspect_progress(value: Any, m: dict[str, Any]) -> dict[str, Any]:
+    """params.progress M5 (kontrak v0.3 bagian 3) -> {pos, battery, panels_done, shots}.
+
+    `shots`: panel semu (id SHOT_ID + i) di `world_pos` tiap deteksi yang belum `marked` atau
+    `conf` < RESHOOT_CONF, dengan normal panel terdekat, jadi planner memotretnya dari 4 m
+    (`InspectConfig.standoff`) seperti panel."""
+    prog = _object(value, "params.progress")
+    state = progress_state(prog)
+    pos = prog.get("pos")
+    if (not isinstance(pos, list) or len(pos) != 3
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       and math.isfinite(v) for v in pos)):
+        raise PlanError(400, "bad_request", "params.progress.pos harus [x, y, z]")
+    ids = {int(p["id"]) for p in m["panels"]}
+    done = prog.get("panels_done", [])
+    if not isinstance(done, list) or not all(
+            isinstance(i, int) and not isinstance(i, bool) for i in done):
+        raise PlanError(400, "bad_request", "params.progress.panels_done harus daftar id panel")
+    dets = prog.get("detections", [])
+    if not isinstance(dets, list):
+        raise PlanError(400, "bad_request", "params.progress.detections harus daftar")
+    shots = []
+    for i, d in enumerate(dets):
+        wp = d.get("world_pos") if isinstance(d, dict) else None
+        if (not isinstance(wp, list) or len(wp) != 3
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in wp)):
+            raise PlanError(400, "bad_request",
+                            f"params.progress.detections[{i}].world_pos harus [x, y, z]")
+        conf = d.get("conf")
+        conf = float(conf) if isinstance(conf, (int, float)) and not isinstance(conf, bool) else 0.0
+        if d.get("marked") is True and conf >= RESHOOT_CONF:
+            continue
+        near = min(m["panels"], key=lambda p: math.dist(
+            (float(p["x"]), float(p["y"]), float(p["z"])), wp))
+        shots.append({"id": SHOT_ID + i, "face": near.get("face", ""),
+                      "x": float(wp[0]), "y": float(wp[1]), "z": float(wp[2]),
+                      "nx": float(near["nx"]), "nz": float(near["nz"]),
+                      "detection": i, "kind": d.get("kind"), "conf": conf})
+    x, y, z = (float(v) for v in pos)
+    return {"pos": (x, max(0.0, y), z), "battery": state.get("battery"),
+            "panels_done": sorted({i for i in done if i in ids}), "shots": shots,
+            "landed_home": y < 0.5 and math.hypot(x, z) < 3.0}
+
+
+def _label_shots(plan: Any, shots: list[dict[str, Any]]) -> None:
+    """Waypoint `capture` tembakan dekat: params {detection, kind} alih-alih panel semu."""
+    by_id = {s["id"]: s for s in shots}
+    for w in plan.waypoints:
+        s = by_id.get(w["params"].get("panel"))
+        if s is not None:
+            w["params"] = {"detection": s["detection"], "kind": s["kind"]}
+
+
+def _inspect_reply(scripts: list[str], waypoints: list[dict[str, Any]], length: float,
+                   est_time: float, energy: float, cover: float, t0: float,
+                   warnings: list[str], seed: Any, method: str) -> dict[str, Any]:
     return {
-        "waypoints": plan.waypoints,
-        "stats": {"length_m": plan.length_m, "est_time_s": plan.est_time_s,
-                  "est_energy": round(energy, 2),
-                  "coverage_pct": round(100.0 * len(plan.order) / n_total, 2) if n_total else 0.0,
+        "waypoints": waypoints,
+        "stats": {"length_m": length, "est_time_s": est_time, "est_energy": round(energy, 2),
+                  "coverage_pct": round(cover, 2),
                   "compute_ms": round((time.perf_counter() - t0) * 1000.0, 1)},
-        "script": plan.scripts[0] if len(plan.scripts) == 1 else None,
-        "scripts": plan.scripts,
+        "script": scripts[0] if len(scripts) == 1 else None,
+        "scripts": scripts,
         "warnings": warnings,
         "meta": {"planner": "classical", "model_version": None,
                  "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
-                 "method": "inspect", "contract": CONTRACT_VERSION},
+                 "method": method, "contract": CONTRACT_VERSION},
     }
 
 

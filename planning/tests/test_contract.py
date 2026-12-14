@@ -351,13 +351,6 @@ def test_inspection_plan_shape(variant):
     assert out["scripts"][0].startswith("takeoff(") and joined.rstrip().endswith("land();")
 
 
-def test_inspection_replan_not_supported_yet():
-    body = _m5_body("gedung", progress={"panels_done": [1], "pos": [0, 9, -10]})
-    with pytest.raises(PlanError) as e:
-        plan_gateway(body)
-    assert e.value.status == 422 and e.value.code == "unsupported_scenario"
-
-
 def test_inspection_rl_falls_back_to_classical():
     out = plan_gateway(_m5_body("jembatan-acak", planner="rl"))
     assert out["meta"]["planner"] == "classical"

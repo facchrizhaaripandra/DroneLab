@@ -285,9 +285,18 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
                     home: Point3 = (0.0, 0.0, 0.0),
                     start: Point3 | None = None,
                     skip: set[int] | None = None,
-                    cfg: InspectConfig | None = None) -> InspectPlan:
-    """Rute inspeksi M5. `start` (x, y, z) dipakai replan (drone di udara); bawaan lepas landas di H.
-    `skip`: id panel yang sudah terfoto."""
+                    cfg: InspectConfig | None = None,
+                    budget: tuple[float, float, float] | None = None,
+                    keep: set[int] | None = None) -> InspectPlan:
+    """Rute inspeksi M5. Bawaan lepas landas di H.
+
+    Replan (kontrak v0.3 bagian 3): `start` (x, y, z) = posisi drone; di darat (y < 0,5) lepas
+    landas di tempat. Arah hadap drone tidak dikirim simulator, jadi bila drone dekat struktur ia
+    keluar dulu tegak lurus fasad terdekat sejauh EXIT_M (lebih dari 3 m, goto memutar drone ke arah
+    terbang), sehingga `rotate` berikutnya punya arah awal yang pasti. `skip`: id panel yang sudah
+    terfoto. `budget` = (baterai yang boleh dipakai %, drain_idle, drain_speed): titik foto dibuang
+    satu per satu (yang paling menghemat energi, yang di `keep` paling akhir) sampai perkiraan
+    energi muat."""
     cfg = cfg or InspectConfig()
     lim = {**INSPECT_DEFAULTS, **(inspect or {})}
     s = {k: float(v) for k, v in mission["structure"].items()}
@@ -314,7 +323,19 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
     h0 = add((hx, cfg.takeoff, hz))
     for y in levels:
         add((hx, y, hz))
-    st = add(start) if start is not None else h0
+    grounded = start is not None and start[1] < 0.5
+    pre: list[str] = []                       # perintah sebelum graf (replan)
+    exit_len = 0.0
+    if start is None:
+        st = h0
+    else:
+        s0 = (float(start[0]), cfg.takeoff if grounded else float(start[1]), float(start[2]))
+        if grounded:
+            pre.append(f"takeoff({_fmt(cfg.takeoff)});")
+        ex = _exit_point(s, s0, obs, float(lim["near_band"]), inside)
+        if ex is not None:
+            exit_len = math.dist(s0, ex)
+        st = add(ex if ex is not None else s0)
     for gap in cfg.corner_gaps:
         for cx, cz in _corners(s, gap):
             for y in levels:
@@ -342,6 +363,10 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
     if skipped:
         warnings.append(f"panel {', '.join(map(str, skipped))} tidak punya jalur aman; dilewati")
     order = order_tour(c, S, E, items)
+    dropped: list[int] = []
+    if budget is not None:
+        order, dropped = _fit_budget(order, g, vp, st, h0, views, cfg, budget, keep or set(),
+                                     exit_len)
 
     # ---- skrip
     def goto(p: Point3) -> str:
@@ -349,8 +374,13 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
 
     pos: Point3 = nodes[st]
     heading: float | None = None              # perkiraan yaw drone (None = belum diketahui)
-    length = 0.0
+    length = exit_len
     n_goto, rot_deg, n_rot = 0, 0.0, 0
+    if exit_len:
+        s0 = (float(start[0]), cfg.takeoff if grounded else float(start[1]),  # type: ignore[index]
+              float(start[2]))  # type: ignore[index]
+        heading = bearing(s0[0], s0[2], pos[0], pos[2])
+        n_goto = 1
 
     def rotate(turn: float) -> str:
         nonlocal rot_deg, n_rot
@@ -380,9 +410,12 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
     head = [f"speed({_fmt(cfg.speed)});"]
     blocks: list[list[str]] = []
     wps: list[dict[str, Any]] = []
-    first = [f"takeoff({_fmt(cfg.takeoff)});", *head] if start is None else list(head)
-    if start is not None:
-        warnings.append("rencana ulang dari posisi drone sekarang")
+    first = [f"takeoff({_fmt(cfg.takeoff)});", *head] if start is None else [*pre, *head]
+    if exit_len:
+        first.append(goto(pos))
+    if dropped:
+        warnings.append("baterai tidak cukup untuk semua titik foto; dilewati: "
+                        + ", ".join(map(str, dropped)))
     src = st
     for k in order:
         v = views[k]
@@ -405,9 +438,66 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
     scripts = split_blocks(blocks, head_each=head)
     est = (length / cfg.speed + len(order) * cfg.hover_s + n_goto * T_GOTO
            + rot_deg * T_ROTATE_DEG + n_rot * T_ROTATE + cfg.takeoff / LAND_SPEED
-           + (cfg.takeoff / TAKEOFF_SPEED if start is None else 0.0))
+           + (cfg.takeoff / TAKEOFF_SPEED if start is None or grounded else 0.0))
     return InspectPlan(scripts, wps, [views[k].panel for k in order], round(length, 1),
-                       round(est, 1), warnings, skipped)
+                       round(est, 1), warnings, skipped + dropped)
+
+
+EXIT_M = (4.3, 6.0)   # m keluar tegak lurus fasad di awal replan (> GOTO_TURN dan > turn_high)
+
+
+def _exit_point(s: dict[str, float], p: Point3, obs: Obstacles, near_band: float,
+                inside: Any) -> Point3 | None:
+    """Titik keluar tegak lurus fasad terdekat dari `p` (replan dekat struktur), None bila jauh
+    dari struktur, di atas/bawah tapak struktur, atau jalan keluar terhalang."""
+    if box_dist(s, p) > near_band:
+        return None
+    cx = min(max(p[0], s["x"] - s["w"] / 2), s["x"] + s["w"] / 2)
+    cz = min(max(p[2], s["z"] - s["d"] / 2), s["z"] + s["d"] / 2)
+    dx, dz = p[0] - cx, p[2] - cz
+    n = math.hypot(dx, dz)
+    if n < 0.1:
+        return None
+    for d in EXIT_M:
+        q = (p[0] + dx / n * d, p[1], p[2] + dz / n * d)
+        if inside(q) and _free(obs, q) and obs.hits(p, q, transit=True) is None:
+            return q
+    return None
+
+
+def _fit_budget(order: list[int], g: TransitGraph, vp: list[int], st: int, h0: int,
+                views: list[View], cfg: InspectConfig, budget: tuple[float, float, float],
+                keep: set[int], extra_m: float) -> tuple[list[int], list[int]]:
+    """Buang titik foto sampai energi = idle x waktu + drain_speed x jarak <= budget (rumus
+    perkiraan yang sama dengan skrip). Kembalikan (urutan, id panel yang dibuang)."""
+    avail, idle, per_m = budget
+    memo: dict[tuple[int, int], tuple[float, int]] = {}
+
+    def leg(a: int, b: int) -> tuple[float, int]:
+        if (a, b) not in memo:
+            path = g.path(a, b)
+            memo[(a, b)] = (sum(math.dist(g.nodes[i], g.nodes[j])
+                                for i, j in pairwise(path)), len(path) - 1)
+        return memo[(a, b)]
+
+    def energy(seq: list[int]) -> float:
+        length, n_goto, src = extra_m, 0, st
+        for k in [*[vp[i] for i in seq], h0]:
+            m, n = leg(src, k)
+            length += m
+            n_goto += n
+            src = k
+        t = (length / cfg.speed + n_goto * T_GOTO
+             + len(seq) * (cfg.hover_s + T_ROTATE + 60 * T_ROTATE_DEG) + cfg.takeoff / LAND_SPEED)
+        return idle * t + per_m * length
+
+    seq, dropped = list(order), []
+    while seq and energy(seq) > avail:
+        pool = [i for i in seq if views[i].panel not in keep] or list(seq)
+        best = min(pool, key=lambda i: energy([j for j in seq if j != i]))
+        seq.remove(best)
+        dropped.append(views[best].panel)
+    return seq, dropped
 
 
 def count_statements(lines: Sequence[str]) -> int:
