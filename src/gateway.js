@@ -54,6 +54,11 @@ export function planProgress(run, partDone, battery) {
   };
 }
 
+// The label of the editor's replan button per mission, null = no replan (contract v0.3: M3, M4, M5).
+export function replanLabel(missionId) {
+  return missionId === 'm3_agri' ? 'Tambal' : missionId === 'm4_delivery' || missionId === 'm5_inspeksi' ? 'Rencanakan ulang' : null;
+}
+
 // What the editor shows for a /plan answer: the script parts to load and the log lines.
 // A planner may send one `script`, or `scripts` (the same route in parts of at most 60 statements).
 export function planForEditor(r) {
@@ -64,11 +69,14 @@ export function planForEditor(r) {
   const parts = r.scripts && r.scripts.length ? r.scripts : r.script ? [r.script] : [];
   const lines = [];
   const who = r.meta && r.meta.planner ? ` (${r.meta.planner})` : '';
-  const patch = !!(r.meta && r.meta.method === 'patch'); // a replan from params.progress (R10)
+  const method = r.meta && r.meta.method;
+  const patch = method === 'patch'; // M3 replan from params.progress (R10)
+  const replan = method === 'replan'; // M4/M5 replan from params.progress (contract v0.3)
   const st = r.stats || {};
   if (parts.length) {
-    lines.push({ text: `${patch ? 'Tambalan' : 'Rencana jalur'}${who}: ${Math.round(st.length_m || 0)} m, perkiraan ${Math.round(st.est_time_s || 0)} s` + (parts.length > 1 ? `, ${parts.length} bagian` : ''), kind: 'ok' });
+    lines.push({ text: `${patch ? 'Tambalan' : replan ? 'Rencana ulang' : 'Rencana jalur'}${who}: ${Math.round(st.length_m || 0)} m, perkiraan ${Math.round(st.est_time_s || 0)} s` + (parts.length > 1 ? `, ${parts.length} bagian` : ''), kind: 'ok' });
   } else if (patch) lines.push({ text: `Planner${who}: tidak ada tambalan yang perlu diterbangkan`, kind: 'ok' });
+  else if (replan) lines.push({ text: `Planner${who}: tidak ada yang perlu diterbangkan lagi`, kind: 'ok' });
   else lines.push({ text: `Planner${who} hanya mengirim ${(r.waypoints || []).length} waypoint tanpa skrip DSL`, kind: 'warn' });
   for (const w of r.warnings || []) lines.push({ text: `Peringatan planner: ${w}`, kind: 'warn' });
   if (parts.length > 1) lines.push({ text: 'Bagian 1 dimuat. Jalankan: bagian berikutnya menyusul otomatis setelah bagian sebelumnya selesai (◀ ▶ untuk memilih sendiri).', kind: 'info' });

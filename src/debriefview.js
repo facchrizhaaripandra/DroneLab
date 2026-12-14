@@ -50,11 +50,14 @@ function inspectionPanel(r, thumbs) {
     if (!d.photographed) return `<div class="dbf-card none"><div class="ph">belum ditemukan</div><b>Cacat #${esc(d.id)}</b><small>posisi tidak ditampilkan</small></div>`;
     const src = thumbs && thumbs.get(d.photo_t_ms);
     const img = src ? `<img src="${esc(src)}" alt="Foto cacat ${esc(d.id)}">` : '<div class="ph">foto tidak tersimpan</div>';
+    const ai = d.ai ? `<small class="ai ${d.ai.right ? 'ok' : 'bad'}">AI: ${esc(d.ai.kind)} ${Math.round(d.ai.score * 100)}% ${d.ai.right ? '✓' : '✗'}</small>` : '';
     return `<div class="dbf-card">${img}<b>#${esc(d.id)} ${esc(d.kind)} · ${esc(SEVERITY[d.severity] || d.severity)}</b>
-      <small>sisi ${esc(d.face)} · tinggi ${esc(d.height)} m · ${d.marked ? 'ditandai' : 'belum ditandai'}</small><small>foto pada ${esc(clock(d.photo_t_ms / 1000))}</small></div>`;
+      <small>sisi ${esc(d.face)} · tinggi ${esc(d.height)} m · ${d.marked ? 'ditandai' : 'belum ditandai'}</small><small>foto pada ${esc(clock(d.photo_t_ms / 1000))}</small>${ai}</div>`;
   }).join('');
   const found = r.defects.filter((d) => d.photographed).length;
-  return `<p class="tag">Bukti foto: ${found} dari ${r.defects.length} cacat · fasad ${r.panels.covered} dari ${r.panels.total} panel</p><div class="dbf-cards">${cards}</div>`;
+  const a = r.aiKinds;
+  const ai = a && a.total ? ` · jenis menurut AI benar ${a.right} dari ${a.total}` : '';
+  return `<p class="tag">Bukti foto: ${found} dari ${r.defects.length} cacat · fasad ${r.panels.covered} dari ${r.panels.total} panel${ai}</p><div class="dbf-cards">${cards}</div>`;
 }
 
 // HTML panel misi (kiri, di bawah rincian skor). Misi tanpa panel khusus: hanya waktu misi.

@@ -106,6 +106,9 @@ class InspectionReport(BaseModel):
     coverage: float
     panels: dict
     wrong_marks: int
+    ai_kinds: dict | None = (
+        None  # v0.3: {right, total} of the AI's retak/karat over classified defects
+    )
 
 
 class RunSummary(BaseModel):

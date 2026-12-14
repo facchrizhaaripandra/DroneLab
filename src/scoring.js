@@ -267,16 +267,64 @@ export function inspectionState(config, log) {
   return { photographed, marked, panels, wrong, marks, quality: qualityN ? qualitySum / qualityN : 0 };
 }
 
+// Contract v0.3: the AI's kind (role C) for each defect, for the inspection report and the end screen. A box
+// of a 'detection' event is matched to the defect of the same photo whose box overlaps it most (IoU >= 0.1).
+// Map defect id -> { kind, score }; the most certain classification wins. Same as m5_inspection.py ai_kinds.
+export function aiKinds(log) {
+  const photos = new Map(log.filter((e) => e.type === 'photo').map((e) => [e.t_ms, e]));
+  const out = new Map();
+  for (const e of log) {
+    if (e.type !== 'detection') continue;
+    const photo = photos.get(e.photo_t_ms);
+    if (!photo) continue;
+    for (const o of e.objects) {
+      if (!o.kind) continue;
+      let best = null, bestIou = 0.1;
+      for (const v of photo.visible || []) {
+        if (v.label !== 'defect') continue;
+        const iou = boxIou(o.box, v.box);
+        if (iou >= bestIou) { best = v; bestIou = iou; }
+      }
+      if (!best) continue;
+      const had = out.get(best.id), score = o.kind_score ?? 0;
+      if (!had || score > had.score) out.set(best.id, { kind: o.kind, score });
+    }
+  }
+  return out;
+}
+
+export function boxIou(a, b) {
+  const x0 = Math.max(a[0], b[0]), y0 = Math.max(a[1], b[1]);
+  const x1 = Math.min(a[0] + a[2], b[0] + b[2]), y1 = Math.min(a[1] + a[3], b[1] + b[3]);
+  const inter = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  const union = a[2] * a[3] + b[2] * b[3] - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+// Accuracy of the AI's kinds over the defects it classified: { right, total } (total 0 = nothing classified).
+export function kindAccuracy(defects, kinds) {
+  let right = 0, total = 0;
+  for (const d of defects) {
+    const k = kinds.get(d.id);
+    if (!k) continue;
+    total++;
+    if (k.kind === d.kind) right++;
+  }
+  return { right, total };
+}
+
 export function inspectionReport(config, log) {
-  const m = config.mission, st = inspectionState(config, log);
+  const m = config.mission, st = inspectionState(config, log), kinds = aiKinds(log);
   return {
     defects: m.defects.map((d) => ({
       id: d.id, kind: d.kind, pos: [d.x, d.y, d.z], severity: severityOf(d), face: d.face,
       photographed: st.photographed.has(d.id), marked: st.marked.has(d.id), photo: st.photographed.has(d.id) ? `t=${st.photographed.get(d.id)}` : null,
+      ai_kind: kinds.has(d.id) ? kinds.get(d.id).kind : null, ai_kind_score: kinds.has(d.id) ? kinds.get(d.id).score : null,
     })),
     coverage: m.panels.length ? st.panels.size / m.panels.length : 0,
     panels: { covered: st.panels.size, total: m.panels.length },
     wrong_marks: st.wrong,
+    ai_kinds: kindAccuracy(m.defects, kinds), // v0.3: { right, total } over the defects the AI classified
   };
 }
 

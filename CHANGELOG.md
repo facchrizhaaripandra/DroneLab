@@ -3,6 +3,10 @@
 ## Belum dirilis
 
 ### Ditambahkan
+- **Kontrak v0.3 tahap 3 (simulator):**
+  - Tombol "Rencanakan ulang" di editor untuk M4 dan M5 (M3 tetap "Tambal"). Tombol ini mengirim `params.progress` dari keadaan nyata run (`src/inspectai.js`): M4 berisi posisi, paket yang sudah diantar, paket yang dibawa, dan sisa waktu kaki; M5 berisi panel yang sudah terfoto dan deteksi AI yang digabung per posisi. Letak cacat sebenarnya tidak pernah dikirim.
+  - Peristiwa `detection` di M5: jawaban `/detect` untuk tiap foto dicatat beserta pose foto dan jenis cacatnya, dan log editor menulis "AI: jenis cacat retak 90%". Bila layanan C tidak mengirim `world_pos`, posisi cacat diperkirakan dari sinar kamera yang lewat pusat kotak ke kotak struktur. Peristiwa ini tidak dinilai.
+  - Laporan inspeksi (`/report`, `inspectionReport` di JS dan `inspection_report` di Python) dan kartu cacat di layar akhir menampilkan jenis menurut AI, misalnya "AI: karat 91% ✓", beserta akurasinya ("jenis menurut AI benar 4 dari 5"). Kasus paritas M5 dibuat ulang; yang berubah hanya field AI.
 - **Kontrak v0.3** (disahkan A, B, C 2026-12-14; `backend/contracts/contract-v0.3.md`, `VERSION` 0.3.0), tahap 2 di gateway:
   - `/plan` untuk `m5_inspeksi`: gateway menghapus `mission.defects` dari `world` sebelum meneruskannya ke planner, juga dari dunia yang dikirim klien. Run tersimpan tetap memuat cacat untuk penilaian.
   - `params.limits.inspect`: angka penilai M5 (bagian baru `inspection` di `sim-params.json`, dibaca juga oleh `src/scoring.js` `INSPECT` dan `backend/app/scoring/m5_inspection.py`), ditambah `safe_min`/`safe_max` dari dunia.

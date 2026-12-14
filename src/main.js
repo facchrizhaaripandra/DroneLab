@@ -6,6 +6,7 @@ import { STEP } from "./config.js";
 import { Flight, ALT_GRACE, ALT_FAIL } from "./flight.js";
 import { ZOOM, THERMAL_FILTER } from "./camera-model.js";
 import { DETECT_SIZE, DETECT_JPEG_QUALITY, DETECT_SHOW_MS, detectBoxes, detectPose, createDetectGate } from "./detector.js";
+import { detectionEvent, deliveryProgress, inspectionProgress } from "./inspectai.js";
 import { heatAt, HEAT_RATE, FIRE_WARN } from "./fire.js";
 import { randomWind, windText } from "./sky.js";
 const GIMBAL_RATE = 45; // derajat per detik, kecepatan gimbal drone konsumen (sekitar 20-100)
@@ -69,6 +70,7 @@ import {
   nextPart,
   planParams,
   planProgress,
+  replanLabel,
 } from "./gateway.js";
 import { events } from "./events.js";
 
@@ -234,7 +236,7 @@ function doAction(name, arg) {
     const msg = run.photo(sim, thermal);
     if (msg && msg.startsWith("Foto #")) {
       hud.flash();
-      wantDetect();
+      wantDetect(run);
       wantThumb(run);
     }
     return msg;
@@ -271,9 +273,13 @@ detectCanvas.height = DETECT_SIZE.h;
 const detectCtx = detectCanvas.getContext("2d");
 const detectPos = new THREE.Vector3();
 const detectQuat = new THREE.Quaternion();
-let detectWanted = null; // { thermal } menunggu frame berikutnya
-function wantDetect() {
-  if (gateway.ai && drone.cameraOk && !detectGate.busy) detectWanted = { thermal };
+let detectWanted = null; // { thermal, photo, run } menunggu frame berikutnya
+// photo + run (M5, kontrak v0.3): event foto yang dideteksi; jawabannya dicatat sebagai event 'detection'.
+function wantDetect(run = null) {
+  if (!gateway.ai || !drone.cameraOk || detectGate.busy) return;
+  const e = run && run.log[run.log.length - 1];
+  const photo = session && session.def.id === "m5_inspeksi" && e && e.type === "photo" ? e : null;
+  detectWanted = { thermal, photo, run: photo ? run : null };
 }
 function captureDetect(fpv) {
   const want = detectWanted;
@@ -291,6 +297,11 @@ function captureDetect(fpv) {
     const line = detectGate.end(r);
     if (line) editor.logText(line.text, line.kind);
     if (r.ok) hud.showDetections(detectBoxes(r), fpv, DETECT_SHOW_MS);
+    if (r.ok && want.photo && session && session.run === want.run) {
+      const ev = want.run.addDetection(detectionEvent(want.photo, r.objects, want.run.config.mission.structure));
+      const kinds = ev ? ev.objects.filter((o) => o.kind).map((o) => `${o.kind} ${Math.round((o.kind_score || 0) * 100)}%`) : [];
+      if (kinds.length) editor.logText(`AI: jenis cacat ${kinds.join(", ")}`, "info");
+    }
   });
 }
 
@@ -369,28 +380,45 @@ function runScript(src, stepMode) {
   if (stepMode) commander.resume();
 }
 
+// Tooltip of the replan button in M4/M5 (M3 keeps the editor's own "Tambal" text).
+const REPLAN_TITLE = {
+  m4_delivery: "Minta rute baru dari posisi sekarang untuk paket yang belum diantar",
+  m5_inspeksi: "Minta rute baru dari posisi sekarang: foto dekat cacat yang belum ditandai, lalu panel yang belum terfoto",
+};
+
 // Route planning: the planner (role B) answers through the gateway; the route lands in the editor to check first.
-// It gets this run's wind (R10). patch = true (M3 "Tambal"): it also gets the dose already on the field
-// (params.progress) and answers only with lanes over the cells still short of dose.
+// It gets this run's wind (R10). patch = true: a replan from the real state (params.progress). M3 "Tambal":
+// the dose already on the field, the planner answers only with lanes over the cells still short of dose.
+// M4/M5 "Rencanakan ulang" (contract v0.3): position, parcels or panels done, and the AI's detections.
 async function planRoute(patch = false) {
   if (!session || session.kind !== "mission") {
     editor.logText("Rencanakan jalur hanya dipakai di misi", "warn");
     return;
   }
   const params = planParams(session, gateway.official, config.wind);
+  const run = session.run;
+  const label = replanLabel(session.def.id);
   if (patch) {
-    const run = session.run;
-    if (!run.agri) return editor.logText("Tambal hanya dipakai di misi penyiraman", "warn");
+    if (!label) return editor.logText("Misi ini tidak punya rencana ulang", "warn");
     if (!params.run_id)
-      return editor.logText("Tambal butuh run resmi: mulai misi saat gateway tersambung", "warn");
-    if (run.agri.total <= 0)
-      return editor.logText("Belum ada semprotan di lahan: pakai Rencanakan jalur dulu", "warn");
-    params.progress = planProgress(run, session.partsFlown, session.battery.level);
+      return editor.logText(`${label} butuh run resmi: mulai misi saat gateway tersambung`, "warn");
+    if (run.done) return editor.logText("Misi sudah selesai", "warn");
+    if (run.agri) {
+      if (run.agri.total <= 0)
+        return editor.logText("Belum ada semprotan di lahan: pakai Rencanakan jalur dulu", "warn");
+      params.progress = planProgress(run, session.partsFlown, session.battery.level);
+    } else if (session.def.id === "m4_delivery") {
+      params.progress = deliveryProgress(run, session.partsFlown, session.battery.level, sim.pos);
+    } else {
+      params.progress = inspectionProgress(run, session.partsFlown, session.battery.level, sim.pos);
+    }
   }
   editor.logText(
-    patch
-      ? "Meminta tambalan ke planner dari dosis yang sudah jatuh..."
-      : "Meminta rencana jalur ke planner...",
+    !patch
+      ? "Meminta rencana jalur ke planner..."
+      : run.agri
+        ? "Meminta tambalan ke planner dari dosis yang sudah jatuh..."
+        : "Meminta rencana ulang ke planner dari keadaan sekarang...",
   );
   const r = await gateway.plan({
     scenario: session.def.id,
@@ -798,7 +826,8 @@ async function startMission(def, variant) {
     thumbDefects: new Set(),
     partsFlown: 0, // planned parts started in this run (params.progress.part_done)
   };
-  editor.setPatchable(!!run.agri); // M3: "Tambal" replans from the dose already on the field
+  // M3 "Tambal" replans from the dose already on the field; M4/M5 "Rencanakan ulang" from the real state (v0.3)
+  editor.setPatchable(!!replanLabel(def.id), replanLabel(def.id) || undefined, REPLAN_TITLE[def.id]);
   enterPlay(
     HINT_CONTEXT[def.id] || "latihan",
     variant && def.variants && def.variants.length > 1

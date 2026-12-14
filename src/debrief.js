@@ -1,7 +1,7 @@
 // Rekaman hasil misi untuk layar akhir (murni, diuji di Node). Semua angka dihitung ulang dari log run, sama seperti
 // penilai: jalur terbang dari telemetri 10 Hz, M3 cakupan per sel dan garis waktu semprot/isi air/ganti baterai,
 // M4 waktu tiap kaki dan titik jatuh paket, M5 cacat yang difoto beserta posisinya. Gambar dan HTML ada di debriefview.js.
-import { replayAgri, inspectionState, severityOf } from './scoring.js';
+import { replayAgri, inspectionState, severityOf, aiKinds, kindAccuracy } from './scoring.js';
 import { agriSummary, cellState } from './agri.js';
 import { legsOf, legTimes, parcelsOf } from './parcelpick.js';
 
@@ -84,16 +84,17 @@ export function deliveryDebrief(config, log) {
 // M5: semua cacat; posisi hanya untuk yang sudah difoto (yang belum ditemukan tidak dibocorkan).
 // photo_t_ms = waktu foto pertama yang memuatnya, kunci gambar kecil di main.js.
 export function inspectionDebrief(config, log) {
-  const m = config.mission, st = inspectionState(config, log), s = m.structure;
+  const m = config.mission, st = inspectionState(config, log), s = m.structure, kinds = aiKinds(log);
   const defects = m.defects.map((d) => {
-    const found = st.photographed.has(d.id);
+    const found = st.photographed.has(d.id), ai = found ? kinds.get(d.id) : null;
     return {
       id: d.id, kind: d.kind, severity: severityOf(d), photographed: found, marked: st.marked.has(d.id),
       photo_t_ms: found ? st.photographed.get(d.id) : null,
+      ai: ai ? { kind: ai.kind, score: ai.score, right: ai.kind === d.kind } : null, // v0.3: role C's kind
       ...(found ? { x: d.x, z: d.z, height: Math.round(d.y - (s ? s.y0 || 0 : 0)), face: FACE_NAME[d.face] || d.face || '' } : {}),
     };
   });
-  return { defects, panels: { covered: st.panels.size, total: m.panels.length }, wrong: st.wrong };
+  return { defects, panels: { covered: st.panels.size, total: m.panels.length }, wrong: st.wrong, aiKinds: kindAccuracy(m.defects, kinds) };
 }
 
 // Semua yang dibutuhkan layar akhir. endS = lama misi (detik). Misi lain hanya mendapat jalur dan denah.

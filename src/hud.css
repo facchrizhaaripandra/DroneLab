@@ -255,6 +255,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05090c; }
 #menu .dbf-card b { display: block; font-weight: 600; }
 #menu .dbf-card small { display: block; color: var(--steel); font-size: 12px; }
 #menu .dbf-card.none b { color: var(--steel); }
+#menu .dbf-card small.ai.ok { color: #3ccf8e; }
+#menu .dbf-card small.ai.bad { color: #ff8a7a; }
 
 /* Help: action, keyboard keys, controller buttons. */
 #menu table.help { font-size: 14px; }

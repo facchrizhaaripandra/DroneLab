@@ -85,6 +85,26 @@ test('M5: a photographed defect shows its place, the others stay hidden', () => 
   assert.equal(other.photo_t_ms, null);
 });
 
+test('M5 (v0.3): the AI kind of a found defect on its card, with the share the AI got right', async () => {
+  const { debriefPanelHtml } = await import('../src/debriefview.js');
+  const c = makeMissionConfig('m5_inspeksi', 42, 'gedung');
+  const d0 = c.mission.defects[0];
+  const pos = [d0.x + d0.nx * 5, d0.y, d0.z + d0.nz * 5];
+  const pose = { pos, yaw: (Math.atan2(d0.x - pos[0], -(d0.z - pos[2])) * 180) / Math.PI, pitch: 0, zoom: 1, roll: 0 };
+  const visible = visibleObjects(pose, c, {});
+  const box = visible.find((v) => v.id === d0.id).box;
+  const wrong = d0.kind === 'retak' ? 'karat' : 'retak';
+  const det = (kind, kind_score) => ({ type: 'detection', t_ms: 33400, photo_t_ms: 33000, pose, objects: [{ label: 'defect', score: 0.8, box, kind, kind_score }] });
+  const photo = { type: 'photo', t_ms: 33000, pose, visible, speed: 0, yaw_rate: 0 };
+  const right = inspectionDebrief(c, [photo, det(d0.kind, 0.91)]);
+  assert.deepEqual(right.defects.find((d) => d.id === d0.id).ai, { kind: d0.kind, score: 0.91, right: true });
+  assert.deepEqual(right.aiKinds, { right: 1, total: 1 });
+  const html = debriefPanelHtml({ inspection: inspectionDebrief(c, [photo, det(wrong, 0.55)]) });
+  assert.match(html, new RegExp(`AI: ${wrong} 55% ✗`));
+  assert.match(html, /jenis menurut AI benar 0 dari 1/);
+  assert.doesNotMatch(debriefPanelHtml({ inspection: inspectionDebrief(c, [photo]) }), /AI:|menurut AI/);
+});
+
 test('missionDebrief: the frame holds the mission objects; other missions get only track and frame', () => {
   const c = makeMissionConfig('m4_delivery', 42);
   const d = missionDebrief('m4_delivery', c, [sample(0, 0, 0), sample(1, 5, 5)], 1);
