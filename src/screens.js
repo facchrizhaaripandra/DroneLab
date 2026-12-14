@@ -1,5 +1,6 @@
 // Menu screen specs (data only). main.js supplies the callbacks, ui.js draws them.
 import { esc } from './ui.js';
+import { debriefPanelHtml, debriefMapHtml } from './debriefview.js';
 import { keyLabel, DEFAULT_KEYS } from './bindings.js';
 import { RAMP_NAMES, PRESET_NAMES } from './settings.js';
 
@@ -55,31 +56,36 @@ const SEVERITY = { ringan: 'ringan', sedang: 'sedang', berat: 'berat' };
 const REASON = { completed: 'Selesai', timeout: 'Waktu habis', battery: 'Baterai habis', crashed: 'Jatuh', drowned: 'Tenggelam' };
 const GRADE = { gold: 'Emas', silver: 'Perak', bronze: 'Perunggu', none: 'Belum ada peringkat' };
 
-// res: { score, grade, breakdown } or null; official: true only for a score computed by the gateway.
-export function resultSpec(def, reason, res, official, cb) {
+// res: { score, grade, breakdown, debrief? } or null; official: true only for a score computed by the gateway.
+// debrief (debrief.js, from the run's own log): two columns, score and the mission panel on the left, the map on the
+// right (main.js draws #dbf-map after opening). Without it: the score card alone.
+export function resultSpec(def, reason, res, official, cb, debrief = null) {
   const share = (b) => (Number(b.max) > 0 ? Math.max(0, Math.min(100, (Number(b.points) / Number(b.max)) * 100)) : 0);
   const rows = res ? res.breakdown.map((b) =>
     `<tr><td>${esc(b.name)}<span class="meter"><i style="width:${share(b).toFixed(0)}%"></i></span></td><td class="num">${esc(b.points)} / ${esc(b.max)}</td><td class="muted">${esc(b.note || '')}</td></tr>`).join('') : '';
   const body = res
     ? `<div class="score"><b>${esc(res.score)}</b><span>/ 100</span><em class="grade g-${esc(res.grade)}">${esc(GRADE[res.grade] || res.grade)}</em></div>
        <p class="tag">${official ? 'Skor resmi (gateway)' : 'Skor sementara (lokal, tidak resmi)'}</p>
-       <table>${rows}</table>${extraBody(res)}`
+       <table>${rows}</table>${extraBody(res, !!(debrief && debrief.inspection))}`
     : '<p>Skor tidak tersedia (gateway terputus saat menyelesaikan run).</p>';
+  const full = debrief
+    ? `<div class="dbf"><div class="dbf-l">${body}${debriefPanelHtml(debrief)}</div><div class="dbf-r">${debriefMapHtml(debrief)}</div></div>`
+    : body;
   return {
-    title: `${def.title}: ${REASON[reason] || reason}`, body,
+    title: `${def.title}: ${REASON[reason] || reason}`, body: full, wide: !!debrief,
     items: [{ label: 'Ulangi', action: cb.retry }, { label: 'Pilih misi', action: cb.missions }, { label: 'Menu utama', action: cb.main }],
     onBack: cb.main,
   };
 }
 
-// M2 shot results and the M5 inspection report (lists only; no thumbnails yet).
-function extraBody(res) {
+// M2 shot results and the M5 inspection report (the report table is left out when the debrief shows photo cards).
+function extraBody(res, photoCards = false) {
   let h = '';
   if (res.details && res.details.length) {
     h += '<p class="tag">Daftar bidikan</p><table>' + res.details.map((d) =>
       `<tr><td>${esc(d.label)}</td><td class="num">${d.done ? esc(d.score) : '-'} / 100</td><td class="muted">${d.done ? (d.type === 'photo' ? 'foto' : 'video') + ' terbaik' : 'belum ada'}</td></tr>`).join('') + '</table>';
   }
-  if (res.report) {
+  if (res.report && !photoCards) {
     const r = res.report;
     h += `<p class="tag">Laporan inspeksi: cakupan fasad ${Math.round(r.coverage * 100)}% (${r.panels.covered} dari ${r.panels.total} panel)</p><table>`
       + r.defects.map((d) => `<tr><td>Cacat #${esc(d.id)} (${esc(d.kind)})</td><td class="num">${esc(SEVERITY[d.severity] || d.severity)}</td><td class="muted">${d.photographed ? 'foto' : 'tanpa foto'}, ${d.marked ? 'ditandai' : 'belum ditandai'} · posisi ${d.pos.map((v) => Math.round(v)).join(', ')}</td></tr>`).join('') + '</table>';

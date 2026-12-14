@@ -172,6 +172,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05090c; }
 #menu .meter { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 #menu .meter i { display: block; height: 100%; background: var(--signal); }
 
+/* Result screen with the mission debrief (debriefview.js): score and mission panel left, flight map right. */
+#menu .dbf { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 24px; align-items: start; }
+#menu .dbf-r { position: sticky; top: 0; }
+#menu .dbf-r canvas { display: block; border-radius: 8px; }
+#menu .dbf-ms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+#menu .dbf-m { padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+#menu .dbf-m small { display: block; font-size: 12px; color: var(--steel); }
+#menu .dbf-m b { font-size: 22px; font-weight: 700; }
+#menu .dbf-tl { position: relative; height: 14px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#menu .dbf-tl i { position: absolute; top: 0; bottom: 0; }
+#menu .dbf-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 3px; }
+#menu .dbf-legend { margin: 6px 0 0; font-size: 12px; color: var(--steel); }
+#menu .dbf-legend span { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 8px; border-radius: 2px; vertical-align: -1px; }
+#menu .dbf-legend span:first-child { margin-left: 0; }
+#menu .k-spray { background: #3ccf8e; } #menu .k-refill { background: #4f9fe0; } #menu .k-swap { background: #f2c14e; }
+#menu .k-track { background: #ffb35c; } #menu .k-sprayline { background: #7fe3ff; } #menu .k-c1 { background: #d9a93a; } #menu .k-c2 { background: #3ccf8e; } #menu .k-c3 { background: #ff5a4e; }
+#menu .k-pickup { background: #ffc247; border-radius: 50%; } #menu .k-drop { border: 2px solid #3ccf8e; border-radius: 50%; box-sizing: border-box; } #menu .k-defect { background: #ff5a4e; border-radius: 50%; }
+#menu .k-ok { background: #3ccf8e; } #menu .k-tight { background: #f2c14e; } #menu .k-late { background: #ff5a4e; }
+#menu .dbf-leg { display: grid; grid-template-columns: 190px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px; border-bottom: 1px solid rgba(190, 220, 240, 0.1); }
+#menu .dbf-leg small { display: block; font-size: 12px; color: var(--steel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .dbf-leg .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#menu .dbf-leg .bar i { display: block; height: 100%; }
+#menu .dbf-leg .bar.ok i { background: #3ccf8e; } #menu .dbf-leg .bar.tight i { background: #f2c14e; } #menu .dbf-leg .bar.late i { background: #ff5a4e; }
+#menu .dbf-leg .num { text-align: right; font-weight: 600; white-space: nowrap; }
+#menu .dbf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#menu .dbf-card { font-size: 13px; }
+#menu .dbf-card img, #menu .dbf-card .ph { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; margin-bottom: 4px; object-fit: cover; }
+#menu .dbf-card .ph { display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(143, 163, 177, 0.4); color: var(--dim); box-sizing: border-box; }
+#menu .dbf-card b { display: block; font-weight: 600; }
+#menu .dbf-card small { display: block; color: var(--steel); font-size: 12px; }
+#menu .dbf-card.none b { color: var(--steel); }
+
 /* Help: action, keyboard keys, controller buttons. */
 #menu table.help { font-size: 14px; }
 #menu .help td { padding: 2px 6px; height: 26px; vertical-align: middle; }

@@ -25,6 +25,8 @@ import { parseNatural } from "./nlparse.js";
 import { canSee } from "./vision.js";
 import { swathWidth } from "./agri.js";
 import { inspectionReport } from "./scoring.js";
+import { missionDebrief } from "./debrief.js";
+import { drawDebriefMap } from "./debriefview.js";
 import {
   mainMenuSpec,
   missionSpec,
@@ -232,6 +234,7 @@ function doAction(name, arg) {
     if (msg && msg.startsWith("Foto #")) {
       hud.flash();
       wantDetect();
+      wantThumb(run);
     }
     return msg;
   }
@@ -288,6 +291,32 @@ function captureDetect(fpv) {
     if (line) editor.logText(line.text, line.kind);
     if (r.ok) hud.showDetections(detectBoxes(r), fpv, DETECT_SHOW_MS);
   });
+}
+
+// ---- bukti foto M5 untuk layar akhir (debriefview.js): gambar kecil dari foto pertama yang memuat tiap cacat ----
+// Disimpan di session.thumbs (t_ms foto -> data URL JPEG), hanya di peramban ini; diambil di frame() berikutnya.
+const THUMB_W = 320, THUMB_H = 180;
+const thumbCanvas = document.createElement("canvas");
+thumbCanvas.width = THUMB_W;
+thumbCanvas.height = THUMB_H;
+const thumbCtx = thumbCanvas.getContext("2d");
+let thumbWanted = null; // { t_ms, thermal }
+function wantThumb(run) {
+  if (!session || session.def.id !== "m5_inspeksi" || !drone.cameraOk) return;
+  const e = run.log[run.log.length - 1];
+  if (!e || e.type !== "photo") return;
+  const fresh = (e.visible || []).some((v) => v.label === "defect" && v.dist <= 10 && !session.thumbDefects.has(v.id));
+  if (!fresh) return;
+  for (const v of e.visible) if (v.label === "defect" && v.dist <= 10) session.thumbDefects.add(v.id);
+  thumbWanted = { t_ms: e.t_ms, thermal };
+}
+function captureThumb() {
+  const want = thumbWanted;
+  thumbWanted = null;
+  renderer.render(scene, drone.pipCamera);
+  thumbCtx.filter = want.thermal ? THERMAL_FILTER : "none";
+  thumbCtx.drawImage(renderer.domElement, 0, 0, THUMB_W, THUMB_H);
+  session.thumbs.set(want.t_ms, thumbCanvas.toDataURL("image/jpeg", 0.8));
 }
 
 const editor = createEditor(stage, {
@@ -764,6 +793,8 @@ async function startMission(def, variant) {
     battery: new Battery(config.battery),
     extraBoxes: [],
     marks: [],
+    thumbs: new Map(), // M5: foto bukti untuk layar akhir
+    thumbDefects: new Set(),
     partsFlown: 0, // planned parts started in this run (params.progress.part_done)
   };
   editor.setPatchable(!!run.agri); // M3: "Tambal" replans from the dose already on the field
@@ -931,13 +962,22 @@ async function endMission() {
   }
   drone.setSpray(false);
   setThermal(false);
+  thumbWanted = null;
+  let debrief = null;
+  try {
+    debrief = missionDebrief(session.def.id, config, run.log, run.tMs / 1000);
+    debrief.thumbs = session.thumbs;
+  } catch (err) {
+    console.warn("rekaman misi gagal dibuat", err); // the score card still shows
+  }
   menu.open(
     resultSpec(session.def, run.reason, res, official, {
       retry: () => startMission(session.def, session.variant),
       missions: showMissions,
       main: showMain,
-    }),
+    }, debrief),
   );
+  if (debrief) drawDebriefMap(document.getElementById("dbf-map"), config, debrief);
 }
 
 // ---- discrete input events ----
@@ -1195,6 +1235,7 @@ function frame(now) {
     session.run.gimbalRoll = drone.gimbalRoll;
   }
   if (detectWanted && drone.cameraOk && (state === "play" || state === "paused")) captureDetect(fpv);
+  if (thumbWanted && session && drone.cameraOk && (state === "play" || state === "paused")) captureThumb();
   if (fpv) {
     const pc = drone.pipCamera;
     if (drone.cameraOk) {
