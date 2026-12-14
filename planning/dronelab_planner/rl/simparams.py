@@ -33,6 +33,7 @@ def planner_constants() -> dict[str, float]:
     from dronelab_planner.core.metrics import MAX_CLIMB
     from dronelab_planner.core.padservice import M3_SCORE, PAD_SERVICE
     from dronelab_planner.core.planner import DEFAULT_COMMON
+    from dronelab_planner.inspection.planner import INSPECT_DEFAULTS
     from dronelab_planner.integration.adapter import MAX_STATEMENTS
 
     f, lo, hi = simdose.SWATH
@@ -50,6 +51,9 @@ def planner_constants() -> dict[str, float]:
         "dsl.max_statements": MAX_STATEMENTS,
         **{f"pad_service.{k}": v for k, v in PAD_SERVICE.items()},
         **{f"m3_score.{k}": v for k, v in M3_SCORE.items()},
+        # M5 (v0.3): angka penilai yang dipakai planner inspeksi bila params.limits.inspect kosong;
+        # safe_min/safe_max datang dari mission.safe, bukan bagian ini
+        **{f"inspection.{k}": v for k, v in INSPECT_DEFAULTS.items() if not k.startswith("safe_")},
     }
 
 

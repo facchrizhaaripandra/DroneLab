@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '../../src/dsl.js';
 import { headlessConfig, runHeadless } from '../../src/headless.js';
-import { replayAgri } from '../../src/scoring.js';
+import { replayAgri, inspectionState } from '../../src/scoring.js';
 import { agriSummary } from '../../src/agri.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -96,7 +96,31 @@ export function replayParts(worldName, parts, wind = null) {
       };
     }
   }
+  if (world.mission_id === 'm5_inspeksi' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
+    // M5: all parts in ONE run, as the simulator plays `scripts` one after another (Tahap 2 B)
+    const r = runHeadless(world.mission_id, config, parts);
+    if (r.ok) out.combined = inspectionSummary(r);
+  }
   return out;
+}
+
+// M5 result of one run: the scorer's panels, defects, wrong marks and safe-distance share (the same
+// fields as backend/contracts/rl-cases/m5_inspeksi.json `sim`), plus the score breakdown.
+export function inspectionSummary(r) {
+  const cfg = r.config, log = r.log, m = cfg.mission;
+  const st = inspectionState(cfg, log), safe = r.result.breakdown.find((b) => b.name === 'Jarak aman');
+  return {
+    sim_seconds: r.sim_seconds, reason: r.finish.reason,
+    mission_completed: r.finish.reason === 'completed' && !r.ended_by_player,
+    collisions: log.filter((e) => e.type === 'collision').length,
+    collision_at: log.filter((e) => e.type === 'collision').map((e) => ({ t_ms: e.t_ms, pos: e.pose && e.pose.pos })),
+    battery_end: r.finish.battery, score: r.result.score, grade: r.result.grade, breakdown: r.result.breakdown,
+    panels: { covered: st.panels.size, total: m.panels.length, missing: m.panels.filter((p) => !st.panels.has(p.id)).map((p) => p.id) },
+    defects: { found: m.defects.filter((d) => st.photographed.has(d.id) && st.marked.has(d.id)).length, total: m.defects.length },
+    wrong_marks: st.wrong,
+    safe_share: safe && safe.max ? Math.round((safe.points / safe.max) * 100) / 100 : 0,
+    quality: Math.round(st.quality * 100) / 100,
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

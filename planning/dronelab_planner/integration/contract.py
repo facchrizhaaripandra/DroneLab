@@ -1,6 +1,7 @@
 """Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.3.0.
 
-Belum didukung (dijawab 422 `unsupported_scenario`): `m5_inspeksi` dan replan M4 (`params.progress`).
+M5 `m5_inspeksi` (bagian 1): planner klasik `inspection/`, `meta.method: "inspect"`.
+Belum didukung (dijawab 422 `unsupported_scenario`): replan M4 dan M5 (`params.progress`).
 
 Masuk  : {scenario, world, goal, params}
          params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
@@ -352,7 +353,7 @@ def prepare_gateway(body: Any) -> Prepared:
     if kind is None:
         raise PlanError(422, "unsupported_scenario",
                         f"misi '{scenario}' tidak didukung planner B "
-                        f"(hanya {', '.join(SCENARIO_KIND)})")
+                        f"(hanya {', '.join(SCENARIO_KIND)})")  # m5_inspeksi: inspect_gateway
     config, stored_bounds, seed = resolve_world(scenario, body.get("world"), params)
 
     warnings: list[str] = []
@@ -613,8 +614,72 @@ def default_planner() -> str:
     return v if v in ("classical", "rl") else "classical"
 
 
+INSPECT_SCENARIO = "m5_inspeksi"
+
+
+def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
+    """Jawaban `POST /plan` untuk M5 (kontrak v0.3 bagian 1). Dunia tanpa `mission.defects`; bila
+    gateway tetap mengirimnya, planner tidak membacanya."""
+    from dronelab_planner.inspection import plan_inspection
+
+    t0 = time.perf_counter()
+    params = _object(body.get("params"), "params")
+    limits = _object(params.get("limits"), "params.limits")
+    config, stored_bounds, seed = resolve_world(INSPECT_SCENARIO, body.get("world"), params)
+    m = config.get("mission")
+    ok = (isinstance(m, dict) and isinstance(m.get("structure"), dict)
+          and isinstance(m.get("panels"), list) and m["panels"])
+    if not ok:
+        raise PlanError(422, "bad_config", "dunia M5 harus berisi mission.structure dan mission.panels")
+    try:
+        s = m["structure"]
+        for k in ("x", "z", "w", "d", "y0", "y1"):
+            float(s[k])
+        for p in m["panels"]:
+            int(p["id"]), float(p["x"]), float(p["y"]), float(p["z"]), float(p["nx"]), float(p["nz"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PlanError(422, "bad_config", f"struktur atau panel M5 tidak lengkap: {exc}") from exc
+    wanted = params.get("planner", default_planner())
+    if wanted not in ("classical", "rl"):
+        raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
+    if params.get("progress") is not None:
+        raise PlanError(422, "unsupported_scenario",
+                        "rencana ulang (params.progress) untuk misi inspeksi belum didukung planner B")
+    warnings: list[str] = []
+    if wanted == "rl":
+        warnings.append("RL M5 belum tersedia; memakai planner klasik")
+    inspect = limits.get("inspect") if isinstance(limits.get("inspect"), dict) else None
+    boxes, box_warnings = world_boxes(config)
+    warnings += box_warnings
+    bounds = map_bounds(limits, stored_bounds)
+    plan = plan_inspection(m, Obstacles(boxes), inspect=inspect, bounds=bounds)
+    warnings += plan.warnings
+    bat = config.get("battery") if isinstance(config.get("battery"), dict) else {}
+    # src/battery.js: (drain_idle + drain_speed x laju) %/s, jadi idle x waktu + drain_speed x jarak
+    energy = (float(bat.get("drain_idle", 0.05)) * plan.est_time_s
+              + float(bat.get("drain_speed", 0.02)) * plan.length_m)
+    if energy > 85.0:
+        warnings.append(f"perkiraan baterai terpakai {energy:.0f} % (model B); rute bisa tidak selesai")
+    n_total = len(m["panels"])
+    return {
+        "waypoints": plan.waypoints,
+        "stats": {"length_m": plan.length_m, "est_time_s": plan.est_time_s,
+                  "est_energy": round(energy, 2),
+                  "coverage_pct": round(100.0 * len(plan.order) / n_total, 2) if n_total else 0.0,
+                  "compute_ms": round((time.perf_counter() - t0) * 1000.0, 1)},
+        "script": plan.scripts[0] if len(plan.scripts) == 1 else None,
+        "scripts": plan.scripts,
+        "warnings": warnings,
+        "meta": {"planner": "classical", "model_version": None,
+                 "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
+                 "method": "inspect", "contract": CONTRACT_VERSION},
+    }
+
+
 def plan_gateway(body: Any) -> dict[str, Any]:
     """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
+    if isinstance(body, dict) and body.get("scenario") == INSPECT_SCENARIO:
+        return inspect_gateway(body)
     t0 = time.perf_counter()
     pre = prepare_gateway(body)
     kind, mission, obs = pre.kind, pre.mission, pre.obs

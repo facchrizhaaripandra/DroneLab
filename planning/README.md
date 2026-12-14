@@ -60,7 +60,9 @@ curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
      -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
 ```
 **`POST /plan`: kontrak gateway v0.3.0** (`dronelab_planner/integration/contract.py`).
-- Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot) dan `m4_delivery` (pengiriman).
+- Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot), `m4_delivery` (pengiriman),
+  dan `m5_inspeksi` (inspeksi, kontrak v0.3 bagian 1; planner `dronelab_planner/inspection/`, `meta.method: "inspect"`,
+  lihat `docs/m5_inspeksi.md`). Replan M4 dan M5 (`params.progress`) belum didukung: 422 `unsupported_scenario`.
   Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
   dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).
   Batas peta dari `params.limits.bounds` (lalu `limits` berkas dunia), bukan `config.bounds`.
