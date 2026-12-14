@@ -1348,6 +1348,10 @@ function updateHud(now) {
       wind: config.wind,
       windVel: sim.windVel,
       rotors: sim.damage.rotors,
+      damage: sim.damage, // panel drone: baling-baling, batas laju, pengali drain baterai
+      batteryCfg: config.battery,
+      payloadKg: run ? run.payloadKg : 0,
+      yawRate: sim.yawRate,
       fps,
       ms: msAvg,
       quality: aq.level ? aq.name : "",
