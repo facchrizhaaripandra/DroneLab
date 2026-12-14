@@ -103,9 +103,10 @@ def test_detect_answers_in_contract_shape(ai, monkeypatch):
     img = base64.b64encode(b"\xff\xd8 not really a jpeg").decode()
     r = ai.client.post("/detect", json={"frame_id": "f_7", "image_b64": img})
     assert r.status_code == 200, r.text
-    assert r.json() == {
+    body = r.json()
+    assert isinstance(body.pop("model"), str)  # nama berkas bobot, mis. "dronelab_v3.onnx"
+    assert body == {
         "frame_id": "f_7",
-        "model": "yolo",
         "detections": [{"cls": "person", "conf": 0.9, "bbox": [1, 2, 3, 4], "world_pos": None}],
     }
     assert ai.client.post("/detect", json={"image_b64": "%%%"}).status_code == 400
