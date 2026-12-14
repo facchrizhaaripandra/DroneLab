@@ -229,8 +229,8 @@ export class Commander {
       a.strafe = clamp((ex * Math.cos(y) + ez * Math.sin(y)) / 4, -1, 1);
       a.yaw = c.name === 'move' ? clamp(wrap180(c.holdYaw - sim.yaw) / 30, -1, 1) : 0;
     }
-    if (this.speedCap !== null) { // full stick = PHYS.maxSpeed, so scale the horizontal stick down
-      const limit = this.speedCap / PHYS.maxSpeed, h = Math.hypot(a.forward, a.strafe);
+    if (this.speedCap !== null) { // full stick = PHYS.maxSpeed x load factor (load.js), so speed(v) still means v m/s when the drone can reach it
+      const limit = this.speedCap / (PHYS.maxSpeed * (sim.load ? sim.load.speedScale : 1)), h = Math.hypot(a.forward, a.strafe);
       if (h > limit) { a.forward *= limit / h; a.strafe *= limit / h; }
     }
     const speed = Math.hypot(sim.vel[0], sim.vel[2]);

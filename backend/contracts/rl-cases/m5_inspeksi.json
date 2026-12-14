@@ -1,0 +1,953 @@
+{
+ "_doc": "Dibuat oleh scripts/make_rl_cases.mjs (kontrak v0.3 tahap 4). Rute dari planner tiruan A; angka sim dari runner headless simulator. detector \"oracle\": tiap foto mendapat event detection dengan jenis sebenarnya (hanya untuk uji).",
+ "worlds": [
+  {
+   "world": "m5_inspeksi__gedung",
+   "cases": [
+    {
+     "name": "gedung: rute penuh",
+     "kind": "full",
+     "scripts": [
+      "takeoff(12);\ngoto(0, -6.9, 12);\ngoto(0, -10.4, 12);\ngoto(0, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -10.4, 12);\ngoto(0, -6.9, 12);\ngoto(0, -6.9, 27);\ngoto(0, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -6.9, 27);\ngoto(-7.2, -6.9, 12);\ngoto(-7.2, -10.4, 12);\ngoto(-7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -10.4, 12);\ngoto(-7.2, -6.9, 12);\ngoto(-7.2, -6.9, 27);\ngoto(-7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -6.9, 27);\ngoto(-18.3, -7, 27);\ngoto(-18.4, -19.7, 12);\ngoto(-14.9, -19.7, 12);\ngoto(-14.9, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -19.7, 12);\ngoto(-18.4, -19.7, 12);\ngoto(-18.4, -19.7, 27);\ngoto(-14.9, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -19.7, 27);",
+      "goto(-18.4, -30, 12);\ngoto(-14.9, -30, 12);\ngoto(-14.9, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -30, 12);\ngoto(-18.4, -30, 12);\ngoto(-18.4, -30, 27);\ngoto(-14.9, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -30, 27);\ngoto(-18.4, -40.3, 12);\ngoto(-14.9, -40.3, 12);\ngoto(-14.9, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -40.3, 12);\ngoto(-18.4, -40.3, 12);\ngoto(-18.4, -40.3, 27);\ngoto(-14.9, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -40.3, 27);\ngoto(-18.3, -53, 27);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -53.1, 27);\ngoto(-7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -53.1, 27);",
+      "goto(0, -53.1, 12);\ngoto(0, -49.6, 12);\ngoto(0, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -49.6, 12);\ngoto(0, -53.1, 12);\ngoto(0, -53.1, 27);\ngoto(0, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -53.1, 27);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -49.6, 12);\ngoto(7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -49.6, 12);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -53.1, 27);\ngoto(7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -53.1, 27);\ngoto(18.4, -53, 27);\ngoto(18.5, -40.3, 12);\ngoto(15, -40.3, 12);\ngoto(15, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -40.3, 12);\ngoto(18.5, -40.3, 12);\ngoto(18.5, -40.3, 27);\ngoto(15, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -40.3, 27);",
+      "goto(18.5, -30, 12);\ngoto(15, -30, 12);\ngoto(15, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -30, 12);\ngoto(18.5, -30, 12);\ngoto(18.5, -30, 27);\ngoto(15, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -30, 27);\ngoto(18.5, -19.7, 12);\ngoto(15, -19.7, 12);\ngoto(15, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -19.7, 12);\ngoto(18.5, -19.7, 12);\ngoto(18.5, -19.7, 27);\ngoto(15, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -19.7, 27);\ngoto(18.4, -7, 27);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -10.4, 12);\ngoto(7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -10.4, 12);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -6.9, 27);\ngoto(7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -6.9, 27);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 361.75,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 65,
+      "score": 97,
+      "panels": {
+       "covered": 24,
+       "total": 24
+      },
+      "defects": {
+       "found": 7,
+       "total": 7
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.77
+     }
+    },
+    {
+     "name": "gedung: rencana ulang di 40%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(0, -6.9, 12);\ngoto(0, -10.4, 12);\ngoto(0, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -10.4, 12);\ngoto(0, -6.9, 12);\ngoto(0, -6.9, 27);\ngoto(0, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -6.9, 27);\ngoto(-7.2, -6.9, 12);\ngoto(-7.2, -10.4, 12);\ngoto(-7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -10.4, 12);\ngoto(-7.2, -6.9, 12);\ngoto(-7.2, -6.9, 27);\ngoto(-7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -6.9, 27);\ngoto(-18.3, -7, 27);\ngoto(-18.4, -19.7, 12);\ngoto(-14.9, -19.7, 12);\ngoto(-14.9, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -19.7, 12);\ngoto(-18.4, -19.7, 12);\ngoto(-18.4, -19.7, 27);\ngoto(-14.9, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -19.7, 27);",
+      "goto(-18.4, -30, 12);\ngoto(-14.9, -30, 12);\ngoto(-14.9, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -30, 12);\ngoto(-18.4, -30, 12);\ngoto(-18.4, -30, 27);\ngoto(-14.9, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -30, 27);\ngoto(-18.4, -40.3, 12);\ngoto(-14.9, -40.3, 12);\ngoto(-14.9, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -40.3, 12);\ngoto(-18.4, -40.3, 12);\ngoto(-18.4, -40.3, 27);\ngoto(-14.9, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -40.3, 27);\ngoto(-18.3, -53, 27);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -53.1, 27);\ngoto(-7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -53.1, 27);",
+      "goto(0, -53.1, 12);\ngoto(0, -49.6, 12);\ngoto(0, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -49.6, 12);\ngoto(0, -53.1, 12);\ngoto(0, -53.1, 27);\ngoto(0, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -53.1, 27);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -49.6, 12);\ngoto(7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -49.6, 12);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -53.1, 27);\ngoto(7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -53.1, 27);\ngoto(18.4, -53, 27);\ngoto(18.5, -40.3, 12);\ngoto(15, -40.3, 12);\ngoto(15, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -40.3, 12);\ngoto(18.5, -40.3, 12);\ngoto(18.5, -40.3, 27);\ngoto(15, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -40.3, 27);",
+      "goto(18.5, -30, 12);\ngoto(15, -30, 12);\ngoto(15, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -30, 12);\ngoto(18.5, -30, 12);\ngoto(18.5, -30, 27);\ngoto(15, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -30, 27);\ngoto(18.5, -19.7, 12);\ngoto(15, -19.7, 12);\ngoto(15, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -19.7, 12);\ngoto(18.5, -19.7, 12);\ngoto(18.5, -19.7, 27);\ngoto(15, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -19.7, 27);\ngoto(18.4, -7, 27);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -10.4, 12);\ngoto(7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -10.4, 12);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -6.9, 27);\ngoto(7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -6.9, 27);\nreturn_home();"
+     ],
+     "cut_at_s": 144.7,
+     "cut": {
+      "t_s": 144.7,
+      "parts_started": 2,
+      "progress": {
+       "part_done": 2,
+       "elapsed_s": 144.7,
+       "battery": 86,
+       "pos": [
+        -6.9,
+        16.95,
+        -52.84
+       ],
+       "panels_done": [
+        7,
+        8,
+        9,
+        10,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          -0.73,
+          8.23,
+          -14.53
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          -6.95,
+          8.74,
+          -14.53
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          -10.85,
+          26.34,
+          -29.36
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(-6.9, -53, 12);\ngoto(0, -53.1, 12);\ngoto(0, -49.6, 12);\ngoto(0, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -49.6, 12);\ngoto(0, -53.1, 12);\ngoto(0, -53.1, 27);\ngoto(0, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -53.1, 27);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -49.6, 12);\ngoto(7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -49.6, 12);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -53.1, 27);\ngoto(7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -53.1, 27);\ngoto(18.4, -53, 27);\ngoto(18.5, -40.3, 12);\ngoto(15, -40.3, 12);\ngoto(15, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -40.3, 12);\ngoto(18.5, -40.3, 12);\ngoto(18.5, -40.3, 27);\ngoto(15, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -40.3, 27);",
+      "goto(18.5, -30, 12);\ngoto(15, -30, 12);\ngoto(15, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -30, 12);\ngoto(18.5, -30, 12);\ngoto(18.5, -30, 27);\ngoto(15, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -30, 27);\ngoto(18.5, -19.7, 12);\ngoto(15, -19.7, 12);\ngoto(15, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -19.7, 12);\ngoto(18.5, -19.7, 12);\ngoto(18.5, -19.7, 27);\ngoto(15, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -19.7, 27);\ngoto(18.4, -7, 27);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -10.4, 12);\ngoto(7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -10.4, 12);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -6.9, 27);\ngoto(7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -6.9, 27);",
+      "goto(-18.3, -7, 27);\ngoto(-18.3, -53, 27);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -53.1, 27);\ngoto(-7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -53.1, 27);\ngoto(18.4, -53, 27);\ngoto(18.4, -7, 27);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 391.08,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 60,
+      "score": 96,
+      "panels": {
+       "covered": 24,
+       "total": 24
+      },
+      "defects": {
+       "found": 7,
+       "total": 7
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.72
+     }
+    },
+    {
+     "name": "gedung: rencana ulang di 70%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(0, -6.9, 12);\ngoto(0, -10.4, 12);\ngoto(0, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -10.4, 12);\ngoto(0, -6.9, 12);\ngoto(0, -6.9, 27);\ngoto(0, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -6.9, 27);\ngoto(-7.2, -6.9, 12);\ngoto(-7.2, -10.4, 12);\ngoto(-7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -10.4, 12);\ngoto(-7.2, -6.9, 12);\ngoto(-7.2, -6.9, 27);\ngoto(-7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -6.9, 27);\ngoto(-18.3, -7, 27);\ngoto(-18.4, -19.7, 12);\ngoto(-14.9, -19.7, 12);\ngoto(-14.9, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -19.7, 12);\ngoto(-18.4, -19.7, 12);\ngoto(-18.4, -19.7, 27);\ngoto(-14.9, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -19.7, 27);",
+      "goto(-18.4, -30, 12);\ngoto(-14.9, -30, 12);\ngoto(-14.9, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -30, 12);\ngoto(-18.4, -30, 12);\ngoto(-18.4, -30, 27);\ngoto(-14.9, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -30, 27);\ngoto(-18.4, -40.3, 12);\ngoto(-14.9, -40.3, 12);\ngoto(-14.9, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-14.9, -40.3, 12);\ngoto(-18.4, -40.3, 12);\ngoto(-18.4, -40.3, 27);\ngoto(-14.9, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-18.4, -40.3, 27);\ngoto(-18.3, -53, 27);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -49.6, 12);\ngoto(-7.2, -53.1, 12);\ngoto(-7.2, -53.1, 27);\ngoto(-7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(-7.2, -53.1, 27);",
+      "goto(0, -53.1, 12);\ngoto(0, -49.6, 12);\ngoto(0, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -49.6, 12);\ngoto(0, -53.1, 12);\ngoto(0, -53.1, 27);\ngoto(0, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(0, -53.1, 27);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -49.6, 12);\ngoto(7.2, -49.6, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -49.6, 12);\ngoto(7.2, -53.1, 12);\ngoto(7.2, -53.1, 27);\ngoto(7.2, -49.6, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -53.1, 27);\ngoto(18.4, -53, 27);\ngoto(18.5, -40.3, 12);\ngoto(15, -40.3, 12);\ngoto(15, -40.3, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -40.3, 12);\ngoto(18.5, -40.3, 12);\ngoto(18.5, -40.3, 27);\ngoto(15, -40.3, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -40.3, 27);",
+      "goto(18.5, -30, 12);\ngoto(15, -30, 12);\ngoto(15, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -30, 12);\ngoto(18.5, -30, 12);\ngoto(18.5, -30, 27);\ngoto(15, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -30, 27);\ngoto(18.5, -19.7, 12);\ngoto(15, -19.7, 12);\ngoto(15, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -19.7, 12);\ngoto(18.5, -19.7, 12);\ngoto(18.5, -19.7, 27);\ngoto(15, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -19.7, 27);\ngoto(18.4, -7, 27);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -10.4, 12);\ngoto(7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -10.4, 12);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -6.9, 27);\ngoto(7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -6.9, 27);\nreturn_home();"
+     ],
+     "cut_at_s": 253.23,
+     "cut": {
+      "t_s": 253.23,
+      "parts_started": 4,
+      "progress": {
+       "part_done": 4,
+       "elapsed_s": 253.2,
+       "battery": 75,
+       "pos": [
+        18.18,
+        17.85,
+        -29.47
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        13,
+        14,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          -0.73,
+          8.23,
+          -14.53
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          -6.95,
+          8.74,
+          -14.53
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          -10.85,
+          26.34,
+          -29.36
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          0.37,
+          26.85,
+          -45.47
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(18.4, -29.5, 12);\ngoto(18.5, -19.7, 12);\ngoto(15, -19.7, 12);\ngoto(15, -19.7, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -19.7, 12);\ngoto(18.5, -19.7, 12);\ngoto(18.5, -19.7, 27);\ngoto(15, -19.7, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -19.7, 27);\ngoto(18.4, -7, 27);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -10.4, 12);\ngoto(7.2, -10.4, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -10.4, 12);\ngoto(7.2, -6.9, 12);\ngoto(7.2, -6.9, 27);\ngoto(7.2, -10.4, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(7.2, -6.9, 27);\ngoto(-18.3, -7, 27);\ngoto(-18.3, -53, 27);\ngoto(18.4, -53, 27);\ngoto(18.5, -30, 12);\ngoto(15, -30, 12);\ngoto(15, -30, 9);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(15, -30, 12);\ngoto(18.5, -30, 12);\ngoto(18.5, -30, 27);\ngoto(15, -30, 27);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.5, -30, 27);",
+      "goto(18.4, -7, 27);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 388.77,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 60,
+      "score": 96,
+      "panels": {
+       "covered": 24,
+       "total": 24
+      },
+      "defects": {
+       "found": 7,
+       "total": 7
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.72
+     }
+    }
+   ]
+  },
+  {
+   "world": "m5_inspeksi__gedung-acak",
+   "cases": [
+    {
+     "name": "gedung-acak: rute penuh",
+     "kind": "full",
+     "scripts": [
+      "takeoff(12);\ngoto(19.9, -3.9, 12);\ngoto(30, -4, 12);\ngoto(30, -0.5, 12);\ngoto(30, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, -0.5, 12);\ngoto(30, -4, 12);\ngoto(30, -4, 15);\ngoto(30, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, -4, 15);\ngoto(35.4, -4, 12);\ngoto(35.4, -0.5, 12);\ngoto(35.4, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, -0.5, 12);\ngoto(35.4, -4, 12);\ngoto(35.4, -4, 15);\ngoto(35.4, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, -4, 15);\ngoto(40.7, -4, 12);\ngoto(40.7, -0.5, 12);\ngoto(40.7, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, -0.5, 12);\ngoto(40.7, -4, 12);\ngoto(40.7, -4, 15);\ngoto(40.7, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, -4, 15);",
+      "goto(50.9, -3.9, 15);\ngoto(51, 5.6, 12);\ngoto(47.5, 5.6, 12);\ngoto(47.5, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 5.6, 12);\ngoto(51, 5.6, 12);\ngoto(51, 5.6, 15);\ngoto(47.5, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 5.6, 15);\ngoto(51, 9.6, 12);\ngoto(47.5, 9.6, 12);\ngoto(47.5, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 9.6, 12);\ngoto(51, 9.6, 12);\ngoto(51, 9.6, 15);\ngoto(47.5, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 9.6, 15);\ngoto(51, 13.6, 12);\ngoto(47.5, 13.6, 12);\ngoto(47.5, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 13.6, 12);\ngoto(51, 13.6, 12);\ngoto(51, 13.6, 15);\ngoto(47.5, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 13.6, 15);",
+      "goto(50.9, 23.1, 15);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 19.7, 12);\ngoto(40.7, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 19.7, 12);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 23.2, 15);\ngoto(40.7, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 23.2, 15);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 19.7, 12);\ngoto(35.4, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 19.7, 12);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 23.2, 15);\ngoto(35.4, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 23.2, 15);\ngoto(30, 23.2, 12);\ngoto(30, 19.7, 12);\ngoto(30, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 19.7, 12);\ngoto(30, 23.2, 12);\ngoto(30, 23.2, 15);\ngoto(30, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 23.2, 15);",
+      "goto(19.9, 23.1, 15);\ngoto(19.8, 13.6, 12);\ngoto(23.3, 13.6, 12);\ngoto(23.3, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 13.6, 12);\ngoto(19.8, 13.6, 12);\ngoto(19.8, 13.6, 15);\ngoto(23.3, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 13.6, 15);\ngoto(19.8, 9.6, 12);\ngoto(23.3, 9.6, 12);\ngoto(23.3, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 9.6, 12);\ngoto(19.8, 9.6, 12);\ngoto(19.8, 9.6, 15);\ngoto(23.3, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 9.6, 15);\ngoto(19.8, 5.6, 12);\ngoto(23.3, 5.6, 12);\ngoto(23.3, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 5.6, 12);\ngoto(19.8, 5.6, 12);\ngoto(19.8, 5.6, 15);\ngoto(23.3, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 5.6, 15);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 318.53,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 70,
+      "score": 97,
+      "panels": {
+       "covered": 24,
+       "total": 24
+      },
+      "defects": {
+       "found": 5,
+       "total": 5
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.82
+     }
+    },
+    {
+     "name": "gedung-acak: rencana ulang di 40%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(19.9, -3.9, 12);\ngoto(30, -4, 12);\ngoto(30, -0.5, 12);\ngoto(30, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, -0.5, 12);\ngoto(30, -4, 12);\ngoto(30, -4, 15);\ngoto(30, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, -4, 15);\ngoto(35.4, -4, 12);\ngoto(35.4, -0.5, 12);\ngoto(35.4, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, -0.5, 12);\ngoto(35.4, -4, 12);\ngoto(35.4, -4, 15);\ngoto(35.4, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, -4, 15);\ngoto(40.7, -4, 12);\ngoto(40.7, -0.5, 12);\ngoto(40.7, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, -0.5, 12);\ngoto(40.7, -4, 12);\ngoto(40.7, -4, 15);\ngoto(40.7, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, -4, 15);",
+      "goto(50.9, -3.9, 15);\ngoto(51, 5.6, 12);\ngoto(47.5, 5.6, 12);\ngoto(47.5, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 5.6, 12);\ngoto(51, 5.6, 12);\ngoto(51, 5.6, 15);\ngoto(47.5, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 5.6, 15);\ngoto(51, 9.6, 12);\ngoto(47.5, 9.6, 12);\ngoto(47.5, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 9.6, 12);\ngoto(51, 9.6, 12);\ngoto(51, 9.6, 15);\ngoto(47.5, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 9.6, 15);\ngoto(51, 13.6, 12);\ngoto(47.5, 13.6, 12);\ngoto(47.5, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 13.6, 12);\ngoto(51, 13.6, 12);\ngoto(51, 13.6, 15);\ngoto(47.5, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 13.6, 15);",
+      "goto(50.9, 23.1, 15);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 19.7, 12);\ngoto(40.7, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 19.7, 12);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 23.2, 15);\ngoto(40.7, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 23.2, 15);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 19.7, 12);\ngoto(35.4, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 19.7, 12);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 23.2, 15);\ngoto(35.4, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 23.2, 15);\ngoto(30, 23.2, 12);\ngoto(30, 19.7, 12);\ngoto(30, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 19.7, 12);\ngoto(30, 23.2, 12);\ngoto(30, 23.2, 15);\ngoto(30, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 23.2, 15);",
+      "goto(19.9, 23.1, 15);\ngoto(19.8, 13.6, 12);\ngoto(23.3, 13.6, 12);\ngoto(23.3, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 13.6, 12);\ngoto(19.8, 13.6, 12);\ngoto(19.8, 13.6, 15);\ngoto(23.3, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 13.6, 15);\ngoto(19.8, 9.6, 12);\ngoto(23.3, 9.6, 12);\ngoto(23.3, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 9.6, 12);\ngoto(19.8, 9.6, 12);\ngoto(19.8, 9.6, 15);\ngoto(23.3, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 9.6, 15);\ngoto(19.8, 5.6, 12);\ngoto(23.3, 5.6, 12);\ngoto(23.3, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 5.6, 12);\ngoto(19.8, 5.6, 12);\ngoto(19.8, 5.6, 15);\ngoto(23.3, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 5.6, 15);\nreturn_home();"
+     ],
+     "cut_at_s": 127.41,
+     "cut": {
+      "t_s": 127.42,
+      "parts_started": 2,
+      "progress": {
+       "part_done": 2,
+       "elapsed_s": 127.4,
+       "battery": 88,
+       "pos": [
+        47.66,
+        12,
+        14.02
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          30.56,
+          14.51,
+          3.55
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          43.36,
+          4.41,
+          12.86
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          43.36,
+          3.99,
+          6.21
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(50.9, 14, 12);\ngoto(50.9, 23.1, 12);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 19.7, 12);\ngoto(40.7, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 19.7, 12);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 23.2, 15);\ngoto(40.7, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 23.2, 15);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 19.7, 12);\ngoto(35.4, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 19.7, 12);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 23.2, 15);\ngoto(35.4, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 23.2, 15);\ngoto(30, 23.2, 12);\ngoto(30, 19.7, 12);\ngoto(30, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 19.7, 12);\ngoto(30, 23.2, 12);\ngoto(30, 23.2, 15);\ngoto(30, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 23.2, 15);",
+      "goto(19.9, 23.1, 15);\ngoto(19.8, 13.6, 12);\ngoto(23.3, 13.6, 12);\ngoto(23.3, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 13.6, 12);\ngoto(19.8, 13.6, 12);\ngoto(19.8, 13.6, 15);\ngoto(23.3, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 13.6, 15);\ngoto(19.8, 9.6, 12);\ngoto(23.3, 9.6, 12);\ngoto(23.3, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 9.6, 12);\ngoto(19.8, 9.6, 12);\ngoto(19.8, 9.6, 15);\ngoto(23.3, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 9.6, 15);\ngoto(19.8, 5.6, 12);\ngoto(23.3, 5.6, 12);\ngoto(23.3, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 5.6, 12);\ngoto(19.8, 5.6, 12);\ngoto(19.8, 5.6, 15);\ngoto(23.3, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 5.6, 15);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 303.95,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 72,
+      "score": 97,
+      "panels": {
+       "covered": 24,
+       "total": 24
+      },
+      "defects": {
+       "found": 5,
+       "total": 5
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.81
+     }
+    },
+    {
+     "name": "gedung-acak: rencana ulang di 70%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(19.9, -3.9, 12);\ngoto(30, -4, 12);\ngoto(30, -0.5, 12);\ngoto(30, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, -0.5, 12);\ngoto(30, -4, 12);\ngoto(30, -4, 15);\ngoto(30, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, -4, 15);\ngoto(35.4, -4, 12);\ngoto(35.4, -0.5, 12);\ngoto(35.4, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, -0.5, 12);\ngoto(35.4, -4, 12);\ngoto(35.4, -4, 15);\ngoto(35.4, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, -4, 15);\ngoto(40.7, -4, 12);\ngoto(40.7, -0.5, 12);\ngoto(40.7, -0.5, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, -0.5, 12);\ngoto(40.7, -4, 12);\ngoto(40.7, -4, 15);\ngoto(40.7, -0.5, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, -4, 15);",
+      "goto(50.9, -3.9, 15);\ngoto(51, 5.6, 12);\ngoto(47.5, 5.6, 12);\ngoto(47.5, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 5.6, 12);\ngoto(51, 5.6, 12);\ngoto(51, 5.6, 15);\ngoto(47.5, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 5.6, 15);\ngoto(51, 9.6, 12);\ngoto(47.5, 9.6, 12);\ngoto(47.5, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 9.6, 12);\ngoto(51, 9.6, 12);\ngoto(51, 9.6, 15);\ngoto(47.5, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 9.6, 15);\ngoto(51, 13.6, 12);\ngoto(47.5, 13.6, 12);\ngoto(47.5, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(47.5, 13.6, 12);\ngoto(51, 13.6, 12);\ngoto(51, 13.6, 15);\ngoto(47.5, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51, 13.6, 15);",
+      "goto(50.9, 23.1, 15);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 19.7, 12);\ngoto(40.7, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 19.7, 12);\ngoto(40.7, 23.2, 12);\ngoto(40.7, 23.2, 15);\ngoto(40.7, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.7, 23.2, 15);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 19.7, 12);\ngoto(35.4, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 19.7, 12);\ngoto(35.4, 23.2, 12);\ngoto(35.4, 23.2, 15);\ngoto(35.4, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(35.4, 23.2, 15);\ngoto(30, 23.2, 12);\ngoto(30, 19.7, 12);\ngoto(30, 19.7, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 19.7, 12);\ngoto(30, 23.2, 12);\ngoto(30, 23.2, 15);\ngoto(30, 19.7, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(30, 23.2, 15);",
+      "goto(19.9, 23.1, 15);\ngoto(19.8, 13.6, 12);\ngoto(23.3, 13.6, 12);\ngoto(23.3, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 13.6, 12);\ngoto(19.8, 13.6, 12);\ngoto(19.8, 13.6, 15);\ngoto(23.3, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 13.6, 15);\ngoto(19.8, 9.6, 12);\ngoto(23.3, 9.6, 12);\ngoto(23.3, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 9.6, 12);\ngoto(19.8, 9.6, 12);\ngoto(19.8, 9.6, 15);\ngoto(23.3, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 9.6, 15);\ngoto(19.8, 5.6, 12);\ngoto(23.3, 5.6, 12);\ngoto(23.3, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 5.6, 12);\ngoto(19.8, 5.6, 12);\ngoto(19.8, 5.6, 15);\ngoto(23.3, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 5.6, 15);\nreturn_home();"
+     ],
+     "cut_at_s": 222.97,
+     "cut": {
+      "t_s": 222.98,
+      "parts_started": 4,
+      "progress": {
+       "part_done": 4,
+       "elapsed_s": 223,
+       "battery": 79,
+       "pos": [
+        23.69,
+        11.91,
+        13.64
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          30.56,
+          14.51,
+          3.55
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          43.36,
+          4.41,
+          12.86
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          43.36,
+          3.99,
+          6.21
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          40.37,
+          15.06,
+          15.55
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(19.9, 13.6, 12);\ngoto(19.8, 13.6, 12);\ngoto(23.3, 13.6, 12);\ngoto(23.3, 13.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 13.6, 12);\ngoto(19.8, 13.6, 12);\ngoto(19.8, 13.6, 15);\ngoto(23.3, 13.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 13.6, 15);\ngoto(19.8, 9.6, 12);\ngoto(23.3, 9.6, 12);\ngoto(23.3, 9.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 9.6, 12);\ngoto(19.8, 9.6, 12);\ngoto(19.8, 9.6, 15);\ngoto(23.3, 9.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 9.6, 15);\ngoto(19.8, 5.6, 12);\ngoto(23.3, 5.6, 12);\ngoto(23.3, 5.6, 6);\nlook(-14);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(23.3, 5.6, 12);\ngoto(19.8, 5.6, 12);\ngoto(19.8, 5.6, 15);\ngoto(23.3, 5.6, 15);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(19.8, 5.6, 15);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 325.33,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 70,
+      "score": 97,
+      "panels": {
+       "covered": 24,
+       "total": 24
+      },
+      "defects": {
+       "found": 5,
+       "total": 5
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.82
+     }
+    }
+   ]
+  },
+  {
+   "world": "m5_inspeksi__jembatan",
+   "cases": [
+    {
+     "name": "jembatan: rute penuh",
+     "kind": "full",
+     "scripts": [
+      "takeoff(12);\ngoto(26.4, 0, 12);\ngoto(29.9, 0, 12);\ngoto(29.9, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 0, 12);\ngoto(26.4, 0, 12);\ngoto(26.5, -12.6, 12);\ngoto(43.3, -12.7, 12);\ngoto(43.3, -9.2, 12);\ngoto(43.3, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, -9.2, 12);\ngoto(43.3, -12.7, 12);\ngoto(62, -12.7, 12);\ngoto(62, -9.2, 12);\ngoto(62, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, -9.2, 12);\ngoto(62, -12.7, 12);\ngoto(80.7, -12.7, 12);\ngoto(80.7, -9.2, 12);\ngoto(80.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, -9.2, 12);\ngoto(80.7, -12.7, 12);\ngoto(99.3, -12.7, 12);\ngoto(99.3, -9.2, 12);\ngoto(99.3, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, -9.2, 12);\ngoto(99.3, -12.7, 12);",
+      "goto(118, -12.7, 12);\ngoto(118, -9.2, 12);\ngoto(118, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, -9.2, 12);\ngoto(118, -12.7, 12);\ngoto(136.7, -12.7, 12);\ngoto(136.7, -9.2, 12);\ngoto(136.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, -9.2, 12);\ngoto(136.7, -12.7, 12);\ngoto(153.5, -12.6, 12);\ngoto(153.6, 0, 12);\ngoto(150.1, 0, 12);\ngoto(150.1, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(150.1, 0, 12);\ngoto(153.6, 0, 12);\ngoto(153.5, 12.6, 12);\ngoto(136.7, 12.7, 12);\ngoto(136.7, 9.2, 12);\ngoto(136.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, 9.2, 12);\ngoto(136.7, 12.7, 12);\ngoto(118, 12.7, 12);\ngoto(118, 9.2, 12);\ngoto(118, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, 9.2, 12);\ngoto(118, 12.7, 12);",
+      "goto(99.3, 12.7, 12);\ngoto(99.3, 9.2, 12);\ngoto(99.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, 9.2, 12);\ngoto(99.3, 12.7, 12);\ngoto(80.7, 12.7, 12);\ngoto(80.7, 9.2, 12);\ngoto(80.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, 9.2, 12);\ngoto(80.7, 12.7, 12);\ngoto(62, 12.7, 12);\ngoto(62, 9.2, 12);\ngoto(62, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, 9.2, 12);\ngoto(62, 12.7, 12);\ngoto(43.3, 12.7, 12);\ngoto(43.3, 9.2, 12);\ngoto(43.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, 9.2, 12);\ngoto(43.3, 12.7, 12);\ngoto(26.5, 12.6, 12);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 260.22,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 72,
+      "score": 87,
+      "panels": {
+       "covered": 14,
+       "total": 14
+      },
+      "defects": {
+       "found": 6,
+       "total": 6
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.17
+     }
+    },
+    {
+     "name": "jembatan: rencana ulang di 40%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(26.4, 0, 12);\ngoto(29.9, 0, 12);\ngoto(29.9, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 0, 12);\ngoto(26.4, 0, 12);\ngoto(26.5, -12.6, 12);\ngoto(43.3, -12.7, 12);\ngoto(43.3, -9.2, 12);\ngoto(43.3, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, -9.2, 12);\ngoto(43.3, -12.7, 12);\ngoto(62, -12.7, 12);\ngoto(62, -9.2, 12);\ngoto(62, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, -9.2, 12);\ngoto(62, -12.7, 12);\ngoto(80.7, -12.7, 12);\ngoto(80.7, -9.2, 12);\ngoto(80.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, -9.2, 12);\ngoto(80.7, -12.7, 12);\ngoto(99.3, -12.7, 12);\ngoto(99.3, -9.2, 12);\ngoto(99.3, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, -9.2, 12);\ngoto(99.3, -12.7, 12);",
+      "goto(118, -12.7, 12);\ngoto(118, -9.2, 12);\ngoto(118, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, -9.2, 12);\ngoto(118, -12.7, 12);\ngoto(136.7, -12.7, 12);\ngoto(136.7, -9.2, 12);\ngoto(136.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, -9.2, 12);\ngoto(136.7, -12.7, 12);\ngoto(153.5, -12.6, 12);\ngoto(153.6, 0, 12);\ngoto(150.1, 0, 12);\ngoto(150.1, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(150.1, 0, 12);\ngoto(153.6, 0, 12);\ngoto(153.5, 12.6, 12);\ngoto(136.7, 12.7, 12);\ngoto(136.7, 9.2, 12);\ngoto(136.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, 9.2, 12);\ngoto(136.7, 12.7, 12);\ngoto(118, 12.7, 12);\ngoto(118, 9.2, 12);\ngoto(118, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, 9.2, 12);\ngoto(118, 12.7, 12);",
+      "goto(99.3, 12.7, 12);\ngoto(99.3, 9.2, 12);\ngoto(99.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, 9.2, 12);\ngoto(99.3, 12.7, 12);\ngoto(80.7, 12.7, 12);\ngoto(80.7, 9.2, 12);\ngoto(80.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, 9.2, 12);\ngoto(80.7, 12.7, 12);\ngoto(62, 12.7, 12);\ngoto(62, 9.2, 12);\ngoto(62, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, 9.2, 12);\ngoto(62, 12.7, 12);\ngoto(43.3, 12.7, 12);\ngoto(43.3, 9.2, 12);\ngoto(43.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, 9.2, 12);\ngoto(43.3, 12.7, 12);\ngoto(26.5, 12.6, 12);\nreturn_home();"
+     ],
+     "cut_at_s": 104.09,
+     "cut": {
+      "t_s": 104.1,
+      "parts_started": 2,
+      "progress": {
+       "part_done": 2,
+       "elapsed_s": 104.1,
+       "battery": 89,
+       "pos": [
+        136.47,
+        10.62,
+        -8.96
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        14
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          117.95,
+          -0.98,
+          -5.08
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(136.5, -12.6, 12);\ngoto(153.5, -12.6, 12);\ngoto(153.6, 0, 12);\ngoto(150.1, 0, 12);\ngoto(150.1, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(150.1, 0, 12);\ngoto(153.6, 0, 12);\ngoto(153.5, 12.6, 12);\ngoto(136.7, 12.7, 12);\ngoto(136.7, 9.2, 12);\ngoto(136.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, 9.2, 12);\ngoto(136.7, 12.7, 12);\ngoto(118, 12.7, 12);\ngoto(118, 9.2, 12);\ngoto(118, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, 9.2, 12);\ngoto(118, 12.7, 12);\ngoto(99.3, 12.7, 12);\ngoto(99.3, 9.2, 12);\ngoto(99.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, 9.2, 12);\ngoto(99.3, 12.7, 12);\ngoto(80.7, 12.7, 12);\ngoto(80.7, 9.2, 12);\ngoto(80.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, 9.2, 12);\ngoto(80.7, 12.7, 12);",
+      "goto(62, 12.7, 12);\ngoto(62, 9.2, 12);\ngoto(62, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, 9.2, 12);\ngoto(62, 12.7, 12);\ngoto(43.3, 12.7, 12);\ngoto(43.3, 9.2, 12);\ngoto(43.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, 9.2, 12);\ngoto(43.3, 12.7, 12);\ngoto(26.5, 12.6, 12);\ngoto(26.5, -12.6, 12);\ngoto(136.7, -12.7, 12);\ngoto(136.7, -9.2, 12);\ngoto(136.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, -9.2, 12);\ngoto(136.7, -12.7, 12);\ngoto(153.5, -12.6, 12);\ngoto(153.5, 12.6, 12);\ngoto(26.5, 12.6, 12);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 314.03,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 63,
+      "score": 87,
+      "panels": {
+       "covered": 14,
+       "total": 14
+      },
+      "defects": {
+       "found": 6,
+       "total": 6
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.15
+     }
+    },
+    {
+     "name": "jembatan: rencana ulang di 70%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(26.4, 0, 12);\ngoto(29.9, 0, 12);\ngoto(29.9, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 0, 12);\ngoto(26.4, 0, 12);\ngoto(26.5, -12.6, 12);\ngoto(43.3, -12.7, 12);\ngoto(43.3, -9.2, 12);\ngoto(43.3, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, -9.2, 12);\ngoto(43.3, -12.7, 12);\ngoto(62, -12.7, 12);\ngoto(62, -9.2, 12);\ngoto(62, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, -9.2, 12);\ngoto(62, -12.7, 12);\ngoto(80.7, -12.7, 12);\ngoto(80.7, -9.2, 12);\ngoto(80.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, -9.2, 12);\ngoto(80.7, -12.7, 12);\ngoto(99.3, -12.7, 12);\ngoto(99.3, -9.2, 12);\ngoto(99.3, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, -9.2, 12);\ngoto(99.3, -12.7, 12);",
+      "goto(118, -12.7, 12);\ngoto(118, -9.2, 12);\ngoto(118, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, -9.2, 12);\ngoto(118, -12.7, 12);\ngoto(136.7, -12.7, 12);\ngoto(136.7, -9.2, 12);\ngoto(136.7, -9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, -9.2, 12);\ngoto(136.7, -12.7, 12);\ngoto(153.5, -12.6, 12);\ngoto(153.6, 0, 12);\ngoto(150.1, 0, 12);\ngoto(150.1, 0, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(150.1, 0, 12);\ngoto(153.6, 0, 12);\ngoto(153.5, 12.6, 12);\ngoto(136.7, 12.7, 12);\ngoto(136.7, 9.2, 12);\ngoto(136.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(136.7, 9.2, 12);\ngoto(136.7, 12.7, 12);\ngoto(118, 12.7, 12);\ngoto(118, 9.2, 12);\ngoto(118, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(118, 9.2, 12);\ngoto(118, 12.7, 12);",
+      "goto(99.3, 12.7, 12);\ngoto(99.3, 9.2, 12);\ngoto(99.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(99.3, 9.2, 12);\ngoto(99.3, 12.7, 12);\ngoto(80.7, 12.7, 12);\ngoto(80.7, 9.2, 12);\ngoto(80.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, 9.2, 12);\ngoto(80.7, 12.7, 12);\ngoto(62, 12.7, 12);\ngoto(62, 9.2, 12);\ngoto(62, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, 9.2, 12);\ngoto(62, 12.7, 12);\ngoto(43.3, 12.7, 12);\ngoto(43.3, 9.2, 12);\ngoto(43.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, 9.2, 12);\ngoto(43.3, 12.7, 12);\ngoto(26.5, 12.6, 12);\nreturn_home();"
+     ],
+     "cut_at_s": 182.15,
+     "cut": {
+      "t_s": 182.15,
+      "parts_started": 3,
+      "progress": {
+       "part_done": 3,
+       "elapsed_s": 182.2,
+       "battery": 80,
+       "pos": [
+        79.91,
+        12,
+        9.59
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        10,
+        11,
+        12,
+        13,
+        14
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          117.95,
+          -0.98,
+          -5.08
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          136.82,
+          -0.55,
+          5.08
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          118.66,
+          -1.75,
+          5.08
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          99.24,
+          -0.62,
+          5.08
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(79.9, 12.6, 12);\ngoto(62, 12.7, 12);\ngoto(62, 9.2, 12);\ngoto(62, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(62, 9.2, 12);\ngoto(62, 12.7, 12);\ngoto(43.3, 12.7, 12);\ngoto(43.3, 9.2, 12);\ngoto(43.3, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(43.3, 9.2, 12);\ngoto(43.3, 12.7, 12);\ngoto(26.5, 12.6, 12);\ngoto(26.5, -12.6, 12);\ngoto(153.5, -12.6, 12);\ngoto(153.5, 12.6, 12);\ngoto(80.7, 12.7, 12);\ngoto(80.7, 9.2, 12);\ngoto(80.7, 9.2, 6);\nlook(-45);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(80.7, 9.2, 12);\ngoto(80.7, 12.7, 12);\ngoto(26.5, 12.6, 12);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 311.02,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 63,
+      "score": 87,
+      "panels": {
+       "covered": 14,
+       "total": 14
+      },
+      "defects": {
+       "found": 6,
+       "total": 6
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.15
+     }
+    }
+   ]
+  },
+  {
+   "world": "m5_inspeksi__jembatan-acak",
+   "cases": [
+    {
+     "name": "jembatan-acak: rute penuh",
+     "kind": "full",
+     "scripts": [
+      "takeoff(12);\ngoto(5.9, -1.4, 12);\ngoto(18.9, -1.5, 12);\ngoto(18.9, 2, 12);\ngoto(18.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 2, 12);\ngoto(18.9, -1.5, 12);\ngoto(29.9, -1.5, 12);\ngoto(29.9, 2, 12);\ngoto(29.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 2, 12);\ngoto(29.9, -1.5, 12);\ngoto(40.9, -1.5, 12);\ngoto(40.9, 2, 12);\ngoto(40.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 2, 12);\ngoto(40.9, -1.5, 12);\ngoto(51.9, -1.5, 12);\ngoto(51.9, 2, 12);\ngoto(51.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 2, 12);\ngoto(51.9, -1.5, 12);\ngoto(64.9, -1.4, 12);\ngoto(65, 9.6, 12);\ngoto(61.5, 9.6, 12);\ngoto(61.5, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(61.5, 9.6, 12);\ngoto(65, 9.6, 12);",
+      "goto(64.9, 20.6, 12);\ngoto(51.9, 20.7, 12);\ngoto(51.9, 17.2, 12);\ngoto(51.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 17.2, 12);\ngoto(51.9, 20.7, 12);\ngoto(40.9, 20.7, 12);\ngoto(40.9, 17.2, 12);\ngoto(40.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 17.2, 12);\ngoto(40.9, 20.7, 12);\ngoto(29.9, 20.7, 12);\ngoto(29.9, 17.2, 12);\ngoto(29.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 17.2, 12);\ngoto(29.9, 20.7, 12);\ngoto(18.9, 20.7, 12);\ngoto(18.9, 17.2, 12);\ngoto(18.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 17.2, 12);\ngoto(18.9, 20.7, 12);\ngoto(5.9, 20.6, 12);\ngoto(5.8, 9.6, 12);\ngoto(9.3, 9.6, 12);\ngoto(9.3, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(9.3, 9.6, 12);\ngoto(5.8, 9.6, 12);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 158.93,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 84,
+      "score": 94,
+      "panels": {
+       "covered": 10,
+       "total": 10
+      },
+      "defects": {
+       "found": 7,
+       "total": 7
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.61
+     }
+    },
+    {
+     "name": "jembatan-acak: rencana ulang di 40%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(5.9, -1.4, 12);\ngoto(18.9, -1.5, 12);\ngoto(18.9, 2, 12);\ngoto(18.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 2, 12);\ngoto(18.9, -1.5, 12);\ngoto(29.9, -1.5, 12);\ngoto(29.9, 2, 12);\ngoto(29.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 2, 12);\ngoto(29.9, -1.5, 12);\ngoto(40.9, -1.5, 12);\ngoto(40.9, 2, 12);\ngoto(40.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 2, 12);\ngoto(40.9, -1.5, 12);\ngoto(51.9, -1.5, 12);\ngoto(51.9, 2, 12);\ngoto(51.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 2, 12);\ngoto(51.9, -1.5, 12);\ngoto(64.9, -1.4, 12);\ngoto(65, 9.6, 12);\ngoto(61.5, 9.6, 12);\ngoto(61.5, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(61.5, 9.6, 12);\ngoto(65, 9.6, 12);",
+      "goto(64.9, 20.6, 12);\ngoto(51.9, 20.7, 12);\ngoto(51.9, 17.2, 12);\ngoto(51.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 17.2, 12);\ngoto(51.9, 20.7, 12);\ngoto(40.9, 20.7, 12);\ngoto(40.9, 17.2, 12);\ngoto(40.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 17.2, 12);\ngoto(40.9, 20.7, 12);\ngoto(29.9, 20.7, 12);\ngoto(29.9, 17.2, 12);\ngoto(29.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 17.2, 12);\ngoto(29.9, 20.7, 12);\ngoto(18.9, 20.7, 12);\ngoto(18.9, 17.2, 12);\ngoto(18.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 17.2, 12);\ngoto(18.9, 20.7, 12);\ngoto(5.9, 20.6, 12);\ngoto(5.8, 9.6, 12);\ngoto(9.3, 9.6, 12);\ngoto(9.3, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(9.3, 9.6, 12);\ngoto(5.8, 9.6, 12);\nreturn_home();"
+     ],
+     "cut_at_s": 63.57,
+     "cut": {
+      "t_s": 63.58,
+      "parts_started": 1,
+      "progress": {
+       "part_done": 1,
+       "elapsed_s": 63.6,
+       "battery": 94,
+       "pos": [
+        62.03,
+        11.99,
+        10.26
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        9
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          19.21,
+          9.99,
+          6.05
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          29.09,
+          9.98,
+          6.05
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          52.52,
+          10.52,
+          6.05
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          57.36,
+          11.43,
+          10.33
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(64.9, 10.3, 12);\ngoto(64.9, 20.6, 12);\ngoto(51.9, 20.7, 12);\ngoto(51.9, 17.2, 12);\ngoto(51.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 17.2, 12);\ngoto(51.9, 20.7, 12);\ngoto(40.9, 20.7, 12);\ngoto(40.9, 17.2, 12);\ngoto(40.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 17.2, 12);\ngoto(40.9, 20.7, 12);\ngoto(29.9, 20.7, 12);\ngoto(29.9, 17.2, 12);\ngoto(29.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 17.2, 12);\ngoto(29.9, 20.7, 12);\ngoto(18.9, 20.7, 12);\ngoto(18.9, 17.2, 12);\ngoto(18.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 17.2, 12);\ngoto(18.9, 20.7, 12);\ngoto(5.9, 20.6, 12);\ngoto(5.8, 9.6, 12);\ngoto(9.3, 9.6, 12);\ngoto(9.3, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(9.3, 9.6, 12);\ngoto(5.8, 9.6, 12);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 158.65,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 84,
+      "score": 94,
+      "panels": {
+       "covered": 10,
+       "total": 10
+      },
+      "defects": {
+       "found": 7,
+       "total": 7
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.61
+     }
+    },
+    {
+     "name": "jembatan-acak: rencana ulang di 70%",
+     "kind": "replan",
+     "scripts": [
+      "takeoff(12);\ngoto(5.9, -1.4, 12);\ngoto(18.9, -1.5, 12);\ngoto(18.9, 2, 12);\ngoto(18.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 2, 12);\ngoto(18.9, -1.5, 12);\ngoto(29.9, -1.5, 12);\ngoto(29.9, 2, 12);\ngoto(29.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 2, 12);\ngoto(29.9, -1.5, 12);\ngoto(40.9, -1.5, 12);\ngoto(40.9, 2, 12);\ngoto(40.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 2, 12);\ngoto(40.9, -1.5, 12);\ngoto(51.9, -1.5, 12);\ngoto(51.9, 2, 12);\ngoto(51.9, 2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 2, 12);\ngoto(51.9, -1.5, 12);\ngoto(64.9, -1.4, 12);\ngoto(65, 9.6, 12);\ngoto(61.5, 9.6, 12);\ngoto(61.5, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(61.5, 9.6, 12);\ngoto(65, 9.6, 12);",
+      "goto(64.9, 20.6, 12);\ngoto(51.9, 20.7, 12);\ngoto(51.9, 17.2, 12);\ngoto(51.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(51.9, 17.2, 12);\ngoto(51.9, 20.7, 12);\ngoto(40.9, 20.7, 12);\ngoto(40.9, 17.2, 12);\ngoto(40.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(40.9, 17.2, 12);\ngoto(40.9, 20.7, 12);\ngoto(29.9, 20.7, 12);\ngoto(29.9, 17.2, 12);\ngoto(29.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(29.9, 17.2, 12);\ngoto(29.9, 20.7, 12);\ngoto(18.9, 20.7, 12);\ngoto(18.9, 17.2, 12);\ngoto(18.9, 17.2, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(18.9, 17.2, 12);\ngoto(18.9, 20.7, 12);\ngoto(5.9, 20.6, 12);\ngoto(5.8, 9.6, 12);\ngoto(9.3, 9.6, 12);\ngoto(9.3, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(9.3, 9.6, 12);\ngoto(5.8, 9.6, 12);\nreturn_home();"
+     ],
+     "cut_at_s": 111.25,
+     "cut": {
+      "t_s": 111.27,
+      "parts_started": 2,
+      "progress": {
+       "part_done": 2,
+       "elapsed_s": 111.3,
+       "battery": 89,
+       "pos": [
+        18.96,
+        12,
+        21.26
+       ],
+       "panels_done": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+       ],
+       "detections": [
+        {
+         "world_pos": [
+          19.21,
+          9.99,
+          6.05
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          29.09,
+          9.98,
+          6.05
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          52.52,
+          10.52,
+          6.05
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          57.36,
+          11.43,
+          10.33
+         ],
+         "kind": "retak",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          30.66,
+          9.99,
+          13.05
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        },
+        {
+         "world_pos": [
+          19.17,
+          10.24,
+          13.05
+         ],
+         "kind": "karat",
+         "kind_conf": 1,
+         "conf": 1,
+         "marked": true
+        }
+       ]
+      }
+     },
+     "after": [
+      "takeoff(12);\ngoto(5.9, 20.6, 12);\ngoto(5.8, 9.6, 12);\ngoto(9.3, 9.6, 12);\ngoto(9.3, 9.6, 10.5);\nlook(0);\nhover(1);\nphoto();\nif (detect(\"defect\")) { mark(); }\ngoto(9.3, 9.6, 12);\ngoto(5.8, 9.6, 12);\nreturn_home();"
+     ],
+     "sim": {
+      "sim_seconds": 158.93,
+      "reason": "completed",
+      "mission_completed": true,
+      "script_state": "running",
+      "collisions": 0,
+      "battery_end": 84,
+      "score": 94,
+      "panels": {
+       "covered": 10,
+       "total": 10
+      },
+      "defects": {
+       "found": 7,
+       "total": 7
+      },
+      "wrong_marks": 0,
+      "safe_share": 0.61
+     }
+    }
+   ]
+  }
+ ]
+}

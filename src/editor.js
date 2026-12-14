@@ -27,6 +27,7 @@ export function createEditor(root, h) {
   src.value = SAMPLE_SCRIPT;
   const partsEl = q('#ed-parts'), partEl = q('#ed-part');
   const patchBtn = q('[data-act="patch"]');
+  const patchTitle = patchBtn.title;
   let shownState = '', shownActive = null, open = false;
   let parts = [], part = 0; // a planned route in parts of at most 60 statements
 
@@ -68,8 +69,13 @@ export function createEditor(root, h) {
     get partSource() { return parts[part] || ''; },
     get partEdited() { return !parts.length || src.value !== parts[part]; },
     selectPart(i) { if (parts.length) showPart(i); },
-    // M3: the "Tambal" button (replan from the dose already on the field) is shown only where there is a field.
-    setPatchable(on) { patchBtn.style.display = on ? '' : 'none'; },
+    // Replan from the real state: "Tambal" in M3 (the dose already on the field), "Rencanakan ulang" in M4/M5
+    // (contract v0.3). Hidden in missions without a replan.
+    setPatchable(on, label = 'Tambal', title = patchTitle) {
+      patchBtn.style.display = on ? '' : 'none';
+      patchBtn.textContent = label;
+      patchBtn.title = title;
+    },
     // Called ~10 times per second: writes the DOM only when something changed.
     sync(state, active) {
       if (state === shownState && active === shownActive) return;

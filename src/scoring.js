@@ -233,7 +233,12 @@ function scoreM3(ctx) {
 export const severityOf = (d) => (d.size >= 1.5 ? 'berat' : d.size >= 0.8 ? 'sedang' : 'ringan');
 
 // A mark counts for the defects that are in the frame and within 10 m.
-export const markedDefects = (e) => (e.visible || []).filter((v) => v.label === 'defect' && v.dist <= 10).map((v) => v.id);
+// M5 numbers, also in backend/contracts/sim-params.json (inspection) for the planner.
+export const INSPECT = { panel_range: 12, mark_range: 10, near_band: 15, sharp_speed: 0.5, sharp_speed_span: 2.5, sharp_yaw_rate: 10, sharp_yaw_span: 50 };
+const I = INSPECT;
+const sharpness = (speed, yawRate) => Math.min(speed <= I.sharp_speed ? 1 : clamp01(1 - (speed - I.sharp_speed) / I.sharp_speed_span), yawRate <= I.sharp_yaw_rate ? 1 : clamp01(1 - (yawRate - I.sharp_yaw_rate) / I.sharp_yaw_span));
+
+export const markedDefects = (e) => (e.visible || []).filter((v) => v.label === 'defect' && v.dist <= I.mark_range).map((v) => v.id);
 
 // Which defects were photographed / marked, which panels were photographed, how many marks were wrong.
 export function inspectionState(config, log) {
@@ -244,12 +249,12 @@ export function inspectionState(config, log) {
       for (const p of m.panels) {
         const pr = project(e.pose, { x: p.x, y: p.y, z: p.z, hx: 1, hy: 1 });
         const facing = (e.pose.pos[0] - p.x) * p.nx + (e.pose.pos[2] - p.z) * p.nz > 0;
-        if (pr && pr.dist <= 12 && facing && pr.center[0] >= 0 && pr.center[0] <= 1 && pr.center[1] >= 0 && pr.center[1] <= 1) panels.add(p.id);
+        if (pr && pr.dist <= I.panel_range && facing && pr.center[0] >= 0 && pr.center[0] <= 1 && pr.center[1] >= 0 && pr.center[1] <= 1) panels.add(p.id);
       }
       for (const v of e.visible || []) {
-        if (v.label !== 'defect' || v.dist > 10) continue;
+        if (v.label !== 'defect' || v.dist > I.mark_range) continue;
         if (!photographed.has(v.id)) photographed.set(v.id, e.t_ms);
-        const sharp = Math.min((e.speed || 0) <= 0.5 ? 1 : clamp01(1 - (e.speed - 0.5) / 2.5), Math.abs(e.yaw_rate || 0) <= 10 ? 1 : clamp01(1 - (Math.abs(e.yaw_rate) - 10) / 50));
+        const sharp = sharpness(e.speed || 0, Math.abs(e.yaw_rate || 0));
         qualitySum += 0.5 * sharp + 0.5 * clamp01(v.area / 0.003);
         qualityN++;
       }
@@ -262,16 +267,64 @@ export function inspectionState(config, log) {
   return { photographed, marked, panels, wrong, marks, quality: qualityN ? qualitySum / qualityN : 0 };
 }
 
+// Contract v0.3: the AI's kind (role C) for each defect, for the inspection report and the end screen. A box
+// of a 'detection' event is matched to the defect of the same photo whose box overlaps it most (IoU >= 0.1).
+// Map defect id -> { kind, score }; the most certain classification wins. Same as m5_inspection.py ai_kinds.
+export function aiKinds(log) {
+  const photos = new Map(log.filter((e) => e.type === 'photo').map((e) => [e.t_ms, e]));
+  const out = new Map();
+  for (const e of log) {
+    if (e.type !== 'detection') continue;
+    const photo = photos.get(e.photo_t_ms);
+    if (!photo) continue;
+    for (const o of e.objects) {
+      if (!o.kind) continue;
+      let best = null, bestIou = 0.1;
+      for (const v of photo.visible || []) {
+        if (v.label !== 'defect') continue;
+        const iou = boxIou(o.box, v.box);
+        if (iou >= bestIou) { best = v; bestIou = iou; }
+      }
+      if (!best) continue;
+      const had = out.get(best.id), score = o.kind_score ?? 0;
+      if (!had || score > had.score) out.set(best.id, { kind: o.kind, score });
+    }
+  }
+  return out;
+}
+
+export function boxIou(a, b) {
+  const x0 = Math.max(a[0], b[0]), y0 = Math.max(a[1], b[1]);
+  const x1 = Math.min(a[0] + a[2], b[0] + b[2]), y1 = Math.min(a[1] + a[3], b[1] + b[3]);
+  const inter = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  const union = a[2] * a[3] + b[2] * b[3] - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+// Accuracy of the AI's kinds over the defects it classified: { right, total } (total 0 = nothing classified).
+export function kindAccuracy(defects, kinds) {
+  let right = 0, total = 0;
+  for (const d of defects) {
+    const k = kinds.get(d.id);
+    if (!k) continue;
+    total++;
+    if (k.kind === d.kind) right++;
+  }
+  return { right, total };
+}
+
 export function inspectionReport(config, log) {
-  const m = config.mission, st = inspectionState(config, log);
+  const m = config.mission, st = inspectionState(config, log), kinds = aiKinds(log);
   return {
     defects: m.defects.map((d) => ({
       id: d.id, kind: d.kind, pos: [d.x, d.y, d.z], severity: severityOf(d), face: d.face,
       photographed: st.photographed.has(d.id), marked: st.marked.has(d.id), photo: st.photographed.has(d.id) ? `t=${st.photographed.get(d.id)}` : null,
+      ai_kind: kinds.has(d.id) ? kinds.get(d.id).kind : null, ai_kind_score: kinds.has(d.id) ? kinds.get(d.id).score : null,
     })),
     coverage: m.panels.length ? st.panels.size / m.panels.length : 0,
     panels: { covered: st.panels.size, total: m.panels.length },
     wrong_marks: st.wrong,
+    ai_kinds: kindAccuracy(m.defects, kinds), // v0.3: { right, total } over the defects the AI classified
   };
 }
 
@@ -289,7 +342,7 @@ function scoreM5(ctx) {
     const dy = Math.max(s.y0 - e.pos[1], 0, e.pos[1] - s.y1);
     const dz = Math.max(s.z - s.d / 2 - e.pos[2], 0, e.pos[2] - (s.z + s.d / 2));
     const d = Math.hypot(dx, dy, dz);
-    if (d > 15) continue;
+    if (d > I.near_band) continue;
     near++;
     if (d >= m.safe.min && d <= m.safe.max) safe++;
   }

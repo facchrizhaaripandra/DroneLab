@@ -77,7 +77,14 @@ def test_detect_translates_between_the_two_formats(settings):
     assert first["frame_id"] != second["frame_id"] and second["camera_pose"] is None
     assert result["api_version"] == "1"
     assert result["objects"] == [
-        {"label": "person", "score": 0.9, "box": [0.1, 0.1, 0.1, 0.2], "world_pos": None}
+        {
+            "label": "person",
+            "score": 0.9,
+            "box": [0.1, 0.1, 0.1, 0.2],
+            "world_pos": None,
+            "kind": None,
+            "kind_score": None,
+        }
     ]
     assert result["latency_ms"] >= 0 and result["model"]
 
@@ -102,6 +109,45 @@ def test_a_dead_or_broken_ai_service(settings, path):
         assert error(client.post(f"/api/v1/{path}", json=body)) == (503, "ai_down")
     with gateway(settings, ai=lambda r: httpx.Response(500)) as client:  # alive but broken
         assert error(client.post(f"/api/v1/{path}", json=body)) == (502, "ai_error")
+
+
+def defects(*found):
+    def handle(request: httpx.Request):
+        body = json.loads(request.content)
+        return httpx.Response(200, json={"frame_id": body["frame_id"], "detections": list(found)})
+
+    return handle
+
+
+DEFECT = {"cls": "defect", "conf": 0.78, "bbox": [320, 180, 352, 200], "world_pos": None}
+
+
+def test_the_defect_kind_of_v0_3_is_passed_on(settings):
+    found = [
+        {**DEFECT, "kind": "retak", "kind_conf": 0.91},
+        {**DEFECT, "kind": "karat", "kind_conf": 0.55},
+        {**DEFECT, "kind": None},  # the classifier could not tell
+        {"cls": "window", "conf": 0.5, "bbox": [0, 0, 10, 10]},  # no kind fields: a v0.2 reply
+    ]
+    with gateway(settings, ai=defects(*found)) as client:
+        objects = client.post("/api/v1/detect", json={"image": "a"}).json()["objects"]
+    kinds = [(o["label"], o["kind"], o["kind_score"]) for o in objects]
+    assert kinds == [
+        ("defect", "retak", 0.91),
+        ("defect", "karat", 0.55),
+        ("defect", None, None),
+        ("window", None, None),
+    ]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"kind": "lubang", "kind_conf": 0.9}, {"kind": "retak", "kind_conf": 1.5}, {"kind": "Karat"}],
+)
+def test_a_defect_kind_outside_the_contract_is_a_bad_answer(settings, bad):
+    with gateway(settings, ai=defects({**DEFECT, **bad})) as client:
+        r = client.post("/api/v1/detect", json={"image": "a"})
+    assert error(r) == (502, "ai_bad_response")
 
 
 def test_a_detector_answer_in_the_wrong_shape(settings):

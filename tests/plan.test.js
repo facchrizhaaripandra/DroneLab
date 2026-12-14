@@ -176,3 +176,18 @@ test('commandParts: a /command reply with several scripts loads as parts, else t
   assert.deepEqual(commandParts({ ok: true, script: '', scripts: [] }), []);
   assert.deepEqual(commandParts(null), []);
 });
+
+test('replan (contract v0.3): button label per mission, editor lines for meta.method = "replan"', async () => {
+  const { replanLabel, planForEditor: show } = await import('../src/gateway.js');
+  assert.equal(replanLabel('m3_agri'), 'Tambal');
+  assert.equal(replanLabel('m4_delivery'), 'Rencanakan ulang');
+  assert.equal(replanLabel('m5_inspeksi'), 'Rencanakan ulang');
+  assert.equal(replanLabel('m1_sar'), null);
+  const meta = { planner: 'classical', method: 'replan' };
+  const some = show({ ok: true, script: 'takeoff(10);', stats: { length_m: 120, est_time_s: 60 }, meta });
+  assert.match(some.lines[0].text, /^Rencana ulang \(classical\): 120 m/);
+  const none = show({ ok: true, scripts: [], warnings: ['semua panel sudah terfoto'], meta });
+  assert.deepEqual(none.parts, []);
+  assert.match(none.lines[0].text, /tidak ada yang perlu diterbangkan lagi/);
+  assert.match(none.lines[1].text, /semua panel sudah terfoto/);
+});

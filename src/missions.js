@@ -92,6 +92,16 @@ export class MissionRun {
     return e;
   }
 
+  // Contract v0.3: role C's answer about an earlier photo (src/inspectai.js detectionEvent). It arrives later
+  // than the photo, so it gets the current time and keeps the photo's pose; not scored.
+  addDetection(e) {
+    if (!e || this.done) return null;
+    const ev = { t_ms: this.tMs, ...e };
+    this.log.push(ev);
+    this.onEvent(ev.type, ev);
+    return ev;
+  }
+
   step(dt, sim, batteryLevel, ringsPassed, ringsTotal) {
     if (this.done) return;
     if (!this.started) {

@@ -112,6 +112,7 @@ Satu dunia = pasangan `mission_id` + `variant`; id-nya `<mission_id>__<variant>`
 | `mark` | `pose`, `visible` |
 | `spray` | `pose`, `on` |
 | `zone_enter`, `zone_exit` | `pose`, `kind` (`nofly`, `fire`, `checkpoint`) |
+| `detection` (v0.3, M5) | `photo_t_ms` (foto yang dideteksi), `pose` (pose foto itu), `objects`: `[{label: "defect", score, box, kind, kind_score, world_pos}]` dari `/detect`; `world_pos` dari layanan C, atau perkiraan simulator (sinar kamera lewat pusat kotak ke kotak struktur). Tidak dinilai |
 | `wind` | `wind{speed, dir, gust}`; angin run itu, dipakai skor M3 |
 
 Entri yang tidak punya field wajib bagi scorer diabaikan saat penilaian.
@@ -151,7 +152,7 @@ Koneksi ditutup dengan kode 1008 bila run tidak ada atau asal ditolak.
 | `GET /api/v1/runs?limit=50` | run terbaru dengan status dan skor |
 | `GET /api/v1/runs/{id}` | `state`, `reason`, `transitions`, `result`, `config`, `limits` |
 | `GET /api/v1/runs/{id}/telemetry` | `{"log": [...]}`, urut `t_ms` (peristiwa sebelum sampel) |
-| `GET /api/v1/runs/{id}/report` | laporan inspeksi M5: `defects`, `coverage`, `panels`, `wrong_marks` |
+| `GET /api/v1/runs/{id}/report` | laporan inspeksi M5: `defects` (v0.3: juga `ai_kind`, `ai_kind_score`), `coverage`, `panels`, `wrong_marks`, `ai_kinds` (v0.3: `{right, total}`, jenis menurut AI yang benar dari cacat yang diklasifikasikan) |
 | `POST /api/v1/runs/{id}/replay` | hitung ulang dari log: `{"identical": true, "result": {...}}` |
 | `GET /api/v1/leaderboard?mission_id=&variant=&limit=10` | `[{"rank", "player", "score"}]`, hanya run selesai |
 
@@ -187,8 +188,15 @@ Gateway selalu menambahkan `params.limits` dan menimpa nilai dari klien:
  "spray_env": {"alt_min": 3, "alt_max": 8, "speed_max": 4},
  "swath_width": {"factor": 0.8, "min": 2, "max": 7},
  "max_statements": 60,
+ "inspect": {"panel_range": 12, "mark_range": 10, "near_band": 15,
+             "sharp_speed": 0.5, "sharp_speed_span": 2.5, "sharp_yaw_rate": 10, "sharp_yaw_span": 50,
+             "safe_min": null, "safe_max": null},
  "bounds": {"minX": -341, "maxX": 55, "minZ": -322, "maxZ": 74}}
 ```
+
+`inspect` (v0.3) berisi angka penilai M5 (`src/scoring.js` `INSPECT`). `safe_min`/`safe_max` diambil dari `config.mission.safe` dunia yang dikirim; nilainya `null` bila dunia itu tidak punya pita aman (contoh di atas adalah dunia M4).
+
+**M5 (v0.3).** Untuk `scenario: "m5_inspeksi"`, gateway menghapus `mission.defects` dari `world` sebelum meneruskannya ke planner, juga bila `world` dikirim oleh klien. Planner hanya mendapat `structure`, `panels`, `safe`, dan isi dunia lainnya. Run yang tersimpan tetap memuat letak cacat untuk penilaian.
 
 `bounds` berasal dari peta dunia (contoh di atas: `m4_delivery` varian `kota`) dan `null` bila run atau varian tidak disebut. Lebar semprot = `clamp(tinggi × factor, min, max)` meter.
 
@@ -206,6 +214,8 @@ Di M3, tombol "Tambal" di editor meminta `/plan` lagi dengan `params.progress`, 
 
 `values` adalah liter per sel dengan tata letak `src/agri.js` (indeks `i * rows + j`, `cols` sel di sumbu x, `rows` di sumbu z), dibulatkan ke 0,001 L; `origin` adalah sudut `min` lahan dan `cell` ukuran sel. `part_done` = jumlah bagian rencana yang sudah dijalankan di run ini, `elapsed_s` = waktu run, `battery` = sisa baterai (%). Gateway meneruskan `progress` apa adanya; grid yang tidak sama dengan lahan run ditolak planner dengan 400 `bad_request`.
 
+**Replan M4 dan M5 (v0.3).** Bentuk `progress`-nya ada di [`contract-v0.3.md`](../backend/contracts/contract-v0.3.md) bagian 2 dan 3: posisi drone sekarang, paket yang dibawa dan sudah diantar (M4), panel yang sudah terfoto dan hasil YOLO (M5). Gateway meneruskannya apa adanya; jawaban planner memakai `meta.method = "replan"`. Di simulator, tombol "Rencanakan ulang" di editor (tempat tombol "Tambal" M3) mengirimnya; tombol ini butuh run resmi. `detections` M5 adalah peristiwa `detection` run itu, digabung per posisi (< 1,5 m), dan `marked` benar bila ada `mark()` dalam 3 s sesudah fotonya dari tempat yang sama. Letak cacat sebenarnya tidak pernah dikirim.
+
 Dari planner: `{"waypoints": [{"id","x","y","z","speed","action","params"}], "stats": {"length_m","est_time_s","est_energy","coverage_pct","compute_ms"}}`, ditambah field opsional `script`, `scripts` (bagian berisi maksimal 60 pernyataan), `warnings`, dan `meta` (`planner`, `model_version`, `seed`). Field opsional yang tidak dikirim planner juga tidak muncul di jawaban gateway. `action` ∈ `fly`, `spray`, `drop`, `capture`, `hover`, `pickup`, `land`, `takeoff` (tiga terakhir sejak v0.2.2; sebelumnya `hover` + `params.op`).
 
 Gateway memeriksa `script` dan setiap bagian `scripts` dengan aturan yang sama seperti `src/dsl.js` (port Python di `backend/app/dsl.py`, batas `goto` = batas peta). Skrip yang tidak lolos tetap diteruskan, tetapi gateway menambahkan peringatan di `warnings`, misalnya `Gateway: skrip bagian 2 tidak lolos pemeriksaan DSL, baris 3: ...`.
@@ -215,7 +225,7 @@ Galat: penolakan planner (4xx dengan `{"error": {"code","message"}}`, misalnya 4
 ### Deteksi
 
 Deteksi dari simulator: `{"image": "<jpeg base64 640x360>", "mode": "normal" | "thermal", "camera_pose": {"pos", "quat", "fov"} (opsional)}`. `quat` = orientasi dunia kamera `[x, y, z, w]` (Three.js, arah pandang = −z), `fov` = FOV vertikal dalam derajat setelah zoom.
-Simulator mengirim satu gambar kamera drone setiap kali foto berhasil diambil (tombol F, `photo()` di skrip), bila server AI terhubung dan permintaan sebelumnya sudah dijawab. Kotak hasilnya tampil 3 s di popup kamera (atau layar penuh di mode kamera depan), dan satu baris masuk ke log editor. Hasil detektor tidak dinilai: skor tetap dari daftar `visible`, dan `detect("label")` di skrip tetap dihitung lokal.
+Simulator mengirim satu gambar kamera drone setiap kali foto berhasil diambil (tombol F, `photo()` di skrip), bila server AI terhubung dan permintaan sebelumnya sudah dijawab. Kotak hasilnya tampil 3 s di popup kamera (atau layar penuh di mode kamera depan), dan satu baris masuk ke log editor. Hasil detektor tidak dinilai: skor tetap dari daftar `visible`, dan `detect("label")` di skrip tetap dihitung lokal. Di M5 (v0.3) jawaban untuk sebuah foto dicatat sebagai peristiwa `detection`, dipakai untuk replan dan untuk jenis cacat menurut AI di laporan dan layar akhir. Kotak AI dicocokkan dengan cacat di foto yang sama bila IoU >= 0,1.
 Ke detektor: `{"frame_id", "image_b64", "camera_pose"}`; `camera_pose` bisa `null`, dan `mode` tidak diteruskan.
-Dari detektor: `{"frame_id", "detections": [{"cls", "conf", "bbox": [x1,y1,x2,y2] piksel, "world_pos"}]}`.
-Ke simulator: `{"objects": [{"label", "score", "box": [x,y,w,h] 0..1, "world_pos"}], "latency_ms", "model"}`.
+Dari detektor: `{"frame_id", "detections": [{"cls", "conf", "bbox": [x1,y1,x2,y2] piksel, "world_pos", "kind", "kind_conf"}]}`. `kind` (`"retak"` | `"karat"` | `null`) dan `kind_conf` (0..1) adalah tambahan opsional v0.3: jenis cacat dari tahap kedua layanan C untuk deteksi `defect`. Nilai di luar itu membuat jawaban ditolak (502 `ai_bad_response`).
+Ke simulator: `{"objects": [{"label", "score", "box": [x,y,w,h] 0..1, "world_pos", "kind", "kind_score"}], "latency_ms", "model"}`. `kind` dan `kind_score` bernilai `null` bila detektor tidak mengirimnya.

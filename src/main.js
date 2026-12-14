@@ -6,6 +6,7 @@ import { STEP } from "./config.js";
 import { Flight, ALT_GRACE, ALT_FAIL } from "./flight.js";
 import { ZOOM, THERMAL_FILTER } from "./camera-model.js";
 import { DETECT_SIZE, DETECT_JPEG_QUALITY, DETECT_SHOW_MS, detectBoxes, detectPose, createDetectGate } from "./detector.js";
+import { detectionEvent, deliveryProgress, inspectionProgress } from "./inspectai.js";
 import { heatAt, HEAT_RATE, FIRE_WARN } from "./fire.js";
 import { randomWind, windText } from "./sky.js";
 const GIMBAL_RATE = 45; // derajat per detik, kecepatan gimbal drone konsumen (sekitar 20-100)
@@ -25,6 +26,9 @@ import { parseNatural } from "./nlparse.js";
 import { canSee } from "./vision.js";
 import { swathWidth } from "./agri.js";
 import { inspectionReport } from "./scoring.js";
+import { missionDebrief } from "./debrief.js";
+import { loadKg, loadFactors } from "./load.js";
+import { drawDebriefMap } from "./debriefview.js";
 import {
   mainMenuSpec,
   missionSpec,
@@ -66,6 +70,7 @@ import {
   nextPart,
   planParams,
   planProgress,
+  replanLabel,
 } from "./gateway.js";
 import { events } from "./events.js";
 
@@ -231,7 +236,8 @@ function doAction(name, arg) {
     const msg = run.photo(sim, thermal);
     if (msg && msg.startsWith("Foto #")) {
       hud.flash();
-      wantDetect();
+      wantDetect(run);
+      wantThumb(run);
     }
     return msg;
   }
@@ -267,9 +273,13 @@ detectCanvas.height = DETECT_SIZE.h;
 const detectCtx = detectCanvas.getContext("2d");
 const detectPos = new THREE.Vector3();
 const detectQuat = new THREE.Quaternion();
-let detectWanted = null; // { thermal } menunggu frame berikutnya
-function wantDetect() {
-  if (gateway.ai && drone.cameraOk && !detectGate.busy) detectWanted = { thermal };
+let detectWanted = null; // { thermal, photo, run } menunggu frame berikutnya
+// photo + run (M5, kontrak v0.3): event foto yang dideteksi; jawabannya dicatat sebagai event 'detection'.
+function wantDetect(run = null) {
+  if (!gateway.ai || !drone.cameraOk || detectGate.busy) return;
+  const e = run && run.log[run.log.length - 1];
+  const photo = session && session.def.id === "m5_inspeksi" && e && e.type === "photo" ? e : null;
+  detectWanted = { thermal, photo, run: photo ? run : null };
 }
 function captureDetect(fpv) {
   const want = detectWanted;
@@ -287,7 +297,38 @@ function captureDetect(fpv) {
     const line = detectGate.end(r);
     if (line) editor.logText(line.text, line.kind);
     if (r.ok) hud.showDetections(detectBoxes(r), fpv, DETECT_SHOW_MS);
+    if (r.ok && want.photo && session && session.run === want.run) {
+      const ev = want.run.addDetection(detectionEvent(want.photo, r.objects, want.run.config.mission.structure));
+      const kinds = ev ? ev.objects.filter((o) => o.kind).map((o) => `${o.kind} ${Math.round((o.kind_score || 0) * 100)}%`) : [];
+      if (kinds.length) editor.logText(`AI: jenis cacat ${kinds.join(", ")}`, "info");
+    }
   });
+}
+
+// ---- bukti foto M5 untuk layar akhir (debriefview.js): gambar kecil dari foto pertama yang memuat tiap cacat ----
+// Disimpan di session.thumbs (t_ms foto -> data URL JPEG), hanya di peramban ini; diambil di frame() berikutnya.
+const THUMB_W = 320, THUMB_H = 180;
+const thumbCanvas = document.createElement("canvas");
+thumbCanvas.width = THUMB_W;
+thumbCanvas.height = THUMB_H;
+const thumbCtx = thumbCanvas.getContext("2d");
+let thumbWanted = null; // { t_ms, thermal }
+function wantThumb(run) {
+  if (!session || session.def.id !== "m5_inspeksi" || !drone.cameraOk) return;
+  const e = run.log[run.log.length - 1];
+  if (!e || e.type !== "photo") return;
+  const fresh = (e.visible || []).some((v) => v.label === "defect" && v.dist <= 10 && !session.thumbDefects.has(v.id));
+  if (!fresh) return;
+  for (const v of e.visible) if (v.label === "defect" && v.dist <= 10) session.thumbDefects.add(v.id);
+  thumbWanted = { t_ms: e.t_ms, thermal };
+}
+function captureThumb() {
+  const want = thumbWanted;
+  thumbWanted = null;
+  renderer.render(scene, drone.pipCamera);
+  thumbCtx.filter = want.thermal ? THERMAL_FILTER : "none";
+  thumbCtx.drawImage(renderer.domElement, 0, 0, THUMB_W, THUMB_H);
+  session.thumbs.set(want.t_ms, thumbCanvas.toDataURL("image/jpeg", 0.8));
 }
 
 const editor = createEditor(stage, {
@@ -339,28 +380,45 @@ function runScript(src, stepMode) {
   if (stepMode) commander.resume();
 }
 
+// Tooltip of the replan button in M4/M5 (M3 keeps the editor's own "Tambal" text).
+const REPLAN_TITLE = {
+  m4_delivery: "Minta rute baru dari posisi sekarang untuk paket yang belum diantar",
+  m5_inspeksi: "Minta rute baru dari posisi sekarang: foto dekat cacat yang belum ditandai, lalu panel yang belum terfoto",
+};
+
 // Route planning: the planner (role B) answers through the gateway; the route lands in the editor to check first.
-// It gets this run's wind (R10). patch = true (M3 "Tambal"): it also gets the dose already on the field
-// (params.progress) and answers only with lanes over the cells still short of dose.
+// It gets this run's wind (R10). patch = true: a replan from the real state (params.progress). M3 "Tambal":
+// the dose already on the field, the planner answers only with lanes over the cells still short of dose.
+// M4/M5 "Rencanakan ulang" (contract v0.3): position, parcels or panels done, and the AI's detections.
 async function planRoute(patch = false) {
   if (!session || session.kind !== "mission") {
     editor.logText("Rencanakan jalur hanya dipakai di misi", "warn");
     return;
   }
   const params = planParams(session, gateway.official, config.wind);
+  const run = session.run;
+  const label = replanLabel(session.def.id);
   if (patch) {
-    const run = session.run;
-    if (!run.agri) return editor.logText("Tambal hanya dipakai di misi penyiraman", "warn");
+    if (!label) return editor.logText("Misi ini tidak punya rencana ulang", "warn");
     if (!params.run_id)
-      return editor.logText("Tambal butuh run resmi: mulai misi saat gateway tersambung", "warn");
-    if (run.agri.total <= 0)
-      return editor.logText("Belum ada semprotan di lahan: pakai Rencanakan jalur dulu", "warn");
-    params.progress = planProgress(run, session.partsFlown, session.battery.level);
+      return editor.logText(`${label} butuh run resmi: mulai misi saat gateway tersambung`, "warn");
+    if (run.done) return editor.logText("Misi sudah selesai", "warn");
+    if (run.agri) {
+      if (run.agri.total <= 0)
+        return editor.logText("Belum ada semprotan di lahan: pakai Rencanakan jalur dulu", "warn");
+      params.progress = planProgress(run, session.partsFlown, session.battery.level);
+    } else if (session.def.id === "m4_delivery") {
+      params.progress = deliveryProgress(run, session.partsFlown, session.battery.level, sim.pos);
+    } else {
+      params.progress = inspectionProgress(run, session.partsFlown, session.battery.level, sim.pos);
+    }
   }
   editor.logText(
-    patch
-      ? "Meminta tambalan ke planner dari dosis yang sudah jatuh..."
-      : "Meminta rencana jalur ke planner...",
+    !patch
+      ? "Meminta rencana jalur ke planner..."
+      : run.agri
+        ? "Meminta tambalan ke planner dari dosis yang sudah jatuh..."
+        : "Meminta rencana ulang ke planner dari keadaan sekarang...",
   );
   const r = await gateway.plan({
     scenario: session.def.id,
@@ -764,9 +822,12 @@ async function startMission(def, variant) {
     battery: new Battery(config.battery),
     extraBoxes: [],
     marks: [],
+    thumbs: new Map(), // M5: foto bukti untuk layar akhir
+    thumbDefects: new Set(),
     partsFlown: 0, // planned parts started in this run (params.progress.part_done)
   };
-  editor.setPatchable(!!run.agri); // M3: "Tambal" replans from the dose already on the field
+  // M3 "Tambal" replans from the dose already on the field; M4/M5 "Rencanakan ulang" from the real state (v0.3)
+  editor.setPatchable(!!replanLabel(def.id), replanLabel(def.id) || undefined, REPLAN_TITLE[def.id]);
   enterPlay(
     HINT_CONTEXT[def.id] || "latihan",
     variant && def.variants && def.variants.length > 1
@@ -931,13 +992,22 @@ async function endMission() {
   }
   drone.setSpray(false);
   setThermal(false);
+  thumbWanted = null;
+  let debrief = null;
+  try {
+    debrief = missionDebrief(session.def.id, config, run.log, run.tMs / 1000);
+    debrief.thumbs = session.thumbs;
+  } catch (err) {
+    console.warn("rekaman misi gagal dibuat", err); // the score card still shows
+  }
   menu.open(
     resultSpec(session.def, run.reason, res, official, {
       retry: () => startMission(session.def, session.variant),
       missions: showMissions,
       main: showMain,
-    }),
+    }, debrief),
   );
+  if (debrief) drawDebriefMap(document.getElementById("dbf-map"), config, debrief);
 }
 
 // ---- discrete input events ----
@@ -1111,6 +1181,7 @@ function frame(now) {
         session.run.grab.step(STEP, sim); // M4 gripper after P: a few seconds, the sticks wait
       else if (autopilot.active) autopilot.step(sim);
       else sim.applyAction(input.action); // single entry point for every input source
+      loadFactors(loadKg(session.run), session.battery.level, sim.load); // beban dan baterai lemah memotong laju (load.js); headless.js sama
       sim.step(STEP, physics);
       world.update(sim.pos);
       fireStep(STEP);
@@ -1129,7 +1200,7 @@ function frame(now) {
             sim.vel[1],
             sim.vel[2] - sim.windVel[1],
           ),
-          /* menahan angin = boros baterai */ run.payloadKg,
+          /* menahan angin = boros baterai */ sim.load.kg, // paket M4 dan air tangki M3
           sim.damage.fx.drainMul,
         );
         run.step(
@@ -1195,6 +1266,7 @@ function frame(now) {
     session.run.gimbalRoll = drone.gimbalRoll;
   }
   if (detectWanted && drone.cameraOk && (state === "play" || state === "paused")) captureDetect(fpv);
+  if (thumbWanted && session && drone.cameraOk && (state === "play" || state === "paused")) captureThumb();
   if (fpv) {
     const pc = drone.pipCamera;
     if (drone.cameraOk) {
@@ -1307,6 +1379,11 @@ function updateHud(now) {
       wind: config.wind,
       windVel: sim.windVel,
       rotors: sim.damage.rotors,
+      damage: sim.damage, // panel drone: baling-baling, batas laju, pengali drain baterai
+      batteryCfg: config.battery,
+      payloadKg: sim.load.kg, // paket M4 dan air tangki M3 (load.js)
+      load: sim.load,
+      yawRate: sim.yawRate,
       fps,
       ms: msAvg,
       quality: aq.level ? aq.name : "",

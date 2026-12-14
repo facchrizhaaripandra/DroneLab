@@ -32,15 +32,67 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05090c; }
 .row { display: flex; justify-content: space-between; align-items: baseline; }
 
 /* Telemetry: the instrument the pilot reads most. Values large, labels small. */
-#telem { left: 64px; top: 36px; width: 210px; height: 177px; padding: 10px 14px 8px; }
-#telem h2, #status h2, #side h2 { margin: 0 0 4px; font-size: 13px; font-weight: 400; color: var(--steel); letter-spacing: 0.02em; }
-#telem .row { height: 29px; font-size: 24px; font-weight: 600; }
-#telem .row span:first-child { font-size: 14px; font-weight: 400; color: var(--steel); }
-#telem .row:last-child { height: 24px; align-items: center; }
-#telem .low { color: var(--warn); } #telem .crit { color: var(--bad); }
-#telem .warrow { display: inline-block; font-size: 17px; color: var(--steel); }
-#telem .dmg { display: grid; grid-template-columns: repeat(2, 16px); gap: 3px; }
-#telem .dmg i { width: 16px; height: 9px; border-radius: 2px; display: block; }
+#telem { left: 64px; top: 36px; width: 250px; height: 228px; padding: 10px 12px 8px; }
+#telem h2, #status h2, #side h2, #loadp h2 { margin: 0 0 4px; font-size: 13px; font-weight: 400; color: var(--steel); letter-spacing: 0.02em; }
+#telem .warrow { display: inline-block; font-size: 15px; color: var(--steel); }
+#telem .low, #loadp .low { color: var(--warn); } #telem .crit, #loadp .crit { color: var(--bad); }
+
+/* Drone panel (dronepanel.js): propellers seen from above, battery cell with the return line, speed arc. */
+#telem .dp { display: grid; grid-template-columns: 98px 1fr; gap: 10px; }
+#telem .dp-rot svg { display: block; width: 98px; height: 98px; }
+#telem .arm { stroke: #56717f; stroke-width: 5; }
+#telem .body { fill: #24353f; stroke: #56717f; }
+#telem .nose { fill: var(--signal); }
+#telem .rot .ring { fill: none; stroke: #3ccf8e; stroke-width: 3; }
+#telem .rot text { font: 600 11px var(--face); fill: #3ccf8e; text-anchor: middle; }
+#telem .rot .x { stroke: #ff5a4e; stroke-width: 3; display: none; }
+#telem .rot.damaged .ring { stroke: #ffc247; stroke-dasharray: 6 4; }
+#telem .rot.damaged text { fill: #ffc247; }
+#telem .rot.broken .ring { stroke: #ff5a4e; fill: rgba(255, 90, 78, 0.15); }
+#telem .rot.broken .x { display: inline; }
+#telem .pull { stroke: #ffc247; stroke-width: 2.5; fill: none; }
+#telem .dp-sub { font-size: 12px; color: var(--steel); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#t-lift { margin-top: 4px; }
+#telem .dp-sub.warn { color: var(--warn); } #telem .dp-sub.bad { color: var(--bad); }
+#telem .dp-l { font-size: 11px; color: var(--steel); }
+#telem .bat { display: block; width: 116px; height: 24px; margin: 1px 0 1px; overflow: visible; }
+#telem .bat .shell { fill: none; stroke: #56717f; stroke-width: 1.5; } #telem .bat .tip { fill: #56717f; }
+#bat-fill { fill: #3ccf8e; } #bat-fill.low { fill: #ffc247; } #bat-fill.crit { fill: #ff5a4e; }
+#bat-res { stroke: var(--signal); stroke-width: 2.5; }
+#telem .dp-r .row { align-items: baseline; gap: 6px; justify-content: flex-start; margin-bottom: 4px; }
+#telem .dp-r .row b { font-size: 20px; font-weight: 700; }
+#telem .dp-r .row small { font-size: 12px; color: var(--steel); }
+#telem .dp-r .row small.crit { color: var(--bad); font-weight: 600; }
+#telem .spd { display: block; width: 116px; height: 47px; }
+#telem .spd path { fill: none; stroke-width: 8; }
+#telem .spd .track { stroke: rgba(255, 255, 255, 0.1); }
+#telem .spd .lock { stroke: rgba(255, 90, 78, 0.55); stroke-dasharray: 0 100; }
+#telem .spd .val { stroke: #3ccf8e; stroke-dasharray: 0 100; }
+#telem .spd text { font: 700 18px var(--face); fill: var(--ink); text-anchor: middle; }
+#telem .dp-foot { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(190, 220, 240, 0.12); font-size: 12px; color: var(--steel); }
+#telem .dp-foot b { font-size: 15px; color: var(--ink); font-weight: 600; }
+
+/* Mission load panel: M3 tank, M4 parcel, M5 distance to the facade. Hidden in missions without one. */
+#loadp { display: none; left: 64px; top: 276px; width: 250px; padding: 10px 12px; }
+#loadp .lp { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; }
+#loadp svg { width: 40px; height: 52px; display: block; }
+#loadp b { display: block; font-size: 20px; font-weight: 700; }
+#loadp small { display: block; font-size: 12px; color: var(--steel); }
+#loadp small.on { color: #7fe3ff; } #loadp small.ok { color: #3ccf8e; }
+#loadp .tank .shell { fill: none; stroke: #56717f; stroke-width: 1.5; }
+#loadp .tank .water { fill: #4f9fe0; } #loadp .tank .water.low { fill: #ffc247; }
+#loadp .crate .hook { fill: #56717f; } #loadp .crate .rope { stroke: #9fb3c1; stroke-dasharray: 2 2; }
+#loadp .crate .box { fill: #a8743a; } #loadp .crate .tape { fill: #e8c48a; }
+#loadp .pk { display: flex; gap: 4px; margin-top: 5px; }
+#loadp .pk i { flex: 1; height: 8px; border-radius: 2px; border: 1px dashed #56717f; }
+#loadp .pk i.done { background: #3ccf8e; border: 0; } #loadp .pk i.carried { background: #a8743a; border: 0; }
+#loadp .fb { position: relative; height: 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); margin: 6px 0 3px; }
+#loadp .fb .band { position: absolute; top: 0; bottom: 0; background: rgba(60, 207, 142, 0.45); }
+#loadp .fb .mk { position: absolute; top: -4px; width: 3px; height: 20px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+#loadp .fl { display: flex; justify-content: space-between; font-size: 11px; color: var(--steel); margin-bottom: 4px; }
+#loadp .row { gap: 8px; }
+#loadp .row b.ok { color: #3ccf8e; } #loadp .row b.near { color: var(--bad); } #loadp .row b.far { color: var(--warn); }
+#rotorwarn { display: none; left: 380px; top: 504px; width: 520px; padding: 12px 16px; text-align: center; font-size: 18px; font-weight: 700; color: #fff; background: rgba(170, 30, 20, 0.85); border-color: #ff5a4a; }
 
 /* Objective: centred, the one panel with an orange progress line. */
 #goal { left: 450px; top: 36px; width: 380px; min-height: 120px; text-align: left; }
@@ -171,6 +223,40 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05090c; }
 #menu .grade.g-none { background: transparent; color: var(--steel); border: 1px solid var(--edge); }
 #menu .meter { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 #menu .meter i { display: block; height: 100%; background: var(--signal); }
+
+/* Result screen with the mission debrief (debriefview.js): score and mission panel left, flight map right. */
+#menu .dbf { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 24px; align-items: start; }
+#menu .dbf-r { position: sticky; top: 0; }
+#menu .dbf-r canvas { display: block; border-radius: 8px; }
+#menu .dbf-ms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+#menu .dbf-m { padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+#menu .dbf-m small { display: block; font-size: 12px; color: var(--steel); }
+#menu .dbf-m b { font-size: 22px; font-weight: 700; }
+#menu .dbf-tl { position: relative; height: 14px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#menu .dbf-tl i { position: absolute; top: 0; bottom: 0; }
+#menu .dbf-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 3px; }
+#menu .dbf-legend { margin: 6px 0 0; font-size: 12px; color: var(--steel); }
+#menu .dbf-legend span { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 8px; border-radius: 2px; vertical-align: -1px; }
+#menu .dbf-legend span:first-child { margin-left: 0; }
+#menu .k-spray { background: #3ccf8e; } #menu .k-refill { background: #4f9fe0; } #menu .k-swap { background: #f2c14e; }
+#menu .k-track { background: #ffb35c; } #menu .k-sprayline { background: #7fe3ff; } #menu .k-c1 { background: #d9a93a; } #menu .k-c2 { background: #3ccf8e; } #menu .k-c3 { background: #ff5a4e; }
+#menu .k-pickup { background: #ffc247; border-radius: 50%; } #menu .k-drop { border: 2px solid #3ccf8e; border-radius: 50%; box-sizing: border-box; } #menu .k-defect { background: #ff5a4e; border-radius: 50%; }
+#menu .k-ok { background: #3ccf8e; } #menu .k-tight { background: #f2c14e; } #menu .k-late { background: #ff5a4e; }
+#menu .dbf-leg { display: grid; grid-template-columns: 190px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px; border-bottom: 1px solid rgba(190, 220, 240, 0.1); }
+#menu .dbf-leg small { display: block; font-size: 12px; color: var(--steel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .dbf-leg .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+#menu .dbf-leg .bar i { display: block; height: 100%; }
+#menu .dbf-leg .bar.ok i { background: #3ccf8e; } #menu .dbf-leg .bar.tight i { background: #f2c14e; } #menu .dbf-leg .bar.late i { background: #ff5a4e; }
+#menu .dbf-leg .num { text-align: right; font-weight: 600; white-space: nowrap; }
+#menu .dbf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#menu .dbf-card { font-size: 13px; }
+#menu .dbf-card img, #menu .dbf-card .ph { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; margin-bottom: 4px; object-fit: cover; }
+#menu .dbf-card .ph { display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(143, 163, 177, 0.4); color: var(--dim); box-sizing: border-box; }
+#menu .dbf-card b { display: block; font-weight: 600; }
+#menu .dbf-card small { display: block; color: var(--steel); font-size: 12px; }
+#menu .dbf-card.none b { color: var(--steel); }
+#menu .dbf-card small.ai.ok { color: #3ccf8e; }
+#menu .dbf-card small.ai.bad { color: #ff8a7a; }
 
 /* Help: action, keyboard keys, controller buttons. */
 #menu table.help { font-size: 14px; }

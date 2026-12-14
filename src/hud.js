@@ -4,6 +4,9 @@
 // Rect (stage px) where the drone camera is rendered under the transparent PIP panel.
 import { createMinimap } from './minimap.js';
 import { HOT_S } from './parcelpick.js';
+import { PHYS } from './config.js';
+import { esc } from './ui.js';
+import { homeReserve, flightLeftS, rotorPanel, loadPanel, speedCapText, mmss } from './dronepanel.js';
 
 export const PIP_VIEW = { x: 954, y: 468, w: 254, h: 140 };
 
@@ -25,12 +28,29 @@ function fmtTime(sec) {
 export function createHud(root, config) {
   const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   root.innerHTML = `
-    <div id="telem" class="panel"><h2>Telemetri</h2>
-      <div class="row mono"><span>ALT</span><span id="t-alt"></span></div>
-      <div class="row mono"><span>SPD</span><span id="t-spd"></span></div>
-      <div class="row mono"><span>BAT</span><span id="t-bat"></span></div>
-      <div class="row mono"><span>ANGIN</span><span><b id="t-wa" class="warrow">↑</b> <span id="t-wind"></span></span></div>
-      <div class="row"><span>Baling</span><span id="t-dmg" class="dmg"></span></div></div>
+    <div id="telem" class="panel"><h2>Drone</h2>
+      <div class="dp">
+        <div class="dp-rot"><svg viewBox="0 0 100 100" aria-label="Baling-baling">
+          <line x1="24" y1="24" x2="76" y2="76" class="arm"/><line x1="76" y1="24" x2="24" y2="76" class="arm"/>
+          <rect x="39" y="38" width="22" height="26" rx="5" class="body"/><polygon points="50,30 44,39 56,39" class="nose"/>
+          ${[[24, 24], [76, 24], [24, 76], [76, 76]].map(([x, y], i) => `<g id="rt${i}"><circle cx="${x}" cy="${y}" r="20" class="ring"/><path d="M${x - 9} ${y - 9}L${x + 9} ${y + 9}M${x + 9} ${y - 9}L${x - 9} ${y + 9}" class="x"/><text x="${x}" y="${y + 4}">100</text></g>`).join('')}
+          <path id="rt-pull" d="" class="pull"/></svg></div>
+        <div class="dp-r">
+          <div class="dp-l">Baterai</div>
+          <svg viewBox="0 0 124 26" class="bat"><rect x="1" y="1" width="114" height="24" rx="4" class="shell"/><rect x="116" y="8" width="6" height="10" rx="1" class="tip"/>
+            <rect id="bat-fill" x="4" y="4" width="108" height="18" rx="2"/><line id="bat-res" x1="0" y1="-2" x2="0" y2="28"/></svg>
+          <div class="row"><b id="t-bat"></b><small id="t-batleft"></small></div>
+          <div class="dp-l">Kecepatan</div>
+          <svg viewBox="0 0 124 50" class="spd"><path d="M10 46 A52 52 0 0 1 114 46" pathLength="100" class="track"/>
+            <path id="spd-lock" d="M10 46 A52 52 0 0 1 114 46" pathLength="100" class="lock"/><path id="spd-arc" d="M10 46 A52 52 0 0 1 114 46" pathLength="100" class="val"/>
+            <text id="t-spd" x="62" y="44"></text></svg>
+          <div id="t-cap" class="dp-sub"></div>
+        </div>
+      </div>
+      <div id="t-lift" class="dp-sub"></div>
+      <div class="dp-foot"><span>ALT <b id="t-alt"></b></span><span>ANGIN <b id="t-wa" class="warrow">↑</b> <b id="t-wind"></b></span></div></div>
+    <div id="loadp" class="panel"></div>
+    <div id="rotorwarn" class="panel"></div>
     <div id="goal" class="panel"><h1 id="g-title">Latihan terbang</h1>
       <div class="big" id="g-main"></div><div class="bar"><i id="g-bar"></i></div>
       <div id="g-cd" class="cd mono" hidden><span id="g-cd-l"></span><b id="g-cd-t"></b></div>
@@ -56,7 +76,7 @@ export function createHud(root, config) {
     <pre id="dbg" class="panel mono"></pre>`;
   const $ = (id) => root.querySelector('#' + id);
   const el = {
-    alt: $('t-alt'), spd: $('t-spd'), bat: $('t-bat'), wind: $('t-wind'), warrow: $('t-wa'), dmg: $('t-dmg'), main: $('g-main'), bar: $('g-bar'),
+    alt: $('t-alt'), spd: $('t-spd'), bat: $('t-bat'), batLeft: $('t-batleft'), batFill: $('bat-fill'), batRes: $('bat-res'), spdArc: $('spd-arc'), spdLock: $('spd-lock'), cap: $('t-cap'), lift: $('t-lift'), pull: $('rt-pull'), rotors: [0, 1, 2, 3].map((i) => $('rt' + i)), loadp: $('loadp'), rotorwarn: $('rotorwarn'), wind: $('t-wind'), warrow: $('t-wa'), main: $('g-main'), bar: $('g-bar'),
     time: $('g-time'), cd: $('g-cd'), cdL: $('g-cd-l'), cdT: $('g-cd-t'), hit: $('g-hit'), mode: $('g-mode'), ctl: $('s-ctl'), fps: $('s-fps'),
     title: $('g-title'), gw: $('s-gw'), ai: $('s-ai'), side: $('side'), sideRows: $('side-rows'),
     hint: $('hint'), toast: $('toast'), hold: $('hold'), dbg: $('dbg'), badges: $('badges'), zoomtag: $('zoomtag'), zoomfs: $('zoomfs'), altwarn: $('altwarn'), firewarn: $('firewarn'), waterwarn: $('waterwarn'), flash: $('flash'),
@@ -75,8 +95,87 @@ export function createHud(root, config) {
   let detTimer = 0;
   let lastHold = -1;
   let lastMode = '';
-  let lastDmg = '';
+  let lastDmg = '', lastLoad = '', lastRotorWarn = '', lastBat = '', lastSpd = '';
   let lastBadges = '';
+
+  // Panel drone (dronepanel.js menghitung angkanya): baling-baling dari atas, sel baterai dengan garis batas pulang,
+  // busur kecepatan dengan bagian yang terkunci oleh kerusakan; lalu panel beban misi dan peringatan baling patah.
+  function drawDrone(s, t) {
+    const rp = s.damage ? rotorPanel(s.damage) : null;
+    if (rp) {
+      const key = rp.health.map((h) => Math.round(h * 100)).join() + rp.pull;
+      if (key !== lastDmg) {
+        lastDmg = key;
+        rp.states.forEach((st, i) => {
+          const g = el.rotors[i];
+          g.setAttribute('class', 'rot ' + st);
+          g.querySelector('text').textContent = st === 'broken' ? '' : String(Math.round(rp.health[i] * 100));
+        });
+        const dir = { kanan: 'M62 51 H94', kiri: 'M38 51 H6', depan: 'M50 30 V4', belakang: 'M50 64 V96' }[rp.pull];
+        el.pull.setAttribute('d', dir ? dir + (rp.pull === 'kanan' ? 'M88 46 L94 51 L88 56' : rp.pull === 'kiri' ? 'M12 46 L6 51 L12 56' : rp.pull === 'depan' ? 'M45 10 L50 4 L55 10' : 'M45 90 L50 96 L55 90') : '');
+        el.lift.textContent = `angkat ${Math.round(rp.lift * 100)}%` + (rp.pull ? ` · tertarik ke ${rp.pull}` : '') + (rp.spin ? ' · berputar' : '');
+        el.lift.className = 'dp-sub ' + rp.level;
+        const w = rp.broken ? `Baling-baling patah (${rp.broken}): daya angkat ${Math.round(rp.lift * 100)}%. Segera mendarat` : '';
+        if (w !== lastRotorWarn) { lastRotorWarn = w; el.rotorwarn.textContent = w; el.rotorwarn.style.display = w ? 'block' : 'none'; }
+      }
+    }
+    const sc = speedCapText(s.damage ? s.damage.fx.speedScale : 1, s.load), cap = sc.cap;
+    const pos = t.pos || [0, 0, 0], payload = s.payloadKg || 0, mul = s.damage ? s.damage.fx.drainMul : 1;
+    const reserve = homeReserve(pos, s.batteryCfg, payload, mul, cap);
+    const level = s.battery, bk = `${Math.round(level)}|${Math.round(reserve)}|${payload}|${mul}`;
+    if (bk !== lastBat) {
+      lastBat = bk;
+      const cls = level <= reserve ? 'crit' : level < Math.max(30, reserve + 10) ? 'low' : 'ok';
+      el.batFill.setAttribute('width', String(Math.max(0, Math.min(1, level / 100)) * 108));
+      el.batFill.setAttribute('class', cls);
+      const rx = 4 + 108 * reserve / 100;
+      el.batRes.setAttribute('x1', rx.toFixed(1)); el.batRes.setAttribute('x2', rx.toFixed(1));
+      el.bat.textContent = `${Math.round(level)}%`;
+      el.bat.className = cls;
+      el.batLeft.textContent = cls === 'crit' ? 'pulang sekarang' : `~${mmss(flightLeftS(level, s.batteryCfg, payload, mul))} lagi`;
+      el.batLeft.className = cls;
+    }
+    const sk = `${t.speed.toFixed(1)}|${cap.toFixed(1)}|${sc.why.join()}`;
+    if (sk !== lastSpd) {
+      lastSpd = sk;
+      const v = Math.min(1, t.speed / PHYS.maxSpeed) * 100, c = Math.min(1, cap / PHYS.maxSpeed) * 100;
+      el.spdArc.style.strokeDasharray = `${v.toFixed(1)} 100`;
+      el.spdLock.style.strokeDasharray = `${(100 - c).toFixed(1)} 100`;
+      el.spdLock.style.strokeDashoffset = `${(-c).toFixed(1)}`;
+      el.spd.textContent = t.speed.toFixed(1);
+      el.cap.textContent = sc.why.length ? `m/s · batas ${cap.toFixed(1)} (${sc.why.join(', ')})` : `m/s · batas ${PHYS.maxSpeed}`;
+      el.cap.className = 'dp-sub' + (sc.why.includes('baling rusak') || sc.why.includes('baterai lemah') ? ' warn' : '');
+    }
+    drawLoad(loadPanel(s.run, pos, t.speed, s.yawRate || 0), s);
+  }
+
+  function drawLoad(p, s) {
+    let key = '', html = '';
+    if (p && p.kind === 'tank') {
+      key = `t${Math.round(p.liters)}|${p.spraying}|${p.pad}|${s.load ? s.load.kg.toFixed(1) : 0}`;
+      const lvl = Math.round(p.share * 40);
+      html = `<h2>Tangki air</h2><div class="lp"><svg viewBox="0 0 40 52" class="tank"><rect x="1" y="1" width="38" height="50" rx="7" class="shell"/>
+        <rect x="4" y="${48 - lvl}" width="32" height="${lvl}" rx="4" class="water${p.share < 0.15 ? ' low' : ''}"/></svg>
+        <div><b>${Math.round(p.liters)} L</b><small>dari ${p.capacity} L · ${(s.load ? s.load.kg : 0).toFixed(1)} kg</small>
+        <small class="${p.spraying ? 'on' : ''}">${p.pad ? p.pad + ' di H…' : p.spraying ? `menyemprot ${p.flow} L/s` : `cukup ~${Math.floor(p.sprayLeftS)} s semprot`}</small></div></div>`;
+    } else if (p && p.kind === 'parcel') {
+      key = `p${p.states.join()}|${p.kg}`;
+      html = `<h2>Paket</h2><div class="lp"><svg viewBox="0 0 40 52" class="crate"><rect x="8" y="1" width="24" height="6" rx="2" class="hook"/>
+        ${p.carrying ? '<line x1="20" y1="7" x2="20" y2="20" class="rope"/><rect x="7" y="20" width="26" height="24" rx="2" class="box"/><rect x="18" y="20" width="4" height="24" class="tape"/>' : '<line x1="20" y1="7" x2="20" y2="14" class="rope"/>'}</svg>
+        <div><b>${p.carrying ? `${p.kg} kg` : 'kait kosong'}</b><small>${p.carrying ? `paket ${p.index + 1} · ke ${esc(p.dropName)}` : p.states.every((x) => x === 'done') ? 'semua terkirim' : `ambil paket ${p.index + 1}`}</small>
+        <span class="pk">${p.states.map((x) => `<i class="${x}"></i>`).join('')}</span></div></div>`;
+    } else if (p && p.kind === 'facade') {
+      const d = Math.min(15, p.dist), pos = (d / 15) * 100;
+      key = `f${p.dist.toFixed(1)}|${p.sharp}`;
+      html = `<h2>Jarak ke fasad</h2><div class="fb"><span class="band" style="left:${(p.min / 15) * 100}%;width:${((p.max - p.min) / 15) * 100}%"></span><span class="mk" style="left:${pos.toFixed(1)}%"></span></div>
+        <div class="fl"><span>0</span><span>${p.min}–${p.max} m aman</span><span>15+</span></div>
+        <div class="row"><b class="${p.band}">${p.dist > 99 ? '>99' : p.dist.toFixed(1)} m</b><small class="${p.sharp ? 'ok' : 'low'}">${p.sharp ? 'kamera tajam' : 'kamera goyang'}</small></div>`;
+    }
+    if (key === lastLoad) return;
+    lastLoad = key;
+    el.loadp.style.display = html ? 'block' : 'none';
+    el.loadp.innerHTML = html;
+  }
 
   function setHints(h) {
     const item = ([k, l]) => {
@@ -203,23 +302,13 @@ export function createHud(root, config) {
     update(s, now) {
       const t = s.tel;
       put(el.alt, `${t.alt.toFixed(1)} m`);
-      put(el.spd, `${t.speed.toFixed(1)} m/s`);
       // Angin: kecepatan saat ini (dengan hembusan); panah = arah tiupan relatif terhadap hidung drone (↑ = searah maju).
       const wv = s.windVel ? Math.hypot(s.windVel[0], s.windVel[1]) : 0;
       put(el.wind, s.wind && s.wind.speed >= 0.3 ? `${wv.toFixed(1)} m/s` : 'tenang');
       const rel = s.wind ? Math.round((((s.wind.dir - t.yaw) % 360) + 360) % 360 / 5) * 5 : 0;
       if (rel !== lastWindRel) { lastWindRel = rel; el.warrow.style.transform = `rotate(${rel}deg)`; }
       el.wind.classList.toggle('low', !!s.wind && s.wind.speed >= 8);
-      put(el.bat, `${Math.round(s.battery)}%`);
-      const bc = s.battery < 15 ? 'crit' : s.battery < 30 ? 'low' : '';
-      if (el.bat.className !== bc) el.bat.className = bc;
-      if (s.rotors) { // 4 squares (FL FR / RL RR), colour by health; rewritten only when a value changed
-        const key = s.rotors.map((h) => Math.round(h * 10)).join();
-        if (key !== lastDmg) {
-          lastDmg = key;
-          el.dmg.innerHTML = s.rotors.map((h) => `<i style="background:${h > 0.65 ? '#3ccf8e' : h > 0.05 ? '#ffc247' : '#ff5a4e'}" title="${Math.round(h * 100)}%"></i>`).join('');
-        }
-      }
+      drawDrone(s, t);
       put(el.main, s.goalText);
       el.main.style.fontSize = s.goalText.length > 70 ? '15px' : s.goalText.length > 40 ? '18px' : '';
       el.bar.style.width = `${s.progress * 100}%`;

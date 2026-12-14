@@ -90,3 +90,41 @@ def test_report_lists_every_defect_with_severity():
     assert report["defects"][1]["photo"] is None
     assert report["panels"] == {"covered": 2, "total": 2}
     assert report["wrong_marks"] == 0
+
+
+# ---- contract v0.3: role C's kinds in the report, never in the score ----
+def boxed_photo():
+    visible = [
+        {"label": "defect", "id": 1, "dist": 5, "area": 0.01, "box": [0.4, 0.4, 0.1, 0.1]},
+        {"label": "defect", "id": 2, "dist": 5, "area": 0.004, "box": [0.7, 0.2, 0.05, 0.08]},
+    ]
+    return event(1000, "photo", pos=(0, 5, -9.9), visible=visible, speed=0, yaw_rate=0)
+
+
+def detection(box, kind, kind_score, t=1500):
+    obj = {"label": "defect", "score": 0.8, "box": box, "kind": kind, "kind_score": kind_score}
+    return {**event(t, "detection", pos=(0, 5, -9.9)), "photo_t_ms": 1000, "objects": [obj]}
+
+
+def test_report_shows_the_kind_the_ai_gave_and_its_accuracy():
+    log = [
+        boxed_photo(),
+        mark(),
+        detection([0.41, 0.41, 0.1, 0.1], "karat", 0.6),  # defect 1 is a retak: wrong
+        detection([0.4, 0.39, 0.1, 0.1], "retak", 0.9, t=1600),  # more certain, right
+        detection([0.7, 0.2, 0.05, 0.08], "karat", 0.7, t=1700),  # defect 2: right
+        detection([0.1, 0.8, 0.05, 0.05], "retak", 0.99, t=1800),  # overlaps nothing
+        detection([0.7, 0.2, 0.05, 0.08], None, None, t=1900),  # not classified
+    ]
+    report = inspection_report(world(), log)
+    kinds = [(d["ai_kind"], d["ai_kind_score"]) for d in report["defects"]]
+    assert kinds == [("retak", 0.9), ("karat", 0.7)]
+    assert report["ai_kinds"] == {"right": 2, "total": 2}
+    no_ai = inspection_report(world(), [photo(), mark()])
+    assert no_ai["ai_kinds"] == {"right": 0, "total": 0}
+    assert no_ai["defects"][0]["ai_kind"] is None
+
+
+def test_detection_events_do_not_change_the_score():
+    extra = [detection([0.4, 0.4, 0.1, 0.1], "karat", 0.9), {"t_ms": 1600, "type": "detection"}]
+    assert run("m5_inspeksi", world(), [*FULL, *extra], finish(100_000))["score"] == 100

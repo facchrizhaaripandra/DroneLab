@@ -106,6 +106,9 @@ class InspectionReport(BaseModel):
     coverage: float
     panels: dict
     wrong_marks: int
+    ai_kinds: dict | None = (
+        None  # v0.3: {right, total} of the AI's retak/karat over classified defects
+    )
 
 
 class RunSummary(BaseModel):
@@ -207,6 +210,9 @@ class CameraPose(BaseModel):
     fov: Number
 
 
+DefectKind = Literal["retak", "karat"]  # the same names as config.mission.defects[].kind
+
+
 class DetectRequest(BaseModel):
     image: str = Field(min_length=1, max_length=8_000_000)  # base64 JPEG, 640 x 360
     mode: Literal["normal", "thermal"] = "normal"
@@ -220,6 +226,9 @@ class Detection(BaseModel):
     conf: Number
     bbox: Annotated[list[Number], Field(min_length=4, max_length=4)]
     world_pos: Vector | None = None
+    # v0.3: kind of a "defect" from role C's second stage (crop classifier); None otherwise
+    kind: DefectKind | None = None
+    kind_conf: Annotated[Number, Field(ge=0, le=1)] | None = None
 
 
 class DetectorReply(BaseModel):
@@ -235,6 +244,8 @@ class DetectedObject(BaseModel):
     score: float
     box: list[float]
     world_pos: list[float] | None = None
+    kind: DefectKind | None = None  # v0.3, "retak" | "karat" for a defect when the AI knows
+    kind_score: float | None = None
 
 
 class DetectResponse(BaseModel):

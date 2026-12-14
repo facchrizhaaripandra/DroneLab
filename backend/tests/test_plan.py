@@ -4,6 +4,7 @@ import json
 from contextlib import contextmanager
 
 import httpx
+import pytest
 from api_helpers import send_event, start, world_file
 from fastapi.testclient import TestClient
 
@@ -236,4 +237,120 @@ def test_progress_reaches_the_planner_unchanged(settings):
     assert r.status_code == 200
     assert r.json()["meta"]["method"] == "patch"
     assert r.json()["scripts"] == []
+    assert seen[0]["params"]["progress"] == progress
+
+
+# ---- v0.3: M5 inspection plans and M4/M5 replan ----
+INSPECT = {
+    "panel_range": 12,
+    "mark_range": 10,
+    "near_band": 15,
+    "sharp_speed": 0.5,
+    "sharp_speed_span": 2.5,
+    "sharp_yaw_rate": 10,
+    "sharp_yaw_span": 50,
+}
+M5 = {**PLAN, "scenario": "m5_inspeksi"}
+
+
+def test_the_m5_planner_never_sees_the_defects(settings):
+    seen, planner = recorder()
+    with gateway(settings, planner) as client:
+        run = start(client, "m5_inspeksi", "gedung")
+        client.post("/api/v1/plan", json={**M5, "params": {"run_id": run["run_id"]}})
+        client.post("/api/v1/plan", json={**M5, "params": {"variant": "jembatan-acak"}})
+        stored = client.get(f"/api/v1/runs/{run['run_id']}").json()["config"]
+    by_run, by_variant = seen
+    assert "defects" not in by_run["world"]["mission"]
+    assert "defects" not in by_variant["world"]["mission"]
+    # everything else of the run's world is sent
+    expected = {k: v for k, v in run["config"]["mission"].items() if k != "defects"}
+    assert by_run["world"]["mission"] == expected
+    assert len(by_run["world"]["mission"]["panels"]) == 24
+    assert {k: by_run["world"][k] for k in by_run["world"] if k != "mission"} == {
+        k: v for k, v in run["config"].items() if k != "mission"
+    }
+    # the stored run keeps its defects: the score needs them
+    assert stored["mission"]["defects"] == run["config"]["mission"]["defects"]
+
+
+def test_defects_in_a_world_sent_by_the_caller_are_dropped_too(settings):
+    seen, planner = recorder()
+    defects = [{"id": 1, "kind": "karat"}]
+    own = {"mission": {"panels": [], "defects": defects, "safe": {"min": 2, "max": 6}}}
+    with gateway(settings, planner) as client:
+        client.post("/api/v1/plan", json={**M5, "world": own})
+    assert seen[0]["world"] == {"mission": {"panels": [], "safe": {"min": 2, "max": 6}}}
+    assert own["mission"]["defects"]  # the caller's object is not changed
+
+
+def test_other_missions_keep_their_world_as_it_is(settings):
+    seen, planner = recorder()
+    own = {"mission": {"defects": ["not M5"], "field": {"min": [0, 0], "max": [4, 2], "cell": 2}}}
+    with gateway(settings, planner) as client:
+        client.post("/api/v1/plan", json={**PLAN, "world": own})
+    assert seen[0]["world"] == own
+
+
+def test_inspection_limits_carry_the_scorer_numbers_and_the_safe_band(settings):
+    seen, planner = recorder()
+    with gateway(settings, planner) as client:
+        client.post("/api/v1/plan", json={**M5, "params": {"variant": "gedung"}})
+        client.post("/api/v1/plan", json=M5)  # no world: no safe band is made up
+    assert seen[0]["params"]["limits"]["inspect"] == {**INSPECT, "safe_min": 3, "safe_max": 8}
+    assert seen[1]["params"]["limits"]["inspect"] == {
+        **INSPECT,
+        "safe_min": None,
+        "safe_max": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("mission", "variant", "progress"),
+    [
+        (
+            "m4_delivery",
+            "acak",
+            {
+                "part_done": 1,
+                "elapsed_s": 142.3,
+                "battery": 48,
+                "pos": [31.2, 12.0, -40.5],
+                "carrying": True,
+                "parcel_index": 1,
+                "parcels_done": [1],
+                "leg": {"kind": "drop", "parcel": 2, "left_s": 21.4},
+            },
+        ),
+        (
+            "m5_inspeksi",
+            "gedung",
+            {
+                "part_done": 1,
+                "elapsed_s": 210.0,
+                "battery": 41,
+                "pos": [4.0, 9.0, -8.5],
+                "panels_done": [1, 2, 3],
+                "detections": [
+                    {
+                        "world_pos": [-0.7, 8.2, -14.4],
+                        "kind": "retak",
+                        "kind_conf": 0.91,
+                        "conf": 0.78,
+                        "marked": True,
+                    }
+                ],
+            },
+        ),
+    ],
+)
+def test_replan_progress_of_m4_and_m5_reaches_the_planner_unchanged(
+    settings, mission, variant, progress
+):
+    seen, planner = recorder({**REPLY, "meta": {"method": "replan"}})
+    with gateway(settings, planner) as client:
+        run = start(client, mission, variant)
+        params = {"run_id": run["run_id"], "progress": progress}
+        r = client.post("/api/v1/plan", json={**PLAN, "scenario": mission, "params": params})
+    assert r.status_code == 200 and r.json()["meta"]["method"] == "replan"
     assert seen[0]["params"]["progress"] == progress
