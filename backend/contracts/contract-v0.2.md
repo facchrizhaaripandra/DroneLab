@@ -1,6 +1,6 @@
-# Contract v0.2.2
+# Contract v0.2.3
 
-**Status: disahkan 2026-12-12 oleh Peran A, B, dan C** (versi v0.2.2, tag git `contract-v0.2.2`). v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) dan v0.2.2 (2026-12-12) hanya menambah field atau nilai opsional, tidak ada yang dihapus atau diubah. Kontrak ini menggantikan v0.1 di `ATURAN_A_INFRASTRUKTUR_BACKEND.md`.
+**Status: v0.2.3 disahkan 2026-12-14 oleh Peran A, B, dan C** (tag git `contract-v0.2.3`; v0.2.2 disahkan 2026-12-12, tag `contract-v0.2.2`). v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) dan v0.2.2 (2026-12-12) hanya menambah field atau nilai opsional, tidak ada yang dihapus atau diubah. Kontrak ini menggantikan v0.1 di `ATURAN_A_INFRASTRUKTUR_BACKEND.md`.
 
 Perubahan berikutnya mengikuti aturan perubahan kontrak: Issue berlabel `contract`, persetujuan ketiga peran, tag git, lalu kabari grup. Catatan pengesahan v0.2.2: [`../../docs/koordinasi/2026-12-12-pengesahan-kontrak-v0.2.2.md`](../../docs/koordinasi/2026-12-12-pengesahan-kontrak-v0.2.2.md).
 
@@ -61,3 +61,18 @@ Galat layanan AI diperlakukan sama: 4xx diteruskan, 5xx menjadi 502 `ai_error`, 
 ## Penambahan v0.2.2 (aksi waypoint)
 
 `action` waypoint boleh juga `pickup`, `land`, dan `takeoff`, selain `fly`, `spray`, `drop`, `capture`, `hover`. Sebelumnya planner mengirim aksi itu sebagai `hover` dengan `params.op`. Selama satu versi, planner sebaiknya tetap mengirim `params.op` yang sama supaya konsumen lama (adaptor C) tidak rusak. Gateway tetap menolak nilai di luar daftar ini (`502 planner_bad_response`); jangan kirim nilai baru ke gateway yang masih v0.2.1.
+
+## Penambahan v0.2.3 (beban dan baterai lemah memotong laju)
+
+Disahkan 2026-12-14 oleh A, B, dan C. Tidak ada field API yang berubah; yang berubah adalah aturan terbang simulator, dengan angkanya di `sim-params.json` bagian `load` dan penjelasan `_doc.load_model`.
+
+| Butir | Isi | Yang terdampak |
+|---|---|---|
+| Beban | paket yang dibawa (M4) + air di tangki (M3; tangki penuh `water_kg_full` = 2 kg) | B |
+| Batas laju | `max_speed` x faktor kerusakan x (1 - `speed_loss` x min(1, beban / `max_load_kg`)) x faktor baterai; kecepatan naik memakai `climb_loss` | B |
+| Faktor baterai | 1 bila baterai >= `sag_from_pct` (30 %), lalu turun lurus ke `sag_min` (0,7) saat 0 % | B |
+| Baterai | air tangki ikut dihitung `drain_kg` | B |
+| `speed(v)` | tetap berarti v m/s selama v di bawah batas laju | B, C |
+| Batas kaki M4 | tidak berubah (dengan paket 1,5 kg batas laju 6,3 m/s, di atas 5 m/s yang diasumsikan) | B |
+
+Planner B dan adaptor C menaikkan `CONTRACT_VERSION` ke `0.2.3` setelah lingkungan RL dan model biaya rute memakai aturan ini (`planning/tests/test_rl.py::test_parity_tool_runs_one_case`).
