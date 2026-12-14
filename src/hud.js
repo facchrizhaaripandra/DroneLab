@@ -6,7 +6,7 @@ import { createMinimap } from './minimap.js';
 import { HOT_S } from './parcelpick.js';
 import { PHYS } from './config.js';
 import { esc } from './ui.js';
-import { homeReserve, flightLeftS, rotorPanel, loadPanel, mmss } from './dronepanel.js';
+import { homeReserve, flightLeftS, rotorPanel, loadPanel, speedCapText, mmss } from './dronepanel.js';
 
 export const PIP_VIEW = { x: 954, y: 468, w: 254, h: 140 };
 
@@ -119,7 +119,7 @@ export function createHud(root, config) {
         if (w !== lastRotorWarn) { lastRotorWarn = w; el.rotorwarn.textContent = w; el.rotorwarn.style.display = w ? 'block' : 'none'; }
       }
     }
-    const cap = rp ? rp.speedCap : PHYS.maxSpeed;
+    const sc = speedCapText(s.damage ? s.damage.fx.speedScale : 1, s.load), cap = sc.cap;
     const pos = t.pos || [0, 0, 0], payload = s.payloadKg || 0, mul = s.damage ? s.damage.fx.drainMul : 1;
     const reserve = homeReserve(pos, s.batteryCfg, payload, mul, cap);
     const level = s.battery, bk = `${Math.round(level)}|${Math.round(reserve)}|${payload}|${mul}`;
@@ -135,7 +135,7 @@ export function createHud(root, config) {
       el.batLeft.textContent = cls === 'crit' ? 'pulang sekarang' : `~${mmss(flightLeftS(level, s.batteryCfg, payload, mul))} lagi`;
       el.batLeft.className = cls;
     }
-    const sk = `${t.speed.toFixed(1)}|${cap.toFixed(1)}`;
+    const sk = `${t.speed.toFixed(1)}|${cap.toFixed(1)}|${sc.why.join()}`;
     if (sk !== lastSpd) {
       lastSpd = sk;
       const v = Math.min(1, t.speed / PHYS.maxSpeed) * 100, c = Math.min(1, cap / PHYS.maxSpeed) * 100;
@@ -143,20 +143,20 @@ export function createHud(root, config) {
       el.spdLock.style.strokeDasharray = `${(100 - c).toFixed(1)} 100`;
       el.spdLock.style.strokeDashoffset = `${(-c).toFixed(1)}`;
       el.spd.textContent = t.speed.toFixed(1);
-      el.cap.textContent = cap < PHYS.maxSpeed - 0.05 ? `m/s · batas ${cap.toFixed(1)} (baling rusak)` : `m/s · batas ${PHYS.maxSpeed}`;
-      el.cap.className = 'dp-sub' + (cap < PHYS.maxSpeed - 0.05 ? ' warn' : '');
+      el.cap.textContent = sc.why.length ? `m/s · batas ${cap.toFixed(1)} (${sc.why.join(', ')})` : `m/s · batas ${PHYS.maxSpeed}`;
+      el.cap.className = 'dp-sub' + (sc.why.includes('baling rusak') || sc.why.includes('baterai lemah') ? ' warn' : '');
     }
-    drawLoad(loadPanel(s.run, pos, t.speed, s.yawRate || 0));
+    drawLoad(loadPanel(s.run, pos, t.speed, s.yawRate || 0), s);
   }
 
-  function drawLoad(p) {
+  function drawLoad(p, s) {
     let key = '', html = '';
     if (p && p.kind === 'tank') {
-      key = `t${Math.round(p.liters)}|${p.spraying}|${p.pad}`;
+      key = `t${Math.round(p.liters)}|${p.spraying}|${p.pad}|${s.load ? s.load.kg.toFixed(1) : 0}`;
       const lvl = Math.round(p.share * 40);
       html = `<h2>Tangki air</h2><div class="lp"><svg viewBox="0 0 40 52" class="tank"><rect x="1" y="1" width="38" height="50" rx="7" class="shell"/>
         <rect x="4" y="${48 - lvl}" width="32" height="${lvl}" rx="4" class="water${p.share < 0.15 ? ' low' : ''}"/></svg>
-        <div><b>${Math.round(p.liters)} L</b><small>dari ${p.capacity} L</small>
+        <div><b>${Math.round(p.liters)} L</b><small>dari ${p.capacity} L · ${(s.load ? s.load.kg : 0).toFixed(1)} kg</small>
         <small class="${p.spraying ? 'on' : ''}">${p.pad ? p.pad + ' di H…' : p.spraying ? `menyemprot ${p.flow} L/s` : `cukup ~${Math.floor(p.sprayLeftS)} s semprot`}</small></div></div>`;
     } else if (p && p.kind === 'parcel') {
       key = `p${p.states.join()}|${p.kg}`;

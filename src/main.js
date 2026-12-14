@@ -26,6 +26,7 @@ import { canSee } from "./vision.js";
 import { swathWidth } from "./agri.js";
 import { inspectionReport } from "./scoring.js";
 import { missionDebrief } from "./debrief.js";
+import { loadKg, loadFactors } from "./load.js";
 import { drawDebriefMap } from "./debriefview.js";
 import {
   mainMenuSpec,
@@ -1151,6 +1152,7 @@ function frame(now) {
         session.run.grab.step(STEP, sim); // M4 gripper after P: a few seconds, the sticks wait
       else if (autopilot.active) autopilot.step(sim);
       else sim.applyAction(input.action); // single entry point for every input source
+      loadFactors(loadKg(session.run), session.battery.level, sim.load); // beban dan baterai lemah memotong laju (load.js); headless.js sama
       sim.step(STEP, physics);
       world.update(sim.pos);
       fireStep(STEP);
@@ -1169,7 +1171,7 @@ function frame(now) {
             sim.vel[1],
             sim.vel[2] - sim.windVel[1],
           ),
-          /* menahan angin = boros baterai */ run.payloadKg,
+          /* menahan angin = boros baterai */ sim.load.kg, // paket M4 dan air tangki M3
           sim.damage.fx.drainMul,
         );
         run.step(
@@ -1350,7 +1352,8 @@ function updateHud(now) {
       rotors: sim.damage.rotors,
       damage: sim.damage, // panel drone: baling-baling, batas laju, pengali drain baterai
       batteryCfg: config.battery,
-      payloadKg: run ? run.payloadKg : 0,
+      payloadKg: sim.load.kg, // paket M4 dan air tangki M3 (load.js)
+      load: sim.load,
       yawRate: sim.yawRate,
       fps,
       ms: msAvg,

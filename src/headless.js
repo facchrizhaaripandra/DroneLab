@@ -16,6 +16,7 @@ import { Autopilot } from './autopilot.js';
 import { Battery } from './battery.js';
 import { DroneDamage } from './damage.js';
 import { MissionRun } from './missions.js';
+import { loadKg, loadFactors } from './load.js';
 import { canSee } from './vision.js';
 import { makeWater, missionWaterZones } from './water.js';
 import { normalizeConfig } from './worldconfig.js';
@@ -115,10 +116,11 @@ export function runHeadless(missionId, config, script, { maxSeconds = 1200 } = {
     if (commander.state === 'running') commander.step(STEP, sim);
     else if (run.grab.active) run.grab.step(STEP, sim); // main.js: a manoeuvre started outside a command finishes on its own
     else sim.applyAction({ yaw: 0, climb: 0, strafe: 0, forward: 0 }); // nobody on the sticks
+    loadFactors(loadKg(run), battery.level, sim.load); // main.js: the same before sim.step
     sim.step(STEP, physics);
     battery.step(STEP, sim.mode !== 'landed',
       Math.hypot(sim.vel[0] - sim.windVel[0], sim.vel[1], sim.vel[2] - sim.windVel[1]),
-      run.payloadKg, sim.damage.fx.drainMul);
+      sim.load.kg, sim.damage.fx.drainMul);
     run.step(STEP, sim, battery.level, 0, 0);
     steps++;
     if (steps % SAMPLE_STEPS === 0 && !run.done) { // updateHud()

@@ -103,3 +103,14 @@ test('loadPanel: practice missions and no run show no load panel', () => {
   assert.equal(loadPanel(null, fakeSim.pos, 0, 0), null);
   assert.equal(loadPanel(new MissionRun('patroli', makeMissionConfig('patroli', 42)), [0, 0, 0], 0, 0), null);
 });
+
+test('speedCapText: combined cap and its causes, weakest first', async () => {
+  const { speedCapText } = await import('../src/dronepanel.js');
+  const { loadFactors, LOAD } = await import('../src/load.js');
+  assert.deepEqual(speedCapText(1, null), { cap: PHYS.maxSpeed, why: [] });
+  const l = loadFactors(LOAD.max_load_kg, 10);
+  const r = speedCapText(0.9, l);
+  assert.ok(Math.abs(r.cap - PHYS.maxSpeed * 0.9 * l.speedScale) < 1e-9);
+  assert.deepEqual(r.why, ['beban', 'baterai lemah', 'baling rusak']);
+  assert.deepEqual(speedCapText(1, loadFactors(1.5, 100)).why, ['beban']);
+});

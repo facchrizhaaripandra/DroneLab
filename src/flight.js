@@ -44,6 +44,7 @@ export class Flight {
     this.collision = false;        // true while touching a box
     this.collisionCount = 0;       // rising edges
     this.damage = null;            // DroneDamage (damage.js) or null for an undamageable drone
+    this.load = { speedScale: 1, climbScale: 1, kg: 0, sag: 1 }; // beban dan baterai lemah (load.js), diisi tiap langkah oleh pemanggil
     this.onDamage = null;          // called with the list of parts that changed state after an impact
     this.contact = { nx: 0, ny: 0, nz: 0, speed: 0 }; // hardest impact of the last step
     this.wind = null;              // { speed, dir, gust } or null; dir uses the yaw convention (direction it blows to)
@@ -126,14 +127,14 @@ export class Flight {
     let tvx = 0, tvy = 0, tvz = 0, tyaw = 0;
     if (this.mode === 'takeoff') {
       const rem = this.takeoffAlt - this.pos[1];
-      tvy = clamp(rem * 1.2, 0.3, P.takeoffSpeed) * fxd.climbScale - fxd.sink;
+      tvy = clamp(rem * 1.2, 0.3, P.takeoffSpeed) * fxd.climbScale * this.load.climbScale - fxd.sink;
       if (rem <= 0.05) this.mode = 'flying';
     } else if (this.mode === 'flying') {
-      const top = P.maxSpeed * fxd.speedScale;
+      const top = P.maxSpeed * fxd.speedScale * this.load.speedScale;
       const f = a.forward * top + fxd.driftForward, s = a.strafe * top + fxd.driftRight; // damage drift pushes even with sticks centered
       tvx = fx * f + rx * s;
       tvz = fz * f + rz * s;
-      tvy = a.climb * P.maxClimb * fxd.climbScale - fxd.sink;
+      tvy = a.climb * P.maxClimb * fxd.climbScale * this.load.climbScale - fxd.sink;
       tyaw = a.yaw * P.maxYawRate + fxd.yawBias;
     } else if (this.mode === 'landing') {
       tvy = -clamp(0.4 + (this.pos[1] - this.surfaceY()) * 1.1, 0.4, P.landSpeed);

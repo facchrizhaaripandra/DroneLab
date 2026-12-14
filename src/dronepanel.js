@@ -76,5 +76,14 @@ export function loadPanel(run, pos, speed, yawRate) {
   return null;
 }
 
+// Batas laju gabungan (m/s) dan penyebab utamanya, untuk busur kecepatan: kerusakan baling (damage.fx), beban dan
+// baterai lemah (load.js). Penyebab = faktor terkecil di bawah 0,99.
+export function speedCapText(damageScale = 1, load = null) {
+  const loadOnly = load ? load.speedScale / (load.sag || 1) : 1, sag = load ? load.sag || 1 : 1;
+  const cap = PHYS.maxSpeed * damageScale * loadOnly * sag;
+  const why = [['baling rusak', damageScale], ['beban', loadOnly], ['baterai lemah', sag]].filter(([, f]) => f < 0.99).sort((a, b) => a[1] - b[1]).map(([w]) => w);
+  return { cap, why };
+}
+
 // "3:40"
 export const mmss = (s) => { if (!Number.isFinite(s)) return '–'; const t = Math.max(0, Math.round(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };

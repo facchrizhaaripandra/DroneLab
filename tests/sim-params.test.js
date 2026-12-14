@@ -10,6 +10,7 @@ import { SPRAY_ENV, SWATH, swathWidth, FALL_SPEED, SPRAY_RADIUS_CELLS, MAX_SPRAY
 import { DEFAULT_BATTERY, BATTERY_SWAP } from '../src/battery.js';
 import { REFILL_RADIUS, M3_SCORE } from '../src/scoring.js';
 import { getMission } from '../src/catalog.js';
+import { LOAD } from '../src/load.js';
 
 const P = JSON.parse(readFileSync(new URL('../backend/contracts/sim-params.json', import.meta.url), 'utf8'));
 
@@ -54,4 +55,8 @@ test('M3 score numbers (R10) match the scorer and the mission par time', () => {
   assert.deepEqual(P.m3_score, M3_SCORE);
   assert.equal(getMission('m3_agri').par_time_s, P.m3_score.par_time_s);
   assert.equal(getMission('m3_agri').limit_s, P.m3_score.run_limit_s);
+});
+
+test('load model numbers (usulan 0.2.3) match load.js', () => {
+  assert.deepEqual(P.load, LOAD);
 });
