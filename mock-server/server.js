@@ -238,11 +238,11 @@ export function mockPlan(scenario, config, progress = null) {
 // goto() turns the drone toward its target while it is more than 3 m away, so it arrives facing the facade.
 // Low panels (bridges): the ring is flown at TRANSIT_Y at least, then the drone descends straight down at the
 // viewpoint (the heading stays) to PHOTO_Y and tilts the camera down. The planner does not get the 3D map, and
-// the ends of a bridge sit in the river bank under frames and posts up to about 9.5 m.
+// the banks at the ends of a bridge have frames, posts and trees up to about 11 m (17.5 m away from the ring).
 // Between panels it stays on a ring 7.5 m around the structure (corners included), so it never cuts
 // through it: panels are visited in angle order around the structure, starting from the side of H.
 const RING = INSPECT_STANDOFF + 3.5; // m from the facade, still inside the safe band
-const TRANSIT_Y = 10; // m, lowest height for moving between panels
+const TRANSIT_Y = 12; // m, lowest height for moving between panels (bridge banks: trees and frames up to 11.1 m)
 const PHOTO_Y = 6; // m, lowest photo height: a panel at -1 m is then about 8 m away, inside mark range 10 m
 function inspectPlan(m, progress) {
   const r1 = (v) => Math.round(v * 10) / 10;
@@ -250,21 +250,30 @@ function inspectPlan(m, progress) {
   const s = m.structure || { x: 0, z: 0, w: 0, d: 0 };
   const TAU = 2 * Math.PI;
   const angleOf = (x, z) => Math.atan2(z - s.z, x - s.x);
-  const start = angleOf(0, 0); // H
+  let from = progress && Array.isArray(progress.pos) ? progress.pos : [0, 0, 0]; // H, or the drone on a replan
+  // A replan may start inside the ring (at a viewpoint 4 m from the facade): first straight out to the ring,
+  // across the nearest side, never over the structure (bridges carry frames up to 17.5 m above the deck).
+  const ox = from[0] - s.x, oz = from[2] - s.z, inX = s.w / 2 + RING - Math.abs(ox), inZ = s.d / 2 + RING - Math.abs(oz);
+  const out = progress && inX > 0 && inZ > 0
+    ? (inX < inZ ? [s.x + Math.sign(ox || 1) * (s.w / 2 + RING), from[2]] : [from[0], s.z + Math.sign(oz || 1) * (s.d / 2 + RING)])
+    : null;
+  if (out) from = [out[0], 0, out[1]];
+  const start = angleOf(from[0], from[2]);
   const turn = (a) => ((a - start) % TAU + TAU) % TAU; // 0..2pi after H, counter-clockwise in x/z
   const hx = s.w / 2 + RING, hz = s.d / 2 + RING;
   const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
     const x = s.x + sx * hx, z = s.z + sz * hz;
     return { x: r1(x), z: r1(z), t: turn(angleOf(x, z)) };
-  });
+  }).flatMap((c) => [c, { ...c, t: c.t + TAU }]); // a second lap: home may lie behind the start
   const stops = m.panels.filter((p) => !done.has(p.id)).map((p) => {
     const at = (d) => [r1(p.x + p.nx * d), r1(p.z + p.nz * d)];
     const [fx, fz] = at(RING);
     return { p, fx, fz, y: Math.max(2, r1(p.y)), t: turn(angleOf(fx, fz)) };
   }).sort((a, b) => a.t - b.t || a.y - b.y);
-  const blocks = [['takeoff(10);']];
+  const blocks = [[`takeoff(${TRANSIT_Y});`]]; // also on a replan: climbs straight up where the drone is, before moving
+  if (out) blocks[0].push(`goto(${r1(out[0])}, ${r1(out[1])}, ${TRANSIT_Y});`);
   const wps = [];
-  let t = 0, y = 10;
+  let t = 0, y = TRANSIT_Y;
   const high = (h) => Math.max(h, TRANSIT_Y);
   const around = (to) => { // ring corners passed when going from angle t to angle `to`
     const out = corners.filter((c) => c.t > t && c.t < to).sort((a, b) => a.t - b.t).map((c) => `goto(${c.x}, ${c.z}, ${y});`);
@@ -283,7 +292,8 @@ function inspectPlan(m, progress) {
       'if (detect("defect")) { mark(); }', ...up, `goto(${st.fx}, ${st.fz}, ${y});`]);
     wps.push({ id: wps.length, x: vx, y: py, z: vz, speed: 2, action: 'capture', params: { panel: p.id } });
   }
-  blocks.push([...around(TAU), 'return_home();']);
+  const home = turn(angleOf(0, 0));
+  blocks.push([...around(home > t ? home : home + TAU), 'return_home();']); // around to the side of H, then home
   // parts of at most 60 statements, never cutting a panel block
   const scripts = [];
   let cur = [];
@@ -294,7 +304,7 @@ function inspectPlan(m, progress) {
   if (cur.length) scripts.push(cur.join('\n'));
   let length = 0;
   for (let i = 1; i < wps.length; i++) length += Math.hypot(wps[i].x - wps[i - 1].x, wps[i].y - wps[i - 1].y, wps[i].z - wps[i - 1].z);
-  const warnings = ['planner contoh: titik pandang 4 m di depan tiap panel, berkeliling di cincin 7,5 m dari struktur; bangunan lain tidak dihindari'];
+  const warnings = ['planner contoh: titik pandang 4 m di depan tiap panel, berkeliling di cincin 7,5 m dari struktur (transit minimal 12 m); bangunan lain tidak dihindari'];
   if (progress) warnings.push(`planner contoh: rencana ulang, ${done.size} panel sudah terfoto`);
   return {
     waypoints: wps,

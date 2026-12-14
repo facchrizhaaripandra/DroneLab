@@ -3,6 +3,10 @@
 ## Belum dirilis
 
 ### Ditambahkan
+- **Kontrak v0.3 tahap 4 (paritas RL dan replan untuk B):**
+  - Runner headless: opsi `cutAtS` (potong run seperti "Rencanakan ulang", hasilnya memuat `params.progress` yang akan dikirim simulator), `after` (terbangkan rute replan di run yang sama), dan `detector: "oracle"` (M5: peristiwa `detection` dengan jenis sebenarnya, hanya untuk uji offline, hanya cacat di fasad yang menghadap kamera).
+  - Kasus acuan `backend/contracts/rl-cases/` (`scripts/make_rl_cases.mjs`, dijaga `tests/rl-cases.test.js`): 12 kasus M5 (4 varian x rute penuh, replan 40 %, replan 70 %) dan 6 kasus replan M4 (kota, acak), masing-masing dengan rute, keadaan saat dipotong, rute replan, dan hasil simulator. Semua selesai tanpa tabrakan.
+  - Planner tiruan M5: transit minimal 12 m (tepi jembatan punya rangka dan pohon sampai 11 m yang tidak dikirim ke planner), naik tegak lurus di tempat sebelum bergerak, dan replan dari dalam cincin keluar dulu tegak lurus fasad sebelum berkeliling.
 - **Kontrak v0.3 tahap 3 (simulator):**
   - Tombol "Rencanakan ulang" di editor untuk M4 dan M5 (M3 tetap "Tambal"). Tombol ini mengirim `params.progress` dari keadaan nyata run (`src/inspectai.js`): M4 berisi posisi, paket yang sudah diantar, paket yang dibawa, dan sisa waktu kaki; M5 berisi panel yang sudah terfoto dan deteksi AI yang digabung per posisi. Letak cacat sebenarnya tidak pernah dikirim.
   - Peristiwa `detection` di M5: jawaban `/detect` untuk tiap foto dicatat beserta pose foto dan jenis cacatnya, dan log editor menulis "AI: jenis cacat retak 90%". Bila layanan C tidak mengirim `world_pos`, posisi cacat diperkirakan dari sinar kamera yang lewat pusat kotak ke kotak struktur. Peristiwa ini tidak dinilai.
