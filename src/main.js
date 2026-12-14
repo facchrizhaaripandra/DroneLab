@@ -403,6 +403,16 @@ async function planRoute(patch = false) {
     if (!params.run_id)
       return editor.logText(`${label} butuh run resmi: mulai misi saat gateway tersambung`, "warn");
     if (run.done) return editor.logText("Misi sudah selesai", "warn");
+    if (run.grab && run.grab.active)
+      return editor.logText(`${label}: tunggu capit selesai bekerja`, "warn");
+    // The new route starts where the drone is when asked: stop the running script first and let the drone
+    // come to a hover, or it flies on and the new route starts from a place it has left (B, run r_18).
+    if (commander.state === "running" || commander.state === "paused") {
+      autoPart = -1;
+      commander.stop(`Dihentikan untuk ${label.toLowerCase()}`);
+      await settleDrone();
+      if (run.done) return editor.logText("Misi sudah selesai", "warn");
+    }
     if (run.agri) {
       if (run.agri.total <= 0)
         return editor.logText("Belum ada semprotan di lahan: pakai Rencanakan jalur dulu", "warn");
@@ -433,6 +443,19 @@ async function planRoute(patch = false) {
     autoPart = -1; // a new route replaces the chain of the old one
     editor.setParts(shown.parts);
   }
+}
+
+// Waits until the drone hovers (speed under 0.3 m/s), at most 4 s, after a script was stopped.
+function settleDrone(maxMs = 4000) {
+  const t0 = performance.now();
+  return new Promise((done) => {
+    const check = () => {
+      const v = sim.vel;
+      if (Math.hypot(v[0], v[1], v[2]) < 0.3 || performance.now() - t0 > maxMs) done();
+      else setTimeout(check, 100);
+    };
+    check();
+  });
 }
 
 // Natural language: local parser first, then the LLM through the gateway. Never throws.

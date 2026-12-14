@@ -32,6 +32,8 @@ export class AabbPhysics {
   }
 }
 
+export const CONTACT_EPS = 1e-4; // m: the least move Rapier must take away from one step to count as a contact
+
 // RAPIER = the initialised @dimforge/rapier3d-compat module (passed in so tests can fake it).
 export function createRapierPhysics(RAPIER) {
   const fallback = new AabbPhysics();
@@ -95,7 +97,11 @@ export function createRapierPhysics(RAPIER) {
       const rl = Math.hypot(rx, ry, rz);
       pos[0] = prev[0] + m.x; pos[1] = prev[1] + m.y; pos[2] = prev[2] + m.z;
       if (out) out.speed = 0;
-      if (rl < 1e-6) return false;
+      // Not a contact: Rapier trims a few micrometres from a free move now and then (seen 3e-6 m while hovering
+      // 3.9-5 m from any box, B run r_19), which counted as a collision and cost M4 points. A real touch removes
+      // far more (pressing a wall at 0.1 m/s is 1.7e-3 m per step), and the controller reports a collider.
+      const touched = typeof controller.numComputedCollisions === 'function' ? controller.numComputedCollisions() > 0 : true;
+      if (rl < CONTACT_EPS || !touched) return false;
       const nx = -rx / rl, ny = -ry / rl, nz = -rz / rl;
       const vn = vel[0] * nx + vel[1] * ny + vel[2] * nz;
       if (vn < 0) {

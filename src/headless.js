@@ -57,8 +57,9 @@ export function headlessConfig(worldFile, sceneMeta = null, wind = null) {
 //   detector   'oracle' (M5): every photo gets a 'detection' event as role C would send it, with the true
 //              kind and score 1, and world_pos estimated from the box like the simulator does. For offline
 //              tests only: the browser records what the real detector answers.
-export function runHeadless(missionId, config, script, { maxSeconds = 1200, cutAtS = null, after = null, detector = null } = {}) {
-  const physics = new AabbPhysics();
+//   physics    another engine with the same interface, e.g. createRapierPhysics(RAPIER) to fly as the browser does.
+export function runHeadless(missionId, config, script, { maxSeconds = 1200, cutAtS = null, after = null, detector = null, physics: engine = null } = {}) {
+  const physics = engine || new AabbPhysics();
   physics.setStatic(worldColliders(config));
   const water = makeWater({
     grid: config.realScene ? config.realScene.water : null,
