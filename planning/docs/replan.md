@@ -132,3 +132,45 @@ Hasilnya, **20/20 replan selesai (3/3 paket) tanpa tabrakan**:
   rintangan, jadi sisa rute lebih cepat dan kaki yang terlambat berkurang.
 
 Tes: `tests/test_replan_m4.py` (11 tes) memakai dunia kota tiga paket dari kasus acuan A.
+
+## Uji lewat peramban kontrak v0.3 (Tahap 7, 2026-12-15)
+
+`npm run dev:all -- --skip ai` (gateway 8000, planner B 8001, Vite 5173), gateway tersambung (run resmi).
+Angin diundi peramban; planner M5 dan uji headless B tanpa angin. Editor perintah → "Rencanakan jalur" →
+Jalankan (bagian berikutnya menyusul otomatis), lalu di tengah run **Hentikan** → "Rencanakan ulang" →
+Jalankan. Skor dari layar hasil (skor resmi gateway).
+
+| Run | Misi | Rencana awal | Dipotong | Rencana ulang | Hasil resmi |
+|---|---|---|---|---|---|
+| r_18 | M5 gedung (peta realistis) | klasik, 316 m, perkiraan 219 s, 4 bagian | 85 s, **tanpa Hentikan** | klasik, 190 m, perkiraan 129 s, 2 bagian | **tidak sah (prosedur uji)**: 1 tabrakan, drone tersangkut, run ditinggalkan |
+| r_19 | M5 gedung (peta realistis), angin 2,6 m/s | sama | Hentikan pada 79 s | klasik, 256 m, perkiraan 156 s, 3 bagian | **99 emas**: 24/24 panel, 7/7 cacat ditandai, 0 tanda salah, jarak aman 92 %; rute ulang 157 s (perkiraan 156 s) |
+| – | M4 kota (peta realistis) | klasik, 1551 m, perkiraan 338 s | Hentikan pada 124 s (paket 1 sudah diantar) | klasik, 978 m, perkiraan 214 s sampai H | **94 emas**: 3/3 paket, 0,1 m dari pusat zona, 0 tabrakan, tepat waktu 6/6 kaki, baterai 46 % |
+| – | M5 gedung (acak), `DRONELAB_PLANNER=rl` | pengaman menolak RL (biaya urutan RL 115,8 vs klasik 111,2), dipakai klasik 290 m, 4 bagian | – | – | peringatan tampil di editor; tidak diterbangkan |
+
+**Kenapa r_18 gagal** (telemetri gateway `GET /api/v1/runs/r_18/telemetry`, hanya dibaca):
+
+- "Rencanakan ulang" memuat rute ke editor **tanpa menghentikan skrip yang berjalan**. Rute ulang diminta
+  pada 85 s tetapi baru dijalankan 9 s kemudian; drone sudah terbang ke titik foto berikutnya. Rute
+  ulang lalu memotong dari posisi itu dan menyentuh tiang fasad (x −10,45; z −44,7) pada 103,6 s.
+- Replay telemetri lewat fisika Rapier peramban memberi tabrakan yang sama (103,7 s); fisika AABB
+  runner headless tidak (jarak 0,01 m di dalam radius drone 0,5 m).
+- Perbaikan B: tiap rencana ulang yang drone-nya tidak mendarat di H kini membawa peringatan "Rute ulang
+  dimulai dari posisi drone saat diminta. Hentikan skrip yang sedang berjalan sebelum menekan Rencanakan
+  ulang, atau jalankan rute ini segera; bila drone sudah berpindah, minta rencana ulang lagi." (M4 dan M5,
+  `integration/contract.py` `REPLAN_START_NOTE`, diuji di `tests/test_replan_m4.py` dan
+  `tests/test_replan_m5.py`). r_19 dan M4 memakai prosedur Hentikan dulu.
+
+**Tabrakan semu di r_19 (bagian A, bukan rute B).** Layar run r_19 mencatat 1 tabrakan pada 217,8 s
+saat drone melayang dan berputar (`rotate`) di titik foto (−15,43; 27; −28,67). Titik itu **5,06 m** dari
+kotak tabrakan terdekat di `scene.json`, jadi tidak ada benda yang tersentuh. Replay telemetri r_19 pada
+60 Hz lewat `createRapierPhysics` (`src/physics.js`) menemukan "tabrakan" serupa pada 76,9 s, 3,85 m dari
+kotak mana pun: Rapier memotong gerak sekitar 3·10⁻⁶ m, sedangkan ambang `resolve` 10⁻⁶ m. Skor M5
+tidak memakai jumlah tabrakan (`scoreM5` di `src/scoring.js`; r_19 tetap 99), tetapi skor M4 (kondisi
+barang, `1 - tabrakan/3`) dan latihan terpengaruh bila tabrakan semu terjadi di sana. Usulan ke A: ambang lebih besar (misal 10⁻⁴ m) atau hanya menghitung tabrakan bila ada
+kontak dengan kecepatan normal > 0.
+
+Kesimpulan: rencana awal M5, rencana ulang M5 dan M4, dan pengaman RL M5 berjalan di peramban dengan
+skor resmi 99 (M5) dan 94 (M4). Ini uji jalan, bukan pembanding; pembanding resmi ada di
+`experiments/results/m4/m4_replan.md` dan `experiments/results/m5/m5_replan.md`. Deteksi ragu
+(conf < 0,5) belum terlihat di peramban karena AI C tidak dijalankan (`--skip ai`); perlu uji ulang
+dengan YOLO C.

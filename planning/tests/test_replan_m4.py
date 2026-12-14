@@ -73,6 +73,7 @@ def test_replan_carrying_drops_first_then_the_rest_then_home():
     assert not any(_near(a, nodes[0]["pickup"]["x"], nodes[0]["pickup"]["z"]) for a in gotos)
     assert r["stats"]["est_time_s"] > 0 and r["waypoints"][0]["params"]["op"] == "takeoff"
     assert r["waypoints"][0]["x"] == pytest.approx(10.0)
+    assert any("Rute ulang dimulai dari posisi drone" in w for w in r["warnings"])
 
 
 def test_replan_at_the_pickup_column_goes_straight_down():

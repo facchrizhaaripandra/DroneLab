@@ -582,6 +582,8 @@ def delivery_replan(pre: Prepared, progress: Any) -> tuple[Plan, list[str]]:
         notes.append("Tidak ada jalan dari posisi drone yang menghindari zona noFly; rute "
                      "mulai lurus dari posisi itu.")
     plan.metadata["parcels_left"] = [nd["id"] for nd in left]
+    if st["pos"][1] > 0.5:
+        notes.append(REPLAN_START_NOTE)
     return plan, notes
 
 
@@ -795,6 +797,8 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
                 break
             target = target - (energy_of(plan) - avail) - 0.2  # type: ignore[operator]
         _label_shots(plan, rp["shots"])
+        if not rp["landed_home"]:
+            warnings.append(REPLAN_START_NOTE)
         if not plan.order:
             warnings.append("Tidak ada panel atau deteksi yang perlu difoto"
                             + (" dalam batas baterai" if plan.skipped else "")
@@ -832,6 +836,11 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
 SHOT_ID = 10000              # id panel semu untuk tembakan dekat deteksi (replan M5)
 RESHOOT_CONF = 0.5           # kontrak v0.3 bagian 3: foto ulang deteksi dengan conf < 0,5
 INSPECT_REPLAN_RESERVE = 5.0  # % baterai yang disisakan saat tiba di H
+# Peramban (uji Tahap 7): "Rencanakan ulang" memuat rute ke editor tanpa menghentikan skrip yang
+# berjalan, jadi drone bisa sudah jauh dari `progress.pos` saat rute baru dijalankan.
+REPLAN_START_NOTE = ("Rute ulang dimulai dari posisi drone saat diminta. Hentikan skrip yang sedang "
+                     "berjalan sebelum menekan Rencanakan ulang, atau jalankan rute ini segera; "
+                     "bila drone sudah berpindah, minta rencana ulang lagi.")
 
 
 def parse_inspect_progress(value: Any, m: dict[str, Any]) -> dict[str, Any]:

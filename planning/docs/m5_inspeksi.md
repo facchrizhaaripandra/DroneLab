@@ -108,7 +108,12 @@ progress dari kasus acuan).
 
 ## Batasan
 
-- Tanpa angin. Kontrak M5 tidak mengirim `params.wind`.
+- Tanpa angin. Kontrak M5 tidak mengirim `params.wind`. Di peramban angin tetap diundi; run uji
+  dengan angin 2,6 m/s dan rencana ulang di tengah run selesai dengan skor resmi 99 (`docs/replan.md`,
+  uji peramban Tahap 7).
+- "Rencanakan ulang" di editor tidak menghentikan skrip yang berjalan. Rute ulang dimulai dari posisi
+  saat diminta, jadi pemain harus menekan Hentikan dulu; planner memberi peringatan itu di tiap rencana
+  ulang yang dimulai di udara.
 - Replan M5 tidak tahu arah hadap drone, karena `progress` tidak memuat `yaw` (usulan B untuk
   versi berikutnya). Karena itu, dekat struktur drone selalu keluar tegak lurus fasad dulu.
 - Tembakan dekat baru diuji dengan deteksi yang dibuat ragu. Oracle headless selalu memberi skor 1,

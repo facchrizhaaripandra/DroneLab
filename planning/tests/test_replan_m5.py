@@ -60,6 +60,7 @@ def test_replan_skips_done_panels_and_exits_the_facade_first():
     for part in out["scripts"]:
         assert sum(1 + ln.count("{") for ln in part.split("\n")) <= 60
     assert not [w for w in out["warnings"] if "arah hadap" in w]
+    assert any("Rute ulang dimulai dari posisi drone" in w for w in out["warnings"])
 
 
 def test_replan_reshoots_unmarked_or_doubtful_detections():
@@ -99,6 +100,7 @@ def test_replan_nothing_left_on_the_pad_is_empty():
         "panels_done": list(range(1, n + 1)), "detections": []}))
     assert out["scripts"] == [] and out["script"] is None
     assert any("tidak ada yang diterbangkan" in w for w in out["warnings"])
+    assert not any("Rute ulang dimulai dari posisi drone" in w for w in out["warnings"])
 
 
 def test_replan_from_the_ground_takes_off_in_place():
