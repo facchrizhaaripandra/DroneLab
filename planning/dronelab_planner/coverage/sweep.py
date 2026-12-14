@@ -161,7 +161,9 @@ def _trim_zone_ends(p: Point, q: Point, nospray: list[Rect]
                     ) -> tuple[Point, Point] | tuple[None, None]:
     """Pendekkan ujung potongan p-q yang berhenti di tepi zona no_spray (yang sudah diperluas)
     sejauh ZONE_END_TRIM: drone melewati titik akhir ~0,3 m dan bisa mulai menyemprot ~0,25 m
-    sebelum titik awal, jadi semprotan bisa jatuh di sel zona terlarang."""
+    sebelum titik awal, jadi semprotan bisa jatuh di sel zona terlarang.
+    Pemendekan tambahan untuk ujung yang searah angin sudah dicoba (2026-12-14) dan menurunkan
+    skor resmi lahan 2-2,6 poin, jadi tidak dipakai (docs/angin.md)."""
     d = dist2d(p, q)
     ux, uz = (q[0] - p[0]) / d, (q[1] - p[1]) / d
     def at_zone(pt: Point) -> bool:
