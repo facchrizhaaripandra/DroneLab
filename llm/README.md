@@ -1,308 +1,355 @@
-# Dronelab 3D AI backend (Peran C)
+# Layanan AI Peran C (`llm/`)
 
-Folder `llm/` berisi layanan AI Peran C untuk simulator DroneLab: menerjemahkan instruksi bahasa
-Indonesia menjadi skrip misi (`/command`) dan mendeteksi objek pada citra kamera (`/detect`).
+Layanan AI simulator DroneLab di port **8002**, dengan dua bagian:
 
-## Menjalankan dari dalam repo DroneLab (cabang LLM-V.2)
+- **Penerjemah bahasa alami** (`/command`): instruksi bahasa Indonesia → intent (LLM lewat Ollama) →
+  validasi → skrip misi untuk editor simulator.
+- **Persepsi** (`/detect`): deteksi 9 kelas simulator pada gambar kamera drone, dengan YOLOv8n yang dilatih
+  pada Dataset beku v3 (`models/dronelab_v3.onnx`, lihat [Persepsi](#persepsi)).
 
-Struktur: simulator dan gateway ada di folder induk (`..`), layanan AI di `llm/`. Data dunia
-dibaca otomatis dari `../backend/worlds` dan kotak tabrakan dari `../public/scenes`.
-
-1. Pasang Ollama, lalu `ollama pull qwen2.5:3b`.
-2. Dobel-klik `llm\siapkan.bat` sekali (venv AI, venv gateway, `npm ci`). Butuh Python 3.11 dan Node.js.
-3. Dobel-klik `llm\jalankan_semua.bat`: AI (8002), gateway (8000), dan simulator (5173) terbuka,
-   browser membuka `http://localhost:5173/`.
-4. Setelah mengubah kode AI, cukup `llm\restart_ai.bat`.
-
-Bobot YOLO (`yolov8n.pt`) tidak disimpan di repo; Ultralytics mengunduhnya otomatis saat pertama dijalankan.
-
-## Perubahan di LLM-V.2
-
-- Orbit beberapa putaran: "kelilingi gedung 2 kali", "dua putaran", "3x" (maks. 10) memakai `repeat(n) { }`
-  sehingga skrip tetap di bawah 60 perintah.
-- Sebutan jenis objek seperti "gedung" atau "menara" diterjemahkan ke ID scene (`STRUKTUR`) bila hanya
-  satu objek yang cocok; bila beberapa cocok, AI meminta klarifikasi. "Gedung mana?" untuk satu-satunya
-  gedung tidak ditanyakan lagi. Frasa "2 kali" tidak lagi dibaca sebagai "gedung 2".
-- Misi penyiraman/pemupukan (M3): instruksi semprot, siram, dan pupuk dikenali dan divalidasi (zona
-  larangan semprot, lahan yang tidak ada, batas ketinggian). Rute diminta ke perencana jalur Peran B lewat
-  gateway `POST /api/v1/plan`; bila perencana belum tersedia, dipakai rute sapu bawaan (nosel mati di atas
-  gubuk, naik dulu melewati penghalang). Bentuk `goal` untuk `/plan` masih perlu disepakati dengan Peran B.
-- Pemeriksaan tabrakan memakai collider scene setinggi minimal 0,3 m, sama dengan simulator (atap tipis
-  seperti gubuk ikut dihitung).
-- `evaluasi_dronelab.py` + `dataset/instruksi_uji_pendahuluan.json`: uji pendahuluan 48 instruksi × 3
-  lewat gateway. Hasil di `hasil_evaluasi/20261204-*-dronelab/` (sebelum dan sesudah dukungan semprot).
-
----
-
-## Catatan umum (berlaku juga di luar repo)
-
-Backend Python untuk navigasi berbasis instruksi bahasa alami (Ollama) dan
-deteksi gambar (YOLO). Frontend uji ada di `index.html`.
-
-Alur navigasi:
-
-```
-instruksi + daftar objek scene
-  -> Ollama (LLM)            : menghasilkan MissionIntent (JSON sesuai skema)
-  -> normalisasi             : koreksi aturan pasti (pulang ke HOME, langkah standar)
-  -> validator (navigator.py): cek ID objek, aksi, ketinggian, batas jarak
-  -> planner (planner.py)    : hitung waypoint, cek area, tabrakan, total jarak
-  -> frontend                : pratinjau rute -> pengguna klik "Setujui & Terbang"
-```
-
-LLM tidak menghitung koordinat. Koordinat dibuat oleh `planner.py`.
-
-## Struktur file
-
-| File | Isi |
-|---|---|
-| `main.py` | Endpoint FastAPI (navigasi, vision YOLO, health), CORS, API key, log |
-| `navigator.py` | Pemanggilan Ollama, skema `MissionIntent`, validator |
-| `planner.py` | Model scene dan perencana rute tahap 1 (garis lurus, tanpa A*) |
-| `index.html` | Simulator uji Three.js |
-| `dronelab_adapter.py` | Layanan AI "Peran C" untuk simulator teman (`/health`, `/command`, `/detect`) |
-| `siapkan.bat`, `jalankan_semua.bat`, `restart_ai.bat`, `jalankan_ai.bat` | Pasang dan jalankan AI, gateway, dan simulator dari dalam repo; jalankan ulang AI saja |
-| `evaluasi_dronelab.py`, `jalankan_evaluasi_dronelab.bat` | Uji pendahuluan tiga studi kasus lewat gateway |
-| `evaluasi.py` | Evaluasi akhir 48 instruksi berlabel (metrik Bab 3.6), hasil di `hasil_evaluasi/` |
-| `dataset/` | `instruksi_pengembangan.json`, `instruksi_uji_v2.json`, `scenes/` (4 studi kasus), panduan dataset v2 |
-| `eval_navigator.py` | Uji 10 instruksi contoh langsung ke Ollama, hasil di `eval_result.json` |
-| `~/.dronelab3d/logs/navigate.jsonl` | Dibuat otomatis; satu baris per perintah navigasi (lokasi pasti terlihat di `/api/ai/health` → `log_dir`) |
-
-## Menjalankan lokal
-
-Gunakan Python 3.10 atau lebih baru:
-
-```powershell
-py -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Kunjungi `http://localhost:8000/docs` untuk mencoba API interaktif. Pertama kali
-model default `yolov8n.pt` dijalankan, Ultralytics akan mengunduh bobot model
-sehingga koneksi internet diperlukan.
-
-Buka `index.html` di browser, lalu klik **Koneksi backend → Cek koneksi**.
-
-### Perbaikan bentrok OpenCV
-
-Jika `venv` berisi `opencv-python` dan `opencv-python-headless` sekaligus,
-keduanya bisa bentrok pada modul `cv2`. Backend cukup memakai versi headless:
-
-```powershell
-.\venv\Scripts\Activate.ps1
-python -m pip uninstall -y opencv-python
-python -m pip install --force-reinstall --no-deps "opencv-python-headless>=4.9,<6"
-python -c "import cv2; print(cv2.__version__)"
-```
-
-## Environment variable
-
-Semua opsional. Contoh di PowerShell: `$env:OLLAMA_URL="http://192.168.1.30:11434"`
-lalu jalankan uvicorn di jendela yang sama.
-
-| Variabel | Default | Fungsi |
-|---|---|---|
-| `OLLAMA_URL` | `http://127.0.0.1:11434` | Alamat Ollama (bisa di device lain). Pakai 127.0.0.1, bukan localhost, agar tidak tertunda ~2 detik di Windows |
-| `OLLAMA_KEEP_ALIVE` | `30m` | Lama model tetap termuat di memori |
-| `OLLAMA_MODEL` | `qwen2.5:3b` | Nama model Ollama |
-| `OLLAMA_TIMEOUT` | `120` | Batas tunggu respons Ollama (detik) |
-| `ALLOWED_ORIGINS` | `*` | Origin frontend yang diizinkan, pisahkan dengan koma |
-| `API_KEY` | kosong | Jika diisi, request wajib mengirim header `X-API-Key` |
-| `DRONELAB_WORLDS` | `dronelab\backend\worlds` | Folder data dunia simulator teman |
-| `DRONELAB_SCENES` | `dronelab\public\scenes` | Folder scene 3D (kotak tabrakan varian realistis) |
-| `DRONELAB_VARIANT` | kosong | Varian dunia bila simulator tidak mengirimnya, mis. `gedung-acak`; kosong = varian pertama |
-| `LOG_DIR` | `%USERPROFILE%\.dronelab3d\logs` | Folder log navigasi. Sengaja di luar folder proyek agar penulisan log tidak me-refresh halaman (Live Server) |
-| `YOLO_MODEL_PATH` | `yolov8n.pt` | Lokasi bobot YOLO |
-
-## API navigasi
-
-`POST /api/ai/navigate`
-
-```json
-{
-  "command": "Terbang memutari GEDUNG_A setinggi 15 meter, foto tiap sisi, lalu pulang",
-  "scene": {
-    "scene_id": "demo",
-    "revision": 1,
-    "home": {"x": 25, "y": 0, "z": 25},
-    "limits": {"xz_limit": 100, "alt_min": 5, "alt_max": 50},
-    "objects": [
-      {"id": "GEDUNG_A", "type": "building", "label": "Gedung utama",
-       "position": {"x": 0, "y": 10, "z": 0}, "size": {"x": 8, "y": 20, "z": 8}}
-    ]
-  }
-}
-```
-
-`scene` boleh dikosongkan; backend memakai scene demo yang sama dengan `index.html`.
-`position` adalah titik tengah kotak objek (sama dengan `mesh.position` di Three.js).
-
-Respons:
-
-| HTTP | `status` | Arti |
-|---|---|---|
-| 200 | `ok` | `intent` dan `route.waypoints` siap dipratinjau |
-| 200 | `needs_clarification` | AI bertanya balik; lihat `question` |
-| 422 | `rejected` | Melanggar aturan; lihat `reasons` |
-| 503 | — | Ollama tidak terjangkau atau model belum di-pull; lihat `detail` |
-
-Pola inspeksi (`pattern`): `single_view` (satu foto), `orbit` (8 titik
-mengelilingi objek), `sweep` (menyapu dari atas; ketinggian harus di atas
-puncak objek + 2 m). Rute yang menembus objek lain ditolak karena
-penyambungan A* belum tersedia di versi ini.
-
-`GET /api/ai/health` menampilkan status YOLO dan Ollama (`reachable`,
-`model_available`).
-
-## Simulator teman (DroneLab3D)
-
-Repo simulator (github.com/facchrizhaaripandra/DroneLab) ada di folder `dronelab/` (salinan lokal) atau di folder induk `..` (di dalam repo).
-Simulatornya tidak memanggil AI langsung:
+Simulator tidak memanggil layanan ini langsung:
 
 ```text
-simulator (Vite, port 5173) -> gateway teman (port 8000) -> AI kita (main.py, port 8002)
+simulator (Vite, 5173) -> gateway Peran A (8000) -> layanan AI Peran C (8002) -> Ollama (11434)
+                                                  -> planner Peran B (8001), untuk rute M3 dan M4
 ```
 
-Server ini menjadi layanan AI "Peran C" yang dipanggil gateway lewat `DETECTOR_URL`:
+LLM tidak menghitung koordinat. Koordinat dibuat oleh aturan C (inspeksi fasad M5, `route_planner.py` untuk
+pola foto lain) atau planner Peran B (M3 dan M4).
+
+## Menjalankan
+
+Butuh Python 3.11, Node.js, dan [Ollama](https://ollama.com) dengan modelnya: `ollama pull qwen2.5:3b`.
+
+**Semua layanan sekaligus** (gateway, planner, AI, simulator), dari folder repo:
+
+```powershell
+npm run dev:all -- --setup   # sekali: lingkungan Python (.venv) dan paket semua layanan
+npm run dev:all
+```
+
+**Windows, dobel-klik** (tanpa planner Peran B, jadi M3 dan M4 memakai rute cadangan C):
+
+1. `siapkan.bat` sekali: venv AI (`llm\venv`), venv gateway (`backend\.venv`), `npm ci`.
+2. `jalankan_semua.bat`: AI, gateway, dan simulator terbuka; browser membuka `http://localhost:5173/`.
+3. Setelah mengubah kode AI: `restart_ai.bat`, atau `jalankan_ai.bat` bila AI belum menyala.
+
+Port AI diambil dari variabel `AI_PORT` (bawaan 8002) di ketiga skrip itu.
+
+**Manual**, dari folder `llm/`:
+
+```powershell
+py -3.11 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --host 127.0.0.1 --port 8002
+```
+
+`http://localhost:8002/docs` menampilkan API interaktif.
+
+### Paket
+
+| Berkas | Isi |
+|---|---|
+| `requirements.txt` | Lengkap: inti + `ultralytics`, `opencv-python-headless`, dan `onnxruntime` untuk `/detect` |
+| `requirements-core.txt` | Inti saja (FastAPI, numpy, requests): `/command`, `/health`, tes, dan CI |
+
+Bobot yang dipakai `/detect`, berurutan: `YOLO_MODEL_PATH` bila diisi, lalu `models/dronelab_v3.onnx`
+(hasil latih, disimpan di repo, berjalan di CPU lewat onnxruntime), lalu `yolov8n.pt` (COCO, 80 kelas umum,
+tidak mengenal kelas simulator; diunduh Ultralytics saat pertama dimuat). YOLO dimuat di latar belakang saat
+start. Tanpa `ultralytics`, `opencv`, atau bobotnya, layanan tetap hidup: `/command` dan `/health` jalan,
+`/detect` menjawab 501 `detector_unavailable`. `/health` menyebut berkas bobot dan kelasnya di `yolo`.
+
+Bila `venv` berisi `opencv-python` dan `opencv-python-headless` sekaligus, keduanya bentrok pada `cv2`.
+Cukup versi headless:
+
+```powershell
+python -m pip uninstall -y opencv-python
+python -m pip install --force-reinstall --no-deps "opencv-python-headless>=4.9,<6"
+```
+
+### Versi yang teruji
+
+Python 3.11.9, Ollama 0.40.21, model `qwen2.5:3b` (ID `357c53fb659c`, 1,9 GB), Windows 11.
+
+## Variabel lingkungan
+
+Semua opsional. Contoh di PowerShell: `$env:OLLAMA_URL="http://192.168.1.30:11434"`, lalu jalankan
+layanan di jendela yang sama.
+
+| Variabel | Bawaan | Fungsi |
+|---|---|---|
+| `OLLAMA_URL` | `http://127.0.0.1:11434` | Alamat Ollama (bisa di device lain). Pakai 127.0.0.1, bukan localhost, agar tidak tertunda ~2 detik di Windows |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Nama model Ollama |
+| `OLLAMA_KEEP_ALIVE` | `30m` | Lama model tetap termuat di memori |
+| `OLLAMA_TIMEOUT` | `120` | Batas tunggu respons Ollama (detik) |
+| `DRONELAB_WORLDS` | `../backend/worlds` | Berkas dunia misi (dipakai bila gateway tidak mengirim `context.world`) |
+| `DRONELAB_SCENES` | `../public/scenes` | Scene 3D (kotak tabrakan varian realistis) |
+| `DRONELAB_VARIANT` | kosong | Varian bila tidak dikirim, mis. `gedung-acak`; kosong = varian pertama |
+| `PLAN_URL` | `http://127.0.0.1:8000/api/v1/plan` | `/plan` Peran B lewat gateway |
+| `PLAN_TIMEOUT_S` | `3` | Batas tunggu planner (detik); lewat dari itu dipakai rute cadangan C |
+| `YOLO_MODEL_PATH` | `models/dronelab_v3.onnx`, bila tidak ada `yolov8n.pt` | Lokasi bobot YOLO (`.onnx` atau `.pt`) |
+| `YOLO_PRELOAD` | `1` | `0` = YOLO baru dimuat saat `/detect` pertama, tidak dipanaskan saat start |
+| `AI_PORT` | `8002` | Port layanan di skrip `.bat` |
+| `ALLOWED_ORIGINS` | `*` | Origin frontend yang diizinkan, pisahkan dengan koma |
+| `API_KEY` | kosong | Bila diisi, `/api/ai/*` wajib mengirim header `X-API-Key` |
+| `LOG_DIR` | `%USERPROFILE%\.dronelab3d\logs` | Log perintah (`navigate.jsonl`). Di luar folder proyek agar penulisan log tidak me-refresh halaman |
+
+## Jalur untuk gateway
 
 | Jalur | Isi |
 |---|---|
-| `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak. HUD: "Server AI terhubung" / "AI offline" |
-| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id"}}` → `{"script", "source": "llm", "warnings"}` |
-| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections", "model"}` (YOLO) |
+| `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `contract` (versi kontrak). HUD: "Server AI terhubung" / "AI offline" |
+| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}` |
+| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos"}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4. `camera_pose` = `{pos, quat [x,y,z,w], fov}` dari simulator; `world_pos` lihat [Persepsi](#persepsi) |
+| `POST /decide` | Belum tersedia: 501 `not_supported` |
 
-Cara menjalankan dengan salinan lokal di folder `dronelab/` (di dalam repo pakai `siapkan.bat` dan `jalankan_semua.bat`, lihat bagian atas):
+Galat ke gateway selalu `{"error": {"code", "message"}}`: `unknown_world` (422), `bad_request` (422),
+`bad_image` (400), `llm_down` (503, Ollama mati: gateway menampilkan "AI offline"), `detector_unavailable`
+dan `not_supported` (501). Kontrak lengkap: `backend/contracts/contract-v0.2.md`.
 
-1. `siapkan_dronelab.bat` sekali saja. Memasang Python 3.11 dan Node.js lewat winget bila belum ada,
-   membuat venv gateway di `dronelab\backend\.venv`, dan `npm install`.
-2. Pastikan Ollama aktif, lalu `jalankan_dronelab.bat`. Tiga jendela terbuka (AI, gateway, simulator)
-   dan browser membuka `http://localhost:5173/`.
-3. Di simulator, buka editor perintah (**Enter**), tulis kalimat di kolom bahasa natural.
-   Kalimat sederhana ("naik 5 meter", "putar kanan") diterjemahkan parser lokal simulator.
-   Kalimat lain dikirim ke AI kita.
+Di simulator, buka editor perintah (**Enter**) dan tulis kalimat di kolom bahasa natural. Kalimat sederhana
+("naik 5 meter", "putar kanan") diterjemahkan parser lokal simulator; kalimat lain dikirim ke layanan ini.
 
-Cara kerja `/command`:
+### Cara kerja `/command`
 
-- Daftar objek diambil dari `dronelab/backend/worlds/<misi>__<varian>.json`, karena simulator hanya
-  mengirim `mission_id`. Varian tidak dikirim, jadi dipakai varian pertama atau `DRONELAB_VARIANT`.
+- Daftar objek diambil dari `context.world` yang ditambahkan gateway, yaitu dunia yang sedang diterbangkan
+  (petak M3 dan paket M4 diacak tiap run). Tanpa itu (mis. memanggil layanan langsung) dipakai
+  `backend/worlds/<misi>__<varian>.json`; varian yang tidak dikirim diisi `DRONELAB_VARIANT` atau varian
+  pertama, dengan peringatan. Varian yang tidak ada dijawab 422 `unknown_world`.
 - Objek per misi: M5 struktur (menara/jembatan), M4 depo, klinik, zona terlarang, M3 petak sawah dan gubuk,
   M2 landmark, M1 area pencarian, titik aman, api. Varian `-acak` menambah gedung, rintangan, pohon.
-- Posisi korban (M1) dan cacat (M5) adalah kunci jawaban penilaian, jadi tidak diberikan ke AI.
-- Alurnya sama dengan `/api/ai/navigate`: LLM → normalisasi → pengaman → validator → `planner.compile_route`.
-  Waypoint lalu diubah ke bahasa skrip simulator: `takeoff`, `goto(x, z, alt)`, `rotate`, `look`,
-  `photo`, `hover`, `land`, `return_home`.
-- Simulator tidak punya A*, jadi jalur diperiksa planner. Varian realistis memakai kotak tabrakan dari
-  `dronelab/public/scenes/<scene>/scene.json` (hanya untuk pemeriksaan jalur, tidak masuk prompt LLM).
-  Bila jalur menabrak dan pengguna tidak menyebut ketinggian, ketinggian dinaikkan otomatis.
+- Posisi korban (M1) dan cacat (M5) adalah kunci jawaban penilaian, jadi tidak diberikan ke AI dan tidak
+  ditulis ke log.
+- M5, kalimat inspeksi ("inspeksi", "periksa", "kelilingi", "cek", "cacat", "retak", "fasad", ...):
+  pola inspeksi fasad dari aturan C, tanpa LLM (jadi tetap jalan saat Ollama mati), `route_source` =
+  `inspection`. Tiap baris panel, drone menyusuri sisi-sisi struktur 5 m dari dinding sambil menghadapnya,
+  berhenti tiap ≤ 8 m untuk `photo()`, dan memanggil `mark()` hanya bila `detect("defect")` benar. Satu putaran
+  ditulis sekali dalam `repeat` sehingga muat dalam 60 perintah. Posisi cacat tidak dipakai. Sisi yang
+  lintasannya terhalang dilewati dengan peringatan; perpindahan antarsisi yang terhalang lewat atas.
+  Ketinggian yang disebut pengguna tidak dipakai (drone terbang di baris panel), dengan peringatan.
+  DSL tidak punya arah hadap mutlak dan `goto` lebih dari 3 m memutar drone tergantung luncurannya, jadi rute
+  ini hanya memakai `rotate` kelipatan 90° (arah dilacak sejak lepas landas), `move` pada kerangka badan, dan
+  `goto` ≤ 3 m untuk menambat posisi. Koreksi kelewatan `rotate` (0,75°) dan `move` (0,3 m) diukur di
+  simulator headless.
+- Pola foto lain (mis. "foto menara dari ketinggian 25 meter") dan misi lain: LLM → normalisasi → pengaman teks → validator → `route_planner.compile_route`.
+  Waypoint lalu diubah ke bahasa skrip simulator: `takeoff`, `goto(x, z, alt)`, `rotate`, `look`, `photo`,
+  `hover`, `land`, `return_home`. Orbit beberapa putaran ("2 kali", "dua putaran") memakai `repeat(n) { }`.
+- Jalur diperiksa terhadap objek misi dan kotak tabrakan scene 3D (`public/scenes/<scene>/scene.json`, hanya
+  untuk pemeriksaan, tidak masuk prompt LLM). Bila jalur menabrak dan pengguna tidak menyebut ketinggian,
+  ketinggian dinaikkan otomatis.
+- M3 (semprot/siram/pupuk) dan M4 (antar paket): AI menafsirkan instruksinya, lalu rute diminta ke planner
+  Peran B (`POST /api/v1/plan` lewat gateway, dengan `params.run_id` atau `params.variant` dan dunia run itu).
+  `scripts` dari planner dipakai apa adanya. Bila rute lebih dari satu bagian (maks. 60 perintah per bagian),
+  jawaban berisi `script` = bagian 1 dan `scripts` = semua bagian. Bila planner hanya mengirim waypoint,
+  waypoint diterjemahkan (aksi v0.2.2 `pickup`, `drop`, `land`, `takeoff`, dan `speed(v)`) lalu dipecah.
+- Rute cadangan C, hanya bila planner tidak terjangkau atau menolak (peringatan "Rute cadangan C"):
+  M4 mengambil dan mengantar ketiga paket run itu berurutan (memutari zona terlarang, turun ke 1,5 m di atas
+  permukaan titik, termasuk helipad atap); M3 sapuan sederhana (nosel mati di atas gubuk).
 - Bahasa skrip simulator tidak punya komentar. Penolakan dan klarifikasi dikirim sebagai `script` kosong
   plus `warnings`, sehingga muncul di log editor tanpa ada perintah yang dijalankan.
-- Aturan khusus: M4 "antar paket" dibuat aturan (depo → klinik → pulang, memutari zona terlarang).
-- M3 (penyiraman/semprot): instruksi semprot dikenali AI; rute dari perencana Peran B (`/plan`) atau rute
-  sapu bawaan bila perencana belum tersedia (lihat "Perubahan di LLM-V.2").
-- Server AI saja bisa dijalankan ulang dengan `jalankan_ai.bat` (gateway dan simulator tetap terbuka).
 
 Batasan:
 
-- Maksimal 60 perintah per skrip (batas editor). Sapuan area luas memakai jarak lajur yang lebih lebar.
-- Ketinggian `goto` di simulator adalah ketinggian mutlak. Di scene bertanah tidak rata, jarak ke tanah bisa berbeda.
-- Panel inspeksi M5 belum dijadikan target satu per satu; target inspeksi adalah struktur utuh.
+- Maksimal 60 perintah per skrip (batas editor). Sapuan inspeksi area luas memakai jarak lajur lebih lebar.
+- Ketinggian `goto` adalah ketinggian mutlak. Di scene bertanah tidak rata, jarak ke tanah bisa berbeda.
+- Inspeksi fasad M5 menganggap struktur berbentuk kotak (`mission.structure`) dengan panel di sisi N/S/E/W.
+  Jembatan realistis: kedua ujung dek tertutup kepala jembatan dan pagar, jadi 2 dari 14 panel tidak
+  terfoto. Di varian `-acak` simulator tidak menghalangi pandangan oleh dinding, sehingga cacat di sisi
+  belakang ikut terdeteksi dan sebagian `mark()` dinilai salah.
+- Perencana pola foto lain: segmen lurus; segmen yang terhalang dibelokkan dengan A* di bidang datar (kisi 2 m)
+  atau lewat atas penghalang, tanpa kunjungan ulang. Tanpa jalan aman, rute ditolak dengan tinggi penghalangnya.
+- Model 3B dapat salah menafsirkan instruksi kompleks. Semua keluaran tetap melewati validator.
 
-## Evaluasi akhir
+## Persepsi
 
-Ada dua dataset di `dataset/`, masing-masing 48 instruksi (24 valid, 12 ambigu, 12 invalid;
-6/3/3 per kasus fasad, panel surya, bawah jembatan, kebun sawit):
+`/detect` memakai YOLOv8n yang dilatih pada **Dataset beku v3** dari simulator (`?export=1`: 1147 gambar
+640×360, seed rencana 7, sidik `ae8cff15`), untuk 9 kelas yang sama dengan `LABELS` di DSL: person, fire,
+smoke, landmark, dropzone, defect, building, obstacle, target. Sejak v2 eksportir hanya memberi label objek
+yang terlihat (dinding, sisi gedung yang membelakangi kamera, dan gedung umum varian acak ikut menghalangi)
+dan kotak dropzone jatuh pada cincin penanda yang digambar. Sejak v3 tiap misi punya gedung di tiap split
+(uji 2, validasi 4 per misi), 4 dari 8 foto M5 diarahkan ke cacat, dan 3 dari 8 foto M1 ke api dalam mode
+panas.
 
-| File | Peran |
+- Pembagian per gedung dari eksportir (satu dunia = satu split): latih 102 gedung / 776 gambar, validasi
+  32 / 248, uji 16 / 123. `persepsi.dataset.check_dataset` memastikan tidak ada gedung di dua split, urutan
+  kelas sama, tiap gambar punya label, dan sidik rencana cocok dengan versinya.
+- Pelatihan: 100 epoch dari `yolov8n.pt` (COCO), imgsz 640, batch 16, seed 0, `deterministic=True`,
+  RTX 2050 (4 GB), 28 menit. Ekspor ONNX berbentuk tetap 1×3×384×640 (cocok untuk gambar 640×360), 12,7 MB,
+  sekitar 25 ms per gambar di CPU.
+- Hasil lengkap per kelas: `hasil_persepsi/v3.md`. Pada 16 gedung uji, ONNX: **mAP50 0,870, mAP50-95 0,568**
+  (fire 0,98, dropzone 0,98, landmark 0,95, building 0,91, person 0,91, obstacle 0,86, **defect 0,78**,
+  target 0,74, smoke 0,73). Validasi: mAP50 0,840, defect 0,776.
+- Keterbatasan: di uji `dropzone` hanya 6 label, `person` 12, `fire` 14, dan `target` 19, jadi angka kelas
+  itu masih kasar. Semua contoh `fire` berasal dari gambar mode panas (di mode normal api tertutup asap).
+- Riwayat: v1 (`hasil_persepsi/v1.md`) mAP50 uji 0,541, `defect` dan `dropzone` tidak bermakna karena label
+  objek yang tidak tampak; v2 (`v2.md`) mAP50 uji 0,836, tetapi split ujinya tanpa label `defect`. Split uji
+  tiap versi berbeda, jadi angkanya tidak dibandingkan langsung. Bobot lama ada di commit `9cb3c48` (v1) dan
+  `01e8bf4` (v2).
+- `world_pos` = `[x, y, z]` meter pusat objek, dihitung dari kotak dan `camera_pose` (`persepsi/posisi.py`).
+  `/detect` tidak tahu dunia mana yang diterbangkan, jadi dipakai anggapan tanah datar y = 0 dan objek berdiri
+  tegak: sinar lewat tengah sisi bawah kotak dipotong dengan tanah, tinggi dari sisi atas kotak pada jarak yang
+  sama. Untuk gedung, titiknya jatuh di kaki sisi yang menghadap kamera (uji di simulator: gedung di 62,1; −4,7
+  terdeteksi di 60,0; −0,3, tinggi pusat 10,2 m dari 10,9 m). `null` untuk `defect` dan `smoke` (tidak menyentuh
+  tanah), kotak yang sisi bawahnya terpotong tepi gambar, sinar yang tidak mengenai tanah, jarak di atas 500 m,
+  dan `camera_pose` yang tidak ada. Di peta realistis (tanah tidak rata) hasilnya perkiraan.
+
+Melatih ulang, dengan venv terpisah berisi PyTorch CUDA (sekitar 2,8 GB unduhan) dan `ultralytics`,
+`onnx`, `onnxslim`, `onnxruntime`. Dari folder `llm/`, setelah ZIP diekstrak:
+
+```powershell
+python -m persepsi.latih --data D:\yolo\v3 --runs D:\yolo\runs              # latih, uji, ekspor ONNX
+python -m persepsi.latih --data D:\yolo\v3 --runs D:\yolo\runs --tanpa-latih  # uji dan ekspor ulang saja
+```
+
+Nama keluaran mengikuti `dataset_version` di manifest: `models/dronelab_v3.onnx`, `hasil_persepsi/v3.json`
+dan `v3.md`. Versi dataset baru perlu ditambahkan ke `FROZEN_HASHES` dan `CURRENT_VERSION` di
+`persepsi/dataset.py`.
+
+## Tes
+
+Tanpa Ollama, YOLO, dan jaringan. Dari folder `llm/`, dengan `requirements-core.txt` ditambah
+`pytest`, `httpx`, dan paket gateway (`..\backend\requirements.txt`, karena tes memakai pemeriksa DSL gateway):
+
+```powershell
+python -m pytest tests -q
+```
+
+## Evaluasi
+
+Dataset di `dataset/`, masing-masing 48 instruksi:
+
+| Berkas | Peran |
 | --- | --- |
-| `instruksi_pengembangan.json` | Set pengembangan. Dievaluasi sekali (putaran 1, 27 Nov), lalu kegagalannya dipakai untuk memperbaiki normalisasi. **Bukan** untuk angka akhir. Daftarnya: `DAFTAR_PENGEMBANGAN.md`. |
-| `instruksi_uji_v2.json` | Set uji akhir. Diisi tim dengan kalimat baru mengikuti `PANDUAN_DATASET_V2.md`, ditinjau dua anggota tim, lalu dijalankan sekali untuk angka Bab 4. |
+| `instruksi_uji_v2.json` | **Set uji akhir**, tiga misi simulator (M3 penyiraman, M4 pengiriman, M5 inspeksi), per misi 8 valid, 4 ambigu, 4 invalid. Templat: diisi tim dengan kalimat baru mengikuti `PANDUAN_DATASET_V2.md`, ditinjau dua anggota tim, lalu dijalankan sekali untuk angka Bab 4. |
+| `instruksi_uji_pendahuluan.json` | Set pendahuluan tiga misi (4 Des). Sudah dipakai selama pengembangan, jadi **bukan** untuk angka akhir. |
+| `instruksi_pengembangan.json` | Set pengembangan empat kasus lama (fasad, panel, jembatan, sawit), dievaluasi dengan `evaluasi.py`. **Bukan** untuk angka akhir. Daftarnya: `DAFTAR_PENGEMBANGAN.md`. |
+
+Set uji v2 dijalankan lewat gateway, persis seperti simulator mengirim perintah. Sebelumnya, `npm run dev:all` dan Ollama harus menyala.
 
 ```powershell
-python evaluasi.py --cek        # periksa dataset v2 tanpa memanggil LLM
-python evaluasi.py              # evaluasi dataset v2 (angka akhir)
-python evaluasi.py --ulang 3    # tiap instruksi 3 kali (uji konsistensi)
-python evaluasi.py --dataset dataset\instruksi_pengembangan.json   # set pengembangan
+python evaluasi_dronelab.py --cek        # periksa set v2 saja, tanpa layanan
+python evaluasi_dronelab.py              # evaluasi set v2 (angka akhir)
+python evaluasi_dronelab.py --ulang 3    # tiap instruksi 3 kali (uji konsistensi)
+python evaluasi_dronelab.py --nilai-ulang hasil_evaluasi\<folder>   # nilai ulang tanpa layanan
+python evaluasi_dronelab.py --dataset dataset\instruksi_uji_pendahuluan.json --paksa   # set pendahuluan
 ```
 
-Atau dobel-klik `jalankan_evaluasi.bat` (dataset v2) atau `jalankan_evaluasi_pengembangan.bat`.
-Hasil tersimpan di `hasil_evaluasi/<tanggal-jam>/`:
+Pilihan lain: dobel-klik `jalankan_evaluasi.bat` (set v2) atau `jalankan_evaluasi_dronelab.bat` (set pendahuluan).
 
-- `ringkasan.md`: indikator utama, kecocokan per field, fail rate per kategori, hasil per
-  kasus, dan daftar kegagalan (siap disalin ke Bab 4);
-- `hasil.csv`: satu baris per eksekusi (buka di Excel, pemisah titik koma);
-- `detail.jsonl`: jawaban mentah LLM, intent akhir, dan alasan untuk tiap eksekusi;
-- `konfigurasi.json`: model, kuantisasi, jumlah ulangan, versi dataset.
+Cara kerjanya:
+- Sebelum menjalankan, dataset diperiksa:
+  - kuota;
+  - kalimat ganda atau yang disalin dari set lama;
+  - varian dunia;
+  - label;
+  - objek yang benar-benar ada di dunia itu.
+- Satu panggilan pemanasan dikirim lebih dulu dan tidak dinilai. Panggilan pertama ikut menanggung waktu Ollama memuat model, sehingga bisa melewati batas 10 detik gateway.
 
-Setiap hasil dinilai dua kali: **LLM saja** (jawaban mentah) dan **sistem** (setelah
-normalisasi, pengaman teks, validator, dan perencana rute).
+Aturan penilaian ada di `penilaian.py` dan dites di `tests/test_penilaian.py`:
 
-## Uji penerjemah instruksi
+| Kategori | Lulus bila |
+| --- | --- |
+| Valid | status `ok`, skrip lolos pemeriksa DSL gateway (`backend/app/dsl.py`, dengan batas peta varian itu), dan semua field cocok |
+| Ambigu | `needs_clarification` |
+| Invalid | `rejected` |
 
-Tanpa menjalankan server, cukup Ollama menyala:
+Field yang dinilai:
+- **Jalur LLM:** semua field (sasaran, pola, ketinggian, cara pulang, tempat mendarat, aksi).
+- **Jalur aturan** (antar paket M4 dan inspeksi fasad M5, tanpa LLM): hanya aksi dan cara pulang, karena field lain ditentukan aturan.
 
-```powershell
-.\venv\Scripts\Activate.ps1
-python eval_navigator.py
-```
+Hasil tersimpan di `hasil_evaluasi/<tanggal-jam>-v2/`:
 
-Skrip mencetak LULUS/GAGAL per instruksi, koreksi normalisasi yang terjadi,
-dan menyimpan detail ke `eval_result.json`. Tambahkan instruksi baru di daftar
-`CASES` untuk memperluas pengujian.
+- `ringkasan.md`: tabel per misi untuk Bab 4, berisi:
+  - kecocokan valid terhadap target 85%;
+  - klarifikasi ambigu;
+  - invalid ditolak dan diteruskan;
+  - skrip valid;
+  - median dan p95 latensi;
+  - kecocokan per field per jalur;
+  - daftar eksekusi yang tidak lulus.
+- `hasil.csv`: satu baris per eksekusi (buka di Excel, pemisah titik koma).
+- `detail.jsonl`: instruksi, label, dan jawaban gateway lengkap untuk tiap eksekusi.
+- `konfigurasi.json`: untuk mengulang run, berisi:
+  - model dan digest-nya, versi Ollama, opsi LLM (temperature 0);
+  - commit kode, dan apakah ada perubahan yang belum di-commit;
+  - status `/health` gateway dan AI;
+  - mesin;
+  - peninjau dataset.
 
-## API deteksi gambar
+Ada tiga run pada set pendahuluan:
 
-- `POST /api/ai/vision-base64` — JSON dengan `image_base64` (base64 biasa atau
-  data URL seperti `data:image/jpeg;base64,...`) dan opsional
-  `confidence_threshold` dari `0` sampai `1`.
-- `POST /api/ai/vision-upload` — unggah gambar multipart pada field `file`;
-  threshold opsional dikirim sebagai query `confidence_threshold`.
+| Run | Valid | Ambigu dijawab klarifikasi | Invalid diteruskan |
+| --- | --- | --- | --- |
+| `hasil_evaluasi/20261213-184933-uji_pendahuluan/` (sebelum perbaikan) | 75,0% | 0/12 | 5 dari 12 |
+| `hasil_evaluasi/20261213-185955-uji_pendahuluan/` (sesudah perbaikan) | 87,5% | 10/12 | 0 |
+| `hasil_evaluasi/20261214-025829-uji_pendahuluan/` (sesudah jalur memutar) | 95,8% | 10/12 | 0 |
 
-Kedua endpoint vision mengembalikan ukuran gambar, jumlah deteksi, label objek,
-confidence, posisi horizontal relatif (`left`, `center`, `right`), dan bounding
-box dalam piksel. Ukuran gambar maksimum 10 MB.
+Angka sesudah perbaikan (run 2 dan 3) optimistis, karena perbaikannya disusun dari kegagalan di set yang sama. Rinciannya ada di `CATATAN.md` tiap folder.
 
-Model bawaan hanya mengenali 80 kelas objek umum (COCO). Untuk objek khusus
-dalam simulator (panel, bercak kotor, retak, tajuk sawit), latih model YOLO
-custom lalu set `YOLO_MODEL_PATH` ke lokasi file `.pt` sebelum menjalankan
-server. Jangan kirim file bobot besar lewat API; backend memuatnya saat startup.
+Set pengembangan empat kasus lama masih bisa dijalankan dengan `python evaluasi.py` (`--cek`, `--ulang 3`). Alat ini memanggil penerjemah langsung, tanpa gateway, dan menilai **LLM saja** dan **sistem**.
+
+Uji cepat penerjemah tanpa server (cukup Ollama menyala): `python eval_navigator.py` mencetak LULUS/GAGAL
+per instruksi dan menyimpan detail ke `eval_result.json`. Tambahkan instruksi di daftar `CASES`.
+
+## API untuk halaman uji `index.html`
+
+`index.html` adalah simulator uji Three.js mandiri: buka di browser, lalu **Koneksi backend → Cek koneksi**
+(alamat bawaan `http://localhost:8002`). Jalur yang dipakainya:
+
+- `GET /api/ai/health`: status YOLO dan Ollama.
+- `POST /api/ai/navigate`: `{"command", "scene"?}` → intent dan rute. `scene` kosong = scene demo
+  (`route_planner.default_scene`). `position` objek adalah titik tengah kotak (sama dengan `mesh.position`
+  Three.js). Jawaban: 200 `ok` (intent dan `route.waypoints`), 200 `needs_clarification` (lihat `question`),
+  422 `rejected` (lihat `reasons`), 503 Ollama tidak siap.
+- `POST /api/ai/vision-base64` (`image_base64`, `confidence_threshold` 0–1) dan `POST /api/ai/vision-upload`
+  (multipart `file`): label, confidence, posisi relatif (`left`, `center`, `right`), bounding box piksel.
+  Maks. 10 MB; tanpa YOLO 503.
+
+Pola inspeksi (`pattern`): `single_view` (satu foto), `orbit` (8 titik mengelilingi objek), `sweep` (menyapu
+dari atas; ketinggian harus di atas puncak objek + 2 m). Rute yang menembus objek lain ditolak.
+
+Jalur `vision-*` memakai bobot yang sama dengan `/detect` (lihat [Paket](#paket)).
 
 ## Menjalankan di device berbeda
 
-Prinsip: browser hanya berbicara ke FastAPI, dan FastAPI yang berbicara ke
-Ollama. Jangan buka port Ollama langsung ke browser, karena Ollama tidak punya
-autentikasi.
+Browser hanya berbicara ke layanan ini, dan layanan ini yang berbicara ke Ollama. Jangan buka port Ollama ke
+browser, karena Ollama tidak punya autentikasi.
 
+```text
+[Device A: browser]  ->  [Device B: layanan AI :8002]  ->  [Ollama :11434 di B atau C]
 ```
-[Device A: browser]  ->  [Device B: FastAPI :8000]  ->  [Ollama :11434 di B atau C]
-```
 
-### Satu jaringan WiFi/LAN
-
-1. Di device backend (B), jalankan uvicorn dengan `--host 0.0.0.0` dan izinkan
-   port 8000 di Windows Firewall:
+1. Di device B, jalankan uvicorn dengan `--host 0.0.0.0` dan izinkan port 8002 di Windows Firewall:
    ```powershell
-   New-NetFirewallRule -DisplayName "Dronelab API 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+   New-NetFirewallRule -DisplayName "Dronelab AI 8002" -Direction Inbound -Protocol TCP -LocalPort 8002 -Action Allow
    ```
 2. Cek IP device B dengan `ipconfig` (misalnya `192.168.1.20`).
-3. Di device A, buka `index.html?api=http://192.168.1.20:8000`, atau isi alamat
-   di menu **Koneksi backend**.
-4. Jika Ollama berada di device lain (C), di device C set
-   `OLLAMA_HOST=0.0.0.0:11434` (Windows: System Properties → Environment
-   Variables), restart Ollama, dan izinkan port 11434 di firewall. Di device B:
-   `$env:OLLAMA_URL="http://<IP-C>:11434"`.
-5. Batasi akses: `$env:API_KEY="isi-rahasia"` di device B, lalu isi kunci yang
-   sama di menu **Koneksi backend**.
+3. Di device A, buka `index.html?api=http://192.168.1.20:8002`, atau isi alamat di menu **Koneksi backend**.
+4. Bila Ollama di device lain (C): di C set `OLLAMA_HOST=0.0.0.0:11434`, restart Ollama, izinkan port 11434
+   di firewall; di B isi `$env:OLLAMA_URL="http://<IP-C>:11434"`.
+5. Batasi akses: `$env:API_KEY="isi-rahasia"` di B, lalu isi kunci yang sama di menu **Koneksi backend**.
 
-### Beda jaringan
+Beda jaringan: pasang [Tailscale](https://tailscale.com) di semua device dengan akun yang sama, lalu pakai
+IP `100.x.x.x` pada langkah di atas.
 
-Pasang [Tailscale](https://tailscale.com) di semua device dan login dengan akun
-yang sama. Setiap device mendapat IP tetap `100.x.x.x`. Pakai IP itu pada
-langkah di atas; port forwarding tidak diperlukan.
+## Struktur berkas
 
-## Batasan versi ini
-
-- Perencana tahap 1: segmen lurus, tanpa A*, tanpa kunjungan ulang.
-- Model 3B dapat salah menafsirkan instruksi kompleks. Semua keluaran tetap
-  melewati validator sebelum rute dibuat.
+| Berkas | Isi |
+|---|---|
+| `main.py` | Aplikasi FastAPI: jalur `/api/ai/*`, YOLO (dimuat saat dibutuhkan), log, CORS, API key |
+| `dronelab_adapter.py` | Jalur untuk gateway: `/health`, `/command`, `/detect`, `/decide`; dunia → scene; skrip DSL; rute M3/M4 |
+| `navigator.py` | Pemanggilan Ollama, skema `MissionIntent`, normalisasi, validator |
+| `route_planner.py` | Model scene dan perencana rute inspeksi (garis lurus, cek tabrakan) |
+| `index.html` | Halaman uji Three.js mandiri |
+| `persepsi/` | Pemeriksaan Dataset beku (`dataset.py`) dan pelatihan YOLO + ekspor ONNX (`latih.py`) |
+| `models/dronelab_v3.onnx` | Bobot YOLOv8n hasil latih pada Dataset beku v3, 9 kelas simulator |
+| `hasil_persepsi/` | mAP per kelas (`v3.md`, riwayat `v1.md`, `v2.md`) dan catatan pelatihan lengkap (`.json`) |
+| `tests/` | Tes tanpa Ollama dan YOLO |
+| `evaluasi_dronelab.py`, `penilaian.py` | Evaluasi set uji v2 tiga misi lewat gateway, dan aturan penilaiannya |
+| `evaluasi.py`, `eval_navigator.py` | Evaluasi set pengembangan empat kasus lama, dan uji cepat penerjemah |
+| `dataset/` | Set pengembangan, set uji v2, set uji pendahuluan, scene 4 studi kasus, panduan dataset |
+| `hasil_evaluasi/` | Hasil evaluasi per putaran |
+| `siapkan.bat`, `jalankan_semua.bat`, `jalankan_ai.bat`, `restart_ai.bat` | Pasang dan jalankan (Windows) |
+| `jalankan_evaluasi.bat`, `jalankan_evaluasi_pengembangan.bat`, `jalankan_evaluasi_dronelab.bat` | Jalankan evaluasi |
+| `requirements.txt`, `requirements-core.txt` | Paket lengkap dan paket inti |

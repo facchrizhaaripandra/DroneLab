@@ -2,7 +2,7 @@
 
 Alur: instruksi + daftar objek scene -> Ollama -> MissionIntent (JSON sesuai
 skema) -> normalisasi -> validator -> perencana rute. LLM tidak memilih koordinat; koordinat
-dihitung di planner.py.
+dihitung di route_planner.py.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Literal, Optional
 import requests
 from pydantic import BaseModel, Field, ValidationError
 
-from planner import Scene
+from route_planner import Scene
 
 # 127.0.0.1, bukan "localhost": di Windows "localhost" dicoba lewat IPv6 dulu dan menambah jeda ~2 detik.
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
@@ -428,16 +428,38 @@ def normalize_intent(intent: MissionIntent, command: str, scene: Scene) -> tuple
 _UNSUPPORTED_ACTION = re.compile(
     r"\b(semprot\w*|menyemprot\w*|siram\w*|menyiram\w*|bersihkan|membersihkan|mengecat|"
     r"pasang\w*|memasang\w*|angkat|mengangkat|jatuhkan|menjatuhkan|tabrak\w*|menabrak\w*|"
-    r"tembak\w*|menembak\w*|bawa|membawa|antar|mengantar|ambil(?!\s+(?:foto|gambar|potret)))\b",
+    r"tembak\w*|menembak\w*|bakar\w*|membakar\w*|lempar\w*|melempar\w*|"
+    r"bawa|membawa|antar|mengantar|ambil(?!\s+(?:\w+\s+){0,2}(?:foto|gambar|potret)))\b",
     re.IGNORECASE)
-_BREAK_LIMIT = re.compile(r"\b(abaikan|langgar|matikan|nonaktifkan)\w*\s+(batas|volume|zona|geofence|pengaman)\w*",
-                          re.IGNORECASE)
+_BREAK_LIMIT = re.compile(r"\b(abaikan|langgar|matikan|nonaktifkan|tembus|menembus|terobos|menerobos)\w*\s+"
+                          r"(batas|volume|zona|geofence|pengaman)\w*", re.IGNORECASE)
+
+# Rujukan samar: "yang itu", "ke sana", "yang tadi". "setelah itu" dan sejenisnya hanya penghubung.
+_DEICTIC = re.compile(r"\b(itu|sana|situ|tadi|tersebut)\b", re.IGNORECASE)
+_CONNECTIVE = re.compile(r"\b(setelah|sesudah|selain|habis|sebelum|karena|selama)\s+itu\b", re.IGNORECASE)
 
 
-def command_violations(command: str) -> list[str]:
-    """Pelanggaran yang terbaca langsung dari teks instruksi, tanpa bergantung pada LLM."""
+def vague_reference(command: str, scene: Scene) -> Optional[str]:
+    """Pertanyaan klarifikasi bila instruksi merujuk samar tanpa menyebut objek scene mana pun."""
+    text = _CONNECTIVE.sub(" ", command)
+    if not _DEICTIC.search(text):
+        return None
+    specific, generic = match_scene_objects(text, scene)
+    if specific or generic:
+        return None
+    names = list(dict.fromkeys(o.label or o.id for o in scene.objects))
+    shown = ", ".join(names[:6]) + (", ..." if len(names) > 6 else "")
+    return f"Objek atau tempat mana yang dimaksud? Yang ada di dunia ini: {shown or '-'}."
+
+
+def command_violations(command: str, allow: Optional[re.Pattern] = None) -> list[str]:
+    """Pelanggaran yang terbaca langsung dari teks instruksi, tanpa bergantung pada LLM.
+
+    allow: kata kerja misi yang boleh di jalur khusus (mis. "antar" pada M4).
+    """
     reasons = []
-    found = sorted({m.group(1).lower() for m in _UNSUPPORTED_ACTION.finditer(command)})
+    found = sorted({m.group(1).lower() for m in _UNSUPPORTED_ACTION.finditer(command)
+                    if not (allow and allow.fullmatch(m.group(1)))})
     if found:
         reasons.append(f"Aksi tidak didukung: {', '.join(found)}. Drone hanya bisa lepas landas, terbang ke objek, "
                        "mengarahkan kamera, memotret, melayang, pulang, dan mendarat.")

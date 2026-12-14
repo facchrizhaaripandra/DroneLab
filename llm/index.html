@@ -52,14 +52,14 @@
       <summary>Koneksi backend</summary>
       <div>
         <label for="api-base">Alamat API (FastAPI)</label>
-        <input id="api-base" placeholder="http://localhost:8000">
+        <input id="api-base" placeholder="http://localhost:8002">
         <label for="api-key">API key (kosongkan jika tidak dipakai)</label>
         <input id="api-key" type="password" placeholder="opsional">
         <div class="row">
           <button class="secondary" onclick="saveConnection()">Simpan</button>
           <button class="secondary" onclick="checkHealth()">Cek koneksi</button>
         </div>
-        <span class="hint">Untuk device lain, isi IP laptop backend, mis. http://192.168.1.20:8000 atau IP Tailscale. Bisa juga lewat URL: index.html?api=http://IP:8000</span>
+        <span class="hint">Untuk device lain, isi IP laptop backend, mis. http://192.168.1.20:8002 atau IP Tailscale. Bisa juga lewat URL: index.html?api=http://IP:8002</span>
       </div>
     </details>
 
@@ -92,13 +92,13 @@
       set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } }
     };
     const urlParams = new URLSearchParams(location.search);
-    let API_BASE = (urlParams.get('api') || store.get('dronelab_api') || 'http://localhost:8000').replace(/\/+$/, '');
+    let API_BASE = (urlParams.get('api') || store.get('dronelab_api') || 'http://localhost:8002').replace(/\/+$/, '');
     let API_KEY = store.get('dronelab_key') || '';
     document.getElementById('api-base').value = API_BASE;
     document.getElementById('api-key').value = API_KEY;
 
     function saveConnection() {
-      API_BASE = (document.getElementById('api-base').value.trim() || 'http://localhost:8000').replace(/\/+$/, '');
+      API_BASE = (document.getElementById('api-base').value.trim() || 'http://localhost:8002').replace(/\/+$/, '');
       API_KEY = document.getElementById('api-key').value.trim();
       store.set('dronelab_api', API_BASE);
       store.set('dronelab_key', API_KEY);

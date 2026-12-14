@@ -1,0 +1,7 @@
+# Layanan AI tanpa YOLO: /command, /health, /decide (dan /detect menjawab 501 detector_unavailable).
+# Cukup untuk tes (python -m pytest tests) dan CI.
+fastapi>=0.110,<1
+uvicorn[standard]>=0.29,<1
+python-multipart>=0.0.9,<1
+numpy>=1.26,<3
+requests>=2.31,<3

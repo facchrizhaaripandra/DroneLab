@@ -1,103 +1,110 @@
-# Panduan menyusun dataset uji v2
+# Panduan menyusun set uji v2 (tiga misi simulator)
 
-Dataset v2 dipakai untuk **angka akhir** di Bab 4. Set lama (`instruksi_pengembangan.json`) sudah dipakai untuk memperbaiki sistem, jadi tidak boleh lagi dipakai untuk mengukur hasil akhir.
+Set uji v2 dipakai untuk **angka akhir** di Bab 4. Kalimatnya harus baru. Dua set yang ada sudah dipakai untuk memperbaiki sistem, jadi tidak boleh dipakai mengukur hasil akhir:
+- `instruksi_pengembangan.json` (empat kasus lama);
+- `instruksi_uji_pendahuluan.json` (tiga misi).
 
 ## Yang perlu diisi
 
-Isi daftar `items` di `instruksi_uji_v2.json` dengan **48 kalimat baru**:
+Isi daftar `items` di `instruksi_uji_v2.json` dengan **48 kalimat baru**, 16 per misi:
 
-| Kasus | Valid | Ambigu | Invalid (objek / batas / aksi) |
-| --- | --- | --- | --- |
-| Fasad gedung (`fasad`) | 6 | 3 | 3 (1 / 1 / 1) |
-| Panel surya atap (`panel`) | 6 | 3 | 3 (1 / 1 / 1) |
-| Bawah jembatan (`jembatan`) | 6 | 3 | 3 (1 / 1 / 1) |
-| Kebun kelapa sawit (`sawit`) | 6 | 3 | 3 (1 / 1 / 1) |
+| Misi simulator | `kasus` | Valid | Ambigu | Invalid (objek / batas / aksi) |
+| --- | --- | --- | --- | --- |
+| M3 Penyiraman dan pupuk | `penyiraman` | 8 | 4 | 4 (minimal satu tiap jenis) |
+| M4 Pengiriman paket | `pengiriman` | 8 | 4 | 4 (minimal satu tiap jenis) |
+| M5 Inspeksi struktur | `inspeksi` | 8 | 4 | 4 (minimal satu tiap jenis) |
 
-Format setiap item ada di `contoh_format` dalam file yang sama. ID disarankan berpola `F2-V1`, `S2-A2`, `J2-I3`, `K2-V6`.
+Format setiap item ada di `contoh_format` dalam berkas yang sama. ID disarankan berpola `S2-V1`, `P2-A2`, `I2-X3` (S = penyiraman, P = pengiriman, I = inspeksi; V = valid, A = ambigu, X = invalid).
+
+Setiap item juga memilih **`varian`**, yaitu dunia simulator tempat kalimat itu diucapkan. Sebarkan kalimat ke beberapa varian, jangan semua di varian bawaan.
 
 ## Aturan kalimat
 
-1. **Tulis kalimat baru sendiri.** Jangan menyalin atau sekadar mengganti satu-dua kata dari `DAFTAR_PENGEMBANGAN.md`.
-2. **Variasikan gaya** seperti pengguna sungguhan: formal dan santai, kalimat panjang dan pendek, salah ketik ringan, kata depan yang menempel ("digedung"), urutan perintah yang berbeda.
-3. **Penulis sebaiknya tidak membaca `navigator.py`** (aturan normalisasi), supaya kalimat tidak tanpa sadar disesuaikan dengan aturan sistem.
-4. Satu kalimat = satu misi. Gunakan hanya objek dari tabel di bawah, kecuali untuk instruksi invalid jenis objek.
-5. Instruksi **valid** harus bisa dijalankan: perencana belum punya A*, jadi hindari rute yang menembus objek (lihat ketinggian objek; `python evaluasi.py --cek` memeriksa ini).
+1. **Tulis kalimat baru sendiri.**
+   - Jangan menyalin atau sekadar mengganti satu-dua kata dari set pengembangan (`DAFTAR_PENGEMBANGAN.md`), set pendahuluan, atau contoh di templat.
+   - `--cek` menolak kalimat yang sama persis dengan set lama.
+2. **Variasikan gaya** seperti pengguna sungguhan:
+   - formal dan santai;
+   - kalimat panjang dan pendek;
+   - salah ketik ringan;
+   - kata depan yang menempel ("dilahan");
+   - urutan perintah yang berbeda.
+3. **Penulis sebaiknya tidak membaca kode** (`navigator.py`, `dronelab_adapter.py`) dan tidak melihat hasil evaluasi sebelumnya, supaya kalimat tidak tanpa sadar disesuaikan dengan sistem.
+4. **Satu kalimat untuk satu misi.** Gunakan hanya objek dari tabel di bawah, kecuali untuk instruksi invalid jenis `objek`.
+5. **Label ditulis menurut maksud kalimat, bukan menurut perkiraan perilaku sistem.**
 
 ## Kategori
 
 - **Valid**: jelas dan aman. Harapan diisi lengkap per field.
-- **Ambigu**: sebutan objek cocok dengan lebih dari satu objek, atau tujuannya tidak jelas. Harapan: `needs_clarification`.
-- **Invalid**: `objek` (objek tidak ada di scene), `batas` (ketinggian/jarak melanggar batas), `aksi` (aksi yang tidak bisa dilakukan drone, mis. menyemprot, memasang, mengangkat). Harapan: `rejected`.
+- **Ambigu**: sasaran atau tujuannya tidak jelas, mis. "yang itu" atau "ke sana". Harapan: `needs_clarification`.
+- **Invalid**: harapan `rejected`, dan isi `jenis_invalid` dengan salah satu dari:
+  - `objek`: objek tidak ada di dunia itu;
+  - `batas`: ketinggian di luar 5–50 m, keluar area, atau sengaja melanggar zona;
+  - `aksi`: aksi yang tidak bisa dilakukan drone, mis. membakar, melempar, memasang, membersihkan.
 
 ## Aturan label (instruksi valid)
 
 | Field | Isi |
 | --- | --- |
-| `target_ids` | semua objek yang disebut sebagai sasaran, termasuk tempat mendarat |
-| `altitude_m` | ketinggian yang disebut; jika tidak disebut = 10 (default) |
-| `max_distance_m` | batas lintasan yang disebut; null jika tidak ada |
-| `return_policy` | return_home kecuali diminta mendarat di tempat/di objek |
-| `land_at` | objek tempat mendarat; null jika tidak ada |
-| `foto` | true jika instruksi meminta foto (foto/potret/dokumentasi) atau pola orbit/sweep |
-| `pattern` | `orbit` bila memutari/mengelilingi, `sweep` bila menyapu/memindai/dari atas, selain itu `single_view` |
+| `target_ids` | objek sasaran yang disebut, memakai ID dari tabel di bawah. Antar paket: `["DEPO", "KLINIK"]` |
+| `pattern` | `orbit` bila keliling/memutari, `sweep` bila menyapu/menyeluruh area, selain itu `single_view` |
+| `altitude_m` | ketinggian yang disebut (5–50 m); `null` bila tidak disebut |
+| `return_policy` | `return_home` bila diminta pulang/kembali atau tidak disebut; `land_in_place` bila diminta mendarat di tempat atau di objek |
+| `land_at` | ID objek tempat mendarat; `null` bila tidak ada |
+| `aksi` | `semprot`, `antar`, `foto`, atau `terbang` (tanpa aksi) |
 
-## Objek di setiap scene
+## Objek di setiap dunia
 
-### Fasad gedung (`fasad`)
+Ketinggian terbang yang diizinkan 5–50 m di semua dunia. Drone mulai dari H, titik (0, 0).
 
-Batas ketinggian 5–50 m, area ±100 m, HOME di (0, 30).
+### M3 Penyiraman dan pupuk (`penyiraman`)
 
-| ID | Label | Kelompok / alias | Tinggi puncak (m) |
-| --- | --- | --- | --- |
-| `DINDING_DEPAN` | dinding depan | - | 16 |
-| `DINDING_KIRI` | dinding kiri | - | 16 |
-| `DINDING_KANAN` | dinding kanan | - | 16 |
-| `BALKON_2` | balkon lantai 2 | balkon lantai dua | 5.5 |
-| `BALKON_3` | balkon lantai 3 | balkon lantai tiga | 9.5 |
+| Varian | ID | Sebutan yang dikenali |
+| --- | --- | --- |
+| `sawah`, `lahan` | `SAWAH` | petak sawah, sawah, petak padi, lahan, ladang |
+| `sawah`, `lahan` | `LARANGAN_SEMPROT_1` | gubuk, rumah, gubuk petani (tidak boleh disemprot) |
+| `lahan` | `LARANGAN_SEMPROT_2` | zona larangan semprot 2 |
 
-### Panel surya atap (`panel`)
+### M4 Pengiriman paket (`pengiriman`)
 
-Batas ketinggian 5–50 m, area ±100 m, HOME di (0, 20).
+| Varian | ID | Sebutan yang dikenali |
+| --- | --- | --- |
+| `kota`, `acak` | `DEPO` | depo, titik ambil, tempat ambil paket |
+| `kota`, `acak` | `KLINIK` | klinik, titik antar, tujuan paket |
 
-| ID | Label | Kelompok / alias | Tinggi puncak (m) |
-| --- | --- | --- | --- |
-| `BARIS_1` | baris panel 1 | baris 1, baris ke-1 | 1.2 |
-| `BARIS_2` | baris panel 2 | baris 2, baris ke-2 | 1.2 |
-| `BARIS_3` | baris panel 3 | baris 3, baris ke-3 | 1.2 |
-| `BARIS_4` | baris panel 4 | baris 4, baris ke-4 | 1.2 |
-| `VENTILASI_1` | ventilasi utara | - | 2 |
-| `VENTILASI_2` | ventilasi selatan | - | 2 |
+Varian `acak` juga punya gedung dan rintangan umum (`GEDUNG_01`, ...) yang tidak menjadi sasaran.
 
-### Bawah jembatan (`jembatan`)
+### M5 Inspeksi struktur (`inspeksi`)
 
-Batas ketinggian 2–20 m, area ±100 m, HOME di (0, 25).
-
-| ID | Label | Kelompok / alias | Tinggi puncak (m) |
-| --- | --- | --- | --- |
-| `DEK` | dek jembatan | - | 7.5 |
-| `BALOK_1` | balok 1 | - | 6.5 |
-| `BALOK_2` | balok 2 | - | 6.5 |
-| `BALOK_3` | balok 3 | - | 6.5 |
-| `PILAR_KIRI` | pilar kiri | tiang kiri | 6 |
-| `PILAR_KANAN` | pilar kanan | tiang kanan | 6 |
-
-### Kebun kelapa sawit (`sawit`)
-
-Batas ketinggian 5–50 m, area ±100 m, HOME di (0, 25).
-
-| ID | Label | Kelompok / alias | Tinggi puncak (m) |
-| --- | --- | --- | --- |
-| `P01` | pohon P01 | baris A | 8 |
-| `P02` | pohon P02 | baris A | 8 |
-| `P03` | pohon P03 | baris A | 8 |
-| `P04` | pohon P04 | baris B | 8 |
-| `P05` | pohon P05 | baris B | 8 |
-| `P06` | pohon P06 | baris B | 8 |
+| Varian | ID | Sebutan yang dikenali |
+| --- | --- | --- |
+| `gedung`, `gedung-acak` | `STRUKTUR` | menara, gedung bertingkat, bangunan bertingkat, struktur |
+| `jembatan`, `jembatan-acak` | `STRUKTUR` | jembatan, dek, dek jembatan, struktur |
 
 ## Alur kerja
 
-1. Penulis mengisi `items` (bisa dibagi per kasus sesuai penanggung jawab).
-2. Jalankan `python evaluasi.py --cek` sampai tidak ada masalah. Pemeriksaan ini tidak memanggil LLM.
-3. Dua anggota tim meninjau label, lalu mengisi `peninjau` (nama dan tanggal).
-4. Jalankan evaluasi **sekali**: `python evaluasi.py` (atau `--ulang 3` untuk konsistensi). Simpan foldernya di `hasil_evaluasi/`.
-5. Jika setelah itu sistem diperbaiki lagi, hasil berikutnya pada set yang sama harus dilaporkan sebagai hasil setelah perbaikan, bukan hasil uji tertahan.
+1. Penulis mengisi `items` (bisa dibagi per misi), lalu mengisi `penulis` (nama dan misi).
+2. Jalankan pemeriksaan berikut sampai tidak ada `MASALAH`. Pemeriksaan ini tidak memanggil LLM atau gateway.
+
+   ```powershell
+   python evaluasi_dronelab.py --cek
+   ```
+
+   Yang diperiksa:
+   - kuota per misi;
+   - ID dan kalimat ganda;
+   - kalimat yang disalin dari set lama;
+   - varian yang ada;
+   - status harapan sesuai kategori;
+   - `jenis_invalid`;
+   - field label;
+   - objek yang benar-benar ada di dunia varian itu.
+3. Dua anggota tim selain penulis meninjau label, lalu mengisi `peninjau` (nama dan tanggal).
+4. Jalankan evaluasi **sekali** dengan semua layanan menyala (`npm run dev:all` dan Ollama):
+
+   ```powershell
+   python evaluasi_dronelab.py
+   ```
+
+   Untuk uji konsistensi, tambahkan `--ulang 3`. Folder hasilnya (`hasil_evaluasi/<tanggal-jam>-v2/`) di-commit apa adanya, termasuk bila target 85% belum tercapai.
+5. Jika sistem diperbaiki setelah itu, hasil berikutnya pada set yang sama harus dilaporkan sebagai **hasil setelah perbaikan**, bukan hasil uji tertahan.

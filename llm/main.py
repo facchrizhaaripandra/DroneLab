@@ -7,13 +7,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-import cv2
+import importlib.util
+
 import numpy as np
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError
-from ultralytics import YOLO
 
 import dronelab_adapter
 from navigator import (
@@ -25,10 +26,12 @@ from navigator import (
     validate_intent,
     warm_up,
 )
-from planner import PlanningError, Scene, compile_route, default_scene
+from persepsi.dataset import default_weights
+from route_planner import PlanningError, Scene, compile_route, default_scene
 
 # --- KONFIGURASI (bisa diubah lewat environment variable) ---
-YOLO_MODEL_PATH = os.getenv("YOLO_MODEL_PATH", "yolov8n.pt")
+# Bawaan: bobot hasil latih models/dronelab_v3.onnx (9 kelas simulator) bila ada, kalau tidak yolov8n.pt (COCO).
+YOLO_MODEL_PATH = default_weights(os.getenv("YOLO_MODEL_PATH"), Path(__file__).parent)
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 # Daftar origin frontend yang diizinkan, dipisah koma. "*" = semua (hanya untuk pengembangan).
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
@@ -53,14 +56,73 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Load model YOLO versi Nano (paling ringan & cepat untuk real-time).
-# Ganti YOLO_MODEL_PATH untuk memakai bobot model custom.
-yolo_model = YOLO(YOLO_MODEL_PATH)
-
 _log_lock = threading.Lock()
+
+
+# --- YOLO: dimuat saat pertama dibutuhkan ---
+# Tanpa ultralytics, opencv, atau bobot YOLO, layanan tetap hidup: /command dan /health tetap jalan,
+# /detect menjawab 501 detector_unavailable. Bobot dipanaskan di latar belakang saat start (YOLO_PRELOAD=0
+# mematikannya) agar /detect pertama tidak lambat.
+class YoloUnavailable(Exception):
+    pass
+
+
+_yolo: dict = {"model": None, "error": None}
+_yolo_lock = threading.Lock()
+
+
+def get_yolo():
+    """Model YOLO; dimuat sekali. Kegagalan memuat diingat sampai layanan dijalankan ulang."""
+    with _yolo_lock:
+        if _yolo["model"] is None and _yolo["error"] is None:
+            try:
+                from ultralytics import YOLO
+
+                # task wajib untuk .onnx (Ultralytics tidak bisa menebaknya dari berkas ONNX).
+                _yolo["model"] = YOLO(YOLO_MODEL_PATH, task="detect")
+            except Exception as e:  # paket tidak ada, bobot tidak ada, unduhan gagal
+                _yolo["error"] = f"{type(e).__name__}: {e}"[:300]
+        if _yolo["model"] is None:
+            raise YoloUnavailable(f"YOLO tidak tersedia ({_yolo['error']}).")
+        return _yolo["model"]
+
+
+def _module_available(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def yolo_status() -> dict:
+    """Status YOLO tanpa memuatnya (dipakai /health)."""
+    out = {"loaded": _yolo["model"] is not None, "available": _module_available("ultralytics"),
+           "weights": Path(YOLO_MODEL_PATH).name}
+    if _yolo["error"]:
+        out["error"] = _yolo["error"]
+    if _yolo["model"] is not None:
+        names = _yolo["model"].names
+        out["classes"] = list(names.values()) if isinstance(names, dict) else list(names)
+    return out
+
+
+def _preload_yolo() -> None:
+    """Muat bobot dan jalankan satu deteksi pada gambar kosong 640x360: Ultralytics baru membuat sesi
+    (onnxruntime atau torch) saat deteksi pertama, dan itu bisa lebih lama dari batas gateway (2 detik)."""
+    try:
+        model = get_yolo()
+    except YoloUnavailable:
+        return
+    try:
+        model(np.zeros((360, 640, 3), dtype=np.uint8), verbose=False)
+    except Exception as e:  # pemanasan saja: /detect sendiri melaporkan galatnya
+        print(f"Pemanasan YOLO gagal: {type(e).__name__}: {e}")
+
 
 # Panaskan model Ollama di background agar perintah pertama tidak lambat.
 threading.Thread(target=warm_up, daemon=True).start()
+if os.getenv("YOLO_PRELOAD", "1") != "0":
+    threading.Thread(target=_preload_yolo, daemon=True).start()
 
 
 # --- KEAMANAN ---
@@ -73,7 +135,7 @@ def require_api_key(x_api_key: Optional[str] = Header(default=None)):
 # --- MODEL DATA (PYDANTIC) ---
 class DroneCommandRequest(BaseModel):
     command: str = Field(min_length=1, max_length=1000)
-    scene: Optional[Scene] = None  # jika kosong, dipakai scene demo (lihat planner.default_scene)
+    scene: Optional[Scene] = None  # jika kosong, dipakai scene demo (lihat route_planner.default_scene)
 
 class VisionBase64Request(BaseModel):
     image_base64: str  # String gambar format base64 (bisa dengan atau tanpa prefix 'data:image/...')
@@ -91,6 +153,7 @@ def write_log(record: dict):
 
 def run_yolo_inference(frame: np.ndarray, conf_threshold: float = 0.4):
     """Menjalankan deteksi objek YOLO pada frame OpenCV dan mengembalikan hasil terstruktur."""
+    yolo_model = get_yolo()
     results = yolo_model(frame, conf=conf_threshold, verbose=False)
     img_height, img_width = frame.shape[:2]
 
@@ -130,6 +193,10 @@ def decode_image(image_bytes: bytes) -> np.ndarray:
     if len(image_bytes) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Ukuran gambar maksimal 10 MB.")
 
+    try:
+        import cv2
+    except ImportError as e:
+        raise YoloUnavailable("opencv tidak terpasang.") from e
     frame = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
     if frame is None:
         raise HTTPException(status_code=400, detail="Gambar tidak valid atau gagal di-decode.")
@@ -147,14 +214,14 @@ def home():
 
 @app.get("/api/ai/health")
 def health():
-    """Status backend, model YOLO aktif, dan koneksi ke Ollama."""
-    names = yolo_model.names
-    classes = list(names.values()) if isinstance(names, dict) else list(names)
+    """Status backend, model YOLO, dan koneksi ke Ollama."""
+    yolo = yolo_status()
     ollama = check_ollama()
     return {
         "status": "ready" if ollama["reachable"] and ollama["model_available"] else "degraded",
-        "model": Path(YOLO_MODEL_PATH).name,
-        "classes": classes,
+        "model": yolo["weights"],
+        "classes": yolo.get("classes", []),
+        "yolo": yolo,
         "ollama": ollama,
         "log_dir": str(LOG_DIR.resolve()),
     }
@@ -233,8 +300,11 @@ def detect_from_base64(data: VisionBase64Request):
     except (binascii.Error, ValueError) as e:
         raise HTTPException(status_code=400, detail="Format gambar base64 tidak valid.") from e
 
-    frame = decode_image(img_bytes)
-    vision_result = run_yolo_inference(frame, data.confidence_threshold)
+    try:
+        frame = decode_image(img_bytes)
+        vision_result = run_yolo_inference(frame, data.confidence_threshold)
+    except YoloUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     return {"status": "success", "data": vision_result}
 
 
@@ -245,11 +315,28 @@ async def detect_from_file(
 ):
     """Endpoint alternatif untuk upload file gambar langsung (berguna untuk testing & Java multipart)."""
     img_bytes = await file.read(MAX_IMAGE_BYTES + 1)
-    frame = decode_image(img_bytes)
-    vision_result = run_yolo_inference(frame, confidence_threshold)
+    try:
+        frame = decode_image(img_bytes)
+        vision_result = run_yolo_inference(frame, confidence_threshold)
+    except YoloUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     return {"status": "success", "data": vision_result}
 
 
 # --- ADAPTER SIMULATOR WEB TIM (/api/health, /api/command, /api/vision) ---
-dronelab_adapter.configure(run_yolo=run_yolo_inference, decode_image=decode_image, write_log=write_log)
+dronelab_adapter.configure(run_yolo=run_yolo_inference, decode_image=decode_image, write_log=write_log,
+                           yolo_status=yolo_status, yolo_unavailable=YoloUnavailable,
+                           model_name=Path(YOLO_MODEL_PATH).name)
 app.include_router(dronelab_adapter.router)
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_request(request: Request, exc: RequestValidationError):
+    """Jalur gateway menjawab galat berbentuk {error:{code,message}} (kontrak); jalur /api/ai/* tetap seperti dulu."""
+    if request.url.path in dronelab_adapter.GATEWAY_PATHS:
+        first = exc.errors()[0] if exc.errors() else {}
+        where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
+        return JSONResponse({"error": {"code": "bad_request",
+                                       "message": f"Isi permintaan tidak valid: {where} {first.get('msg', '')}".strip()}},
+                            status_code=422)
+    return JSONResponse({"detail": exc.errors()}, status_code=422)

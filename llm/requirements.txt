@@ -1,7 +1,6 @@
-fastapi>=0.110,<1
-uvicorn[standard]>=0.29,<1
-python-multipart>=0.0.9,<1
+# Layanan AI lengkap (dipakai siapkan.bat dan npm run dev:all -- --setup): inti + YOLO untuk /detect.
+-r requirements-core.txt
 ultralytics>=8.2,<9
 opencv-python-headless>=4.9,<6
-numpy>=1.26,<3
-requests>=2.31,<3
+# Menjalankan bobot hasil latih models/dronelab_v1.onnx di CPU (pelatihan: persepsi/README.md).
+onnxruntime>=1.18,<2
