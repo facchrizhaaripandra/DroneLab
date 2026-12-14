@@ -5,10 +5,23 @@ import math
 from app.scoring.base import Scorer, ScoringContext, is_number, register, sort_log, visible_of
 from app.scoring.camera import project
 from app.scoring.jsmath import clamp01, js_num, js_round
+from app.sim_params import SIM_PARAMS
 
-MARK_RANGE = 10  # m, how close a defect must be to count
-PANEL_RANGE = 12  # m
-NEAR = 15  # m from the surface: samples inside this count for the safe distance
+INSPECT = SIM_PARAMS["inspection"]
+MARK_RANGE = INSPECT["mark_range"]  # m, how close a defect must be to count
+PANEL_RANGE = INSPECT["panel_range"]  # m
+NEAR = INSPECT["near_band"]  # m from the surface: samples inside this count for the safe distance
+
+
+def sharpness(speed: float, yaw_rate: float) -> float:
+    """Like src/scoring.js: full below sharp_speed and sharp_yaw_rate, then down to 0."""
+    i = INSPECT
+    by_speed = (speed - i["sharp_speed"]) / i["sharp_speed_span"]
+    by_yaw = (yaw_rate - i["sharp_yaw_rate"]) / i["sharp_yaw_span"]
+    return min(
+        1 if speed <= i["sharp_speed"] else clamp01(1 - by_speed),
+        1 if yaw_rate <= i["sharp_yaw_rate"] else clamp01(1 - by_yaw),
+    )
 
 
 def severity_of(defect: dict) -> str:
@@ -61,10 +74,7 @@ class InspectionState:
             yaw_rate = abs(e["yaw_rate"]) if is_number(e.get("yaw_rate")) else 0
             for v in _seen_defects(e):
                 self.photographed.setdefault(v.get("id"), e["t_ms"])
-                sharp = min(
-                    1 if speed <= 0.5 else clamp01(1 - (speed - 0.5) / 2.5),
-                    1 if yaw_rate <= 10 else clamp01(1 - (yaw_rate - 10) / 50),
-                )
+                sharp = sharpness(speed, yaw_rate)
                 area = v.get("area") if is_number(v.get("area")) else 0
                 self.quality_sum += 0.5 * sharp + 0.5 * clamp01(area / 0.003)
                 self.quality_n += 1

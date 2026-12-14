@@ -98,6 +98,8 @@ class DetectorClient:
                     round((d.bbox[3] - d.bbox[1]) / IMAGE_H, 4),
                 ],
                 "world_pos": d.world_pos,
+                "kind": d.kind,
+                "kind_score": d.kind_conf,
             }
             for d in reply.detections
         ]

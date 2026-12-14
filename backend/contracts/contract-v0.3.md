@@ -1,6 +1,6 @@
-# Usulan kontrak v0.3: rencana M5, replan M4 dan M5, jenis cacat dari YOLO
+# Kontrak v0.3: rencana M5, replan M4 dan M5, jenis cacat dari YOLO
 
-**Status: usulan Peran A, 2026-12-14. Menunggu persetujuan B dan C.** Dasarnya v0.2.3 ([`contract-v0.2.md`](contract-v0.2.md)).
+**Status: disahkan 2026-12-14 oleh Peran A, B, dan C** (versi 0.3.0, tag git `contract-v0.3.0`), tanpa perubahan dari usulan A. Pertanyaan di akhir dokumen dijawab masing-masing peran saat mengerjakan bagiannya; jawaban yang mengubah kontrak masuk ke versi berikutnya. Dasarnya v0.2.3 ([`contract-v0.2.md`](contract-v0.2.md)).
 
 Semua tambahan bersifat opsional. Planner, layanan AI, dan simulator yang masih v0.2.3 tetap berjalan tanpa perubahan: tanpa dukungan baru, `/plan` untuk `m5_inspeksi` dijawab `422 unsupported_scenario` seperti sekarang, dan `/detect` tanpa `kind` tetap sah.
 
@@ -41,7 +41,7 @@ photo();
 if (detect("defect")) { mark(); }
 ```
 
-`detect("defect")` di skrip memakai visi simulator, sehingga deterministik dan sama di peramban dan headless. Dengan pola ini, `mark()` hanya dipanggil bila memang ada cacat di bingkai, jadi tidak ada tanda salah (-0,1 per tanda). Hasil YOLO tidak dipakai untuk keputusan di skrip; YOLO dipakai untuk laporan dan replan (bagian 3 dan 4).
+`detect("defect")` di skrip memakai visi simulator, sehingga deterministik dan sama di peramban dan headless. Sejak v0.3, `detect("defect")` hanya benar untuk cacat sejauh `mark_range` (10 m), sama dengan aturan `mark()` di penilaian; sebelumnya cacat yang terlihat dari jauh juga membuatnya benar. Dengan pola ini, `mark()` hanya dipanggil bila memang ada cacat di bingkai, jadi tidak ada tanda salah (-0,1 per tanda). Hasil YOLO tidak dipakai untuk keputusan di skrip; YOLO dipakai untuk laporan dan replan (bagian 3 dan 4).
 
 ### RL (B)
 

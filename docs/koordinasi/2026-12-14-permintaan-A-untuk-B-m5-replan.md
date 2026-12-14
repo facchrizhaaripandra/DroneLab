@@ -1,6 +1,6 @@
 # Permintaan A untuk B: perencanaan jalur dan RL M5, replan M4 dan M5 (2026-12-14)
 
-Kontrak yang dipakai: usulan v0.3, [`backend/contracts/contract-v0.3-usulan.md`](../../backend/contracts/contract-v0.3-usulan.md). Mohon tanggapan atas bagian 1–3 dan pertanyaan nomor 1–2 di dokumen itu sebelum mulai menulis kode.
+Kontrak yang dipakai: v0.3 (disahkan 2026-12-14), [`backend/contracts/contract-v0.3.md`](../../backend/contracts/contract-v0.3.md). Mohon tanggapan atas bagian 1–3 dan pertanyaan nomor 1–2 di dokumen itu sebelum mulai menulis kode.
 
 ## 0. Dari v0.2.3 (sudah disahkan)
 

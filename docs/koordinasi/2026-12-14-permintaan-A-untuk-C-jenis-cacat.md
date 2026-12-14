@@ -1,6 +1,6 @@
 # Permintaan A untuk C: jenis cacat retak/karat di `/detect` (2026-12-14)
 
-Kontrak yang dipakai: usulan v0.3, [`backend/contracts/contract-v0.3-usulan.md`](../../backend/contracts/contract-v0.3-usulan.md), bagian 4. Mohon tanggapan atas bagian itu dan pertanyaan nomor 3–4 sebelum mulai menulis kode.
+Kontrak yang dipakai: v0.3 (disahkan 2026-12-14), [`backend/contracts/contract-v0.3.md`](../../backend/contracts/contract-v0.3.md), bagian 4. Mohon tanggapan atas bagian itu dan pertanyaan nomor 3–4 sebelum mulai menulis kode.
 
 ## 0. Dari v0.2.3 (sudah disahkan)
 

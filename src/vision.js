@@ -6,6 +6,7 @@
 // (and, in realistic scenes, walls: wallBlocks).
 import { visibleList } from './camera-model.js';
 import { parcelsOf } from './parcelpick.js';
+import { INSPECT } from './scoring.js';
 
 const DEG = Math.PI / 180;
 export const VIEW = { range: 60, halfFov: 40 }; // m, degrees
@@ -95,6 +96,9 @@ export function canSee(label, pos, yaw, config, extra = [], opts = {}) {
     case 'target': return any(config.rings.filter((r) => !r.passed));
     case 'dropzone': return parcelsOf(config.mission).some(({ drop: d }) => inView(pos, yaw, d.x, d.z));
     default:
-      return visibleObjects({ pos, yaw, pitch: opts.pitch ?? -10, zoom: opts.zoom || 1 }, config, opts).some((v) => v.label === label);
+      // v0.3: a defect counts only within mark_range, the same as mark() in the score, so that
+      // if (detect("defect")) { mark(); } never makes a wrong mark from a defect far away
+      return visibleObjects({ pos, yaw, pitch: opts.pitch ?? -10, zoom: opts.zoom || 1 }, config, opts)
+        .some((v) => v.label === label && (label !== 'defect' || v.dist <= INSPECT.mark_range));
   }
 }

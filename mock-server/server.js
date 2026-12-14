@@ -2,6 +2,7 @@
 //   node mock-server/server.js          (port 8000, or PORT=...)
 //   MOCK_AI=down node mock-server/server.js   -> /health says "ai": "down" (simulates a dead AI service)
 //   MOCK_PLANNER=down node mock-server/server.js -> /api/v1/plan answers 503 planner_down
+//   MOCK_DEFECTS=1 node mock-server/server.js  -> /api/v1/detect answers one defect with a kind (retak, karat in turn), v0.3
 // Follows DRONELAB_SHARED.md section 5, including the WebSocket telemetry (a small hand-written RFC 6455
 // server: text frames in, a "hint" back when the battery is low). Telemetry frames become 'sample' entries
 // of the run log, which the scorers use (coverage, spray dose, video smoothness, safe distance).
@@ -15,6 +16,7 @@ import { makeRunConfig } from '../src/scenarios.js';
 import { withPickedField } from '../src/fieldpick.js';
 import { withPickedParcels, parcelsOf } from '../src/parcelpick.js';
 import { parseNatural } from '../src/nlparse.js';
+import { parse as parseDsl } from '../src/dsl.js';
 
 // ---- minimal WebSocket server side (no dependencies) ----
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -47,11 +49,11 @@ export function wsParse(buf) {
   return { frames, rest: buf.subarray(o) };
 }
 
-export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner = process.env.MOCK_PLANNER !== 'down' } = {}) {
+export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner = process.env.MOCK_PLANNER !== 'down', defects = process.env.MOCK_DEFECTS === '1' } = {}) {
   const runs = new Map();
   const board = [];
   let n = 0;
-  const state = { ai, planner };
+  const state = { ai, planner, defects, frames: 0 };
 
   const send = (res, code, body) => {
     res.writeHead(code, {
@@ -118,13 +120,19 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner 
       const p = body.params || {};
       const run = p.run_id ? runs.get(p.run_id) : null;
       if (p.run_id && !run) return err(res, 404, 'unknown_run', 'Run tidak ditemukan');
-      const plan = mockPlan(body.scenario, run ? run.config : makeRunConfig(body.scenario, 42, p.variant));
+      const plan = mockPlan(body.scenario, run ? run.config : makeRunConfig(body.scenario, 42, p.variant), p.progress);
       return plan ? send(res, 200, plan) : err(res, 422, 'unsupported_scenario', `Planner contoh belum mendukung ${body.scenario}`);
     }
     if (path.startsWith('/api/v1/') && ['detect', 'decide', 'command'].some((k) => path.endsWith(k)) && !state.ai) {
       return err(res, 503, 'ai_down', 'Layanan AI tidak aktif');
     }
-    if (path === '/api/v1/detect') return send(res, 200, { objects: [], latency_ms: 1, model: 'mock' });
+    if (path === '/api/v1/detect') {
+      if (!state.defects) return send(res, 200, { objects: [], latency_ms: 1, model: 'mock' });
+      // v0.3: like role C's two stages, one defect in the middle of the frame with its kind
+      const kind = state.frames++ % 2 ? 'karat' : 'retak';
+      const objects = [{ label: 'defect', score: 0.8, box: [0.45, 0.45, 0.1, 0.1], world_pos: null, kind, kind_score: 0.9 }];
+      return send(res, 200, { objects, latency_ms: 1, model: 'mock' });
+    }
     if (path === '/api/v1/decide') return send(res, 200, { action: { yaw: 0, climb: 0, strafe: 0, forward: 0 }, policy: 'mock' });
     if (path === '/api/v1/command') {
       const local = parseNatural(body.text || '');
@@ -171,17 +179,25 @@ export function createMockServer({ ai = process.env.MOCK_AI !== 'down', planner 
 
 // A stand-in for the planner (role B): a fixed pattern per mission, enough to try the editor button.
 // M4: up to 50 m, then pickup and drop for every parcel in order (no detour around no-fly zones). M3: spray rows across the field at 6 m.
-export function mockPlan(scenario, config) {
+// M5 (v0.3): every panel from 5 m in front of it, never the defects (the gateway does not send them to B).
+// progress (v0.3 replan, M4/M5): parcels or panels already done are left out, meta.method = "replan".
+export const INSPECT_STANDOFF = 4; // m from the facade, inside the safe band 3-8 m
+export function mockPlan(scenario, config, progress = null) {
   const m = config && config.mission;
   const r1 = (v) => Math.round(v * 10) / 10;
   const wps = [];
   const wp = (x, y, z, speed, action = 'fly') => wps.push({ id: wps.length, x: r1(x), y: r1(y), z: r1(z), speed, action, params: {} });
   const lines = [];
   const warnings = [];
+  const replan = !!(progress && typeof progress === 'object');
+  if (scenario === 'm5_inspeksi' && m && Array.isArray(m.panels)) return inspectPlan(m, replan ? progress : null);
   if (scenario === 'm4_delivery' && m && m.pickup && m.drop) {
     const cruise = 50; // above the tallest roofs of the city (45 m)
     lines.push(`takeoff(${cruise});`);
-    const legs = parcelsOf(m).flatMap((p) => [[p.pickup, 'pickup'], [p.drop, 'drop']]);
+    const done = new Set(replan && Array.isArray(progress.parcels_done) ? progress.parcels_done : []);
+    const legs = parcelsOf(m).filter((p) => !done.has(p.id))
+      .flatMap((p, i) => (i === 0 && replan && progress.carrying ? [[p.drop, 'drop']] : [[p.pickup, 'pickup'], [p.drop, 'drop']]));
+    if (replan) warnings.push(`planner contoh: rencana ulang, ${done.size} paket sudah diantar`);
     legs.forEach(([t, act], i) => {
       const low = (t.y || 0) + 2; // roof spots (helipad): 2 m above their own surface
       lines.push(`goto(${r1(t.x)}, ${r1(t.z)}, ${cruise});`, `goto(${r1(t.x)}, ${r1(t.z)}, ${r1(low)});`, `${act}();`);
@@ -209,13 +225,85 @@ export function mockPlan(scenario, config) {
     stats: { length_m: r1(length), est_time_s: r1(length / 4), est_energy: r1(length * 0.02), coverage_pct: scenario === 'm3_agri' ? 100 : 0, compute_ms: 1 },
     script: lines.join('\n'),
     warnings,
-    meta: { planner: 'mock', model_version: null, seed: 42 },
+    meta: { planner: 'mock', model_version: null, seed: 42, ...(replan ? { method: 'replan' } : {}) },
   };
   if (lines.length > 60) { // the editor runs at most 60 statements at a time
     out.scripts = [];
     for (let i = 0; i < lines.length; i += 60) out.scripts.push(lines.slice(i, i + 60).join('\n'));
   }
   return out;
+}
+
+// M5: one block per panel. The drone flies to the ring in front of the panel, then straight in to 4 m:
+// goto() turns the drone toward its target while it is more than 3 m away, so it arrives facing the facade.
+// Low panels (bridges): the ring is flown at TRANSIT_Y at least, then the drone descends straight down at the
+// viewpoint (the heading stays) to PHOTO_Y and tilts the camera down. The planner does not get the 3D map, and
+// the ends of a bridge sit in the river bank under frames and posts up to about 9.5 m.
+// Between panels it stays on a ring 7.5 m around the structure (corners included), so it never cuts
+// through it: panels are visited in angle order around the structure, starting from the side of H.
+const RING = INSPECT_STANDOFF + 3.5; // m from the facade, still inside the safe band
+const TRANSIT_Y = 10; // m, lowest height for moving between panels
+const PHOTO_Y = 6; // m, lowest photo height: a panel at -1 m is then about 8 m away, inside mark range 10 m
+function inspectPlan(m, progress) {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const done = new Set(progress && Array.isArray(progress.panels_done) ? progress.panels_done : []);
+  const s = m.structure || { x: 0, z: 0, w: 0, d: 0 };
+  const TAU = 2 * Math.PI;
+  const angleOf = (x, z) => Math.atan2(z - s.z, x - s.x);
+  const start = angleOf(0, 0); // H
+  const turn = (a) => ((a - start) % TAU + TAU) % TAU; // 0..2pi after H, counter-clockwise in x/z
+  const hx = s.w / 2 + RING, hz = s.d / 2 + RING;
+  const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
+    const x = s.x + sx * hx, z = s.z + sz * hz;
+    return { x: r1(x), z: r1(z), t: turn(angleOf(x, z)) };
+  });
+  const stops = m.panels.filter((p) => !done.has(p.id)).map((p) => {
+    const at = (d) => [r1(p.x + p.nx * d), r1(p.z + p.nz * d)];
+    const [fx, fz] = at(RING);
+    return { p, fx, fz, y: Math.max(2, r1(p.y)), t: turn(angleOf(fx, fz)) };
+  }).sort((a, b) => a.t - b.t || a.y - b.y);
+  const blocks = [['takeoff(10);']];
+  const wps = [];
+  let t = 0, y = 10;
+  const high = (h) => Math.max(h, TRANSIT_Y);
+  const around = (to) => { // ring corners passed when going from angle t to angle `to`
+    const out = corners.filter((c) => c.t > t && c.t < to).sort((a, b) => a.t - b.t).map((c) => `goto(${c.x}, ${c.z}, ${y});`);
+    t = to;
+    return out;
+  };
+  for (const st of stops) {
+    const { p } = st;
+    const vx = r1(p.x + p.nx * INSPECT_STANDOFF), vz = r1(p.z + p.nz * INSPECT_STANDOFF);
+    const path = around(st.t);
+    y = high(st.y);
+    const py = Math.max(st.y, PHOTO_Y);
+    const tilt = Math.round(-Math.atan2(py - st.y, INSPECT_STANDOFF) * 180 / Math.PI); // 0 at panel height
+    const down = py < y ? [`goto(${vx}, ${vz}, ${py});`] : [], up = down.length ? [`goto(${vx}, ${vz}, ${y});`] : [];
+    blocks.push([...path, `goto(${st.fx}, ${st.fz}, ${y});`, `goto(${vx}, ${vz}, ${y});`, ...down, `look(${tilt});`, 'hover(1);', 'photo();',
+      'if (detect("defect")) { mark(); }', ...up, `goto(${st.fx}, ${st.fz}, ${y});`]);
+    wps.push({ id: wps.length, x: vx, y: py, z: vz, speed: 2, action: 'capture', params: { panel: p.id } });
+  }
+  blocks.push([...around(TAU), 'return_home();']);
+  // parts of at most 60 statements, never cutting a panel block
+  const scripts = [];
+  let cur = [];
+  for (const b of blocks) {
+    if (cur.length && parseDsl([...cur, ...b].join('\n')).count > 60) { scripts.push(cur.join('\n')); cur = []; }
+    cur.push(...b);
+  }
+  if (cur.length) scripts.push(cur.join('\n'));
+  let length = 0;
+  for (let i = 1; i < wps.length; i++) length += Math.hypot(wps[i].x - wps[i - 1].x, wps[i].y - wps[i - 1].y, wps[i].z - wps[i - 1].z);
+  const warnings = ['planner contoh: titik pandang 4 m di depan tiap panel, berkeliling di cincin 7,5 m dari struktur; bangunan lain tidak dihindari'];
+  if (progress) warnings.push(`planner contoh: rencana ulang, ${done.size} panel sudah terfoto`);
+  return {
+    waypoints: wps,
+    stats: { length_m: r1(length), est_time_s: r1(length / 3 + wps.length * 4), est_energy: r1(length * 0.02), coverage_pct: 100, compute_ms: 1 },
+    script: scripts[0],
+    ...(scripts.length > 1 ? { scripts } : {}),
+    warnings,
+    meta: { planner: 'mock', model_version: null, seed: 42, method: progress ? 'replan' : 'inspect' },
+  };
 }
 
 // Started directly (not imported by a test). pathToFileURL-style compare also works on Windows paths.

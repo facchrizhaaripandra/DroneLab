@@ -233,7 +233,12 @@ function scoreM3(ctx) {
 export const severityOf = (d) => (d.size >= 1.5 ? 'berat' : d.size >= 0.8 ? 'sedang' : 'ringan');
 
 // A mark counts for the defects that are in the frame and within 10 m.
-export const markedDefects = (e) => (e.visible || []).filter((v) => v.label === 'defect' && v.dist <= 10).map((v) => v.id);
+// M5 numbers, also in backend/contracts/sim-params.json (inspection) for the planner.
+export const INSPECT = { panel_range: 12, mark_range: 10, near_band: 15, sharp_speed: 0.5, sharp_speed_span: 2.5, sharp_yaw_rate: 10, sharp_yaw_span: 50 };
+const I = INSPECT;
+const sharpness = (speed, yawRate) => Math.min(speed <= I.sharp_speed ? 1 : clamp01(1 - (speed - I.sharp_speed) / I.sharp_speed_span), yawRate <= I.sharp_yaw_rate ? 1 : clamp01(1 - (yawRate - I.sharp_yaw_rate) / I.sharp_yaw_span));
+
+export const markedDefects = (e) => (e.visible || []).filter((v) => v.label === 'defect' && v.dist <= I.mark_range).map((v) => v.id);
 
 // Which defects were photographed / marked, which panels were photographed, how many marks were wrong.
 export function inspectionState(config, log) {
@@ -244,12 +249,12 @@ export function inspectionState(config, log) {
       for (const p of m.panels) {
         const pr = project(e.pose, { x: p.x, y: p.y, z: p.z, hx: 1, hy: 1 });
         const facing = (e.pose.pos[0] - p.x) * p.nx + (e.pose.pos[2] - p.z) * p.nz > 0;
-        if (pr && pr.dist <= 12 && facing && pr.center[0] >= 0 && pr.center[0] <= 1 && pr.center[1] >= 0 && pr.center[1] <= 1) panels.add(p.id);
+        if (pr && pr.dist <= I.panel_range && facing && pr.center[0] >= 0 && pr.center[0] <= 1 && pr.center[1] >= 0 && pr.center[1] <= 1) panels.add(p.id);
       }
       for (const v of e.visible || []) {
-        if (v.label !== 'defect' || v.dist > 10) continue;
+        if (v.label !== 'defect' || v.dist > I.mark_range) continue;
         if (!photographed.has(v.id)) photographed.set(v.id, e.t_ms);
-        const sharp = Math.min((e.speed || 0) <= 0.5 ? 1 : clamp01(1 - (e.speed - 0.5) / 2.5), Math.abs(e.yaw_rate || 0) <= 10 ? 1 : clamp01(1 - (Math.abs(e.yaw_rate) - 10) / 50));
+        const sharp = sharpness(e.speed || 0, Math.abs(e.yaw_rate || 0));
         qualitySum += 0.5 * sharp + 0.5 * clamp01(v.area / 0.003);
         qualityN++;
       }
@@ -289,7 +294,7 @@ function scoreM5(ctx) {
     const dy = Math.max(s.y0 - e.pos[1], 0, e.pos[1] - s.y1);
     const dz = Math.max(s.z - s.d / 2 - e.pos[2], 0, e.pos[2] - (s.z + s.d / 2));
     const d = Math.hypot(dx, dy, dz);
-    if (d > 15) continue;
+    if (d > I.near_band) continue;
     near++;
     if (d >= m.safe.min && d <= m.safe.max) safe++;
   }

@@ -7,6 +7,11 @@ tests on both sides keep equal to the simulator:
   spray_env       src/agri.js SPRAY_ENV            spraying that counts in the M3 score
   swath_width     src/agri.js SWATH                width = clamp(alt * factor, min, max)
   max_statements  src/dsl.js MAX_STATEMENTS        statements per script
+  inspect         src/scoring.js INSPECT           M5 (v0.3): ranges and photo sharpness of the
+                                                   scorer, plus safe_min/safe_max from the world
+
+M5 (v0.3): the planner never sees where the defects are. complete_plan_request drops
+config.mission.defects from the world it forwards, also from a world the caller sent.
 """
 
 from app.db.repo import Repo
@@ -20,7 +25,9 @@ SIM_LIMITS = {
     "spray_env": dict(SIM_PARAMS["spray"]["env"]),
     "swath_width": dict(SIM_PARAMS["spray"]["swath_width"]),
     "max_statements": SIM_PARAMS["dsl"]["max_statements"],
+    "inspect": dict(SIM_PARAMS["inspection"]),
 }
+HIDDEN_FROM_PLANNER = {"m5_inspeksi": ("defects",)}  # mission fields the score is about
 
 
 def _stored_world(repo: Repo, scenario: str, params: dict) -> tuple[dict, dict] | None:
@@ -62,8 +69,27 @@ def complete_plan_request(repo: Repo, body: dict) -> dict:
             wind = _run_wind(repo, params["run_id"])
             if wind is not None:
                 params["wind"] = wind
-    params["limits"] = {**SIM_LIMITS, "bounds": bounds}
+    world = _without_hidden(body["scenario"], world)
+    params["limits"] = {**SIM_LIMITS, "inspect": _inspect_limits(world), "bounds": bounds}
     return {**body, "world": world, "params": params}
+
+
+def _without_hidden(scenario: str, world: dict) -> dict:
+    """A copy of the world without the mission fields the planner must not know (M5 defects).
+    The stored run config is not touched."""
+    hidden = HIDDEN_FROM_PLANNER.get(scenario, ())
+    mission = world.get("mission") if isinstance(world, dict) else None
+    if not isinstance(mission, dict) or not any(k in mission for k in hidden):
+        return world
+    return {**world, "mission": {k: v for k, v in mission.items() if k not in hidden}}
+
+
+def _inspect_limits(world: dict) -> dict:
+    """The scorer's M5 numbers and the safe band of this world (None when it has none)."""
+    mission = world.get("mission") if isinstance(world, dict) else None
+    safe = mission.get("safe") if isinstance(mission, dict) else None
+    safe = safe if isinstance(safe, dict) else {}
+    return {**SIM_LIMITS["inspect"], "safe_min": safe.get("min"), "safe_max": safe.get("max")}
 
 
 def script_warnings(reply, bounds: dict | None) -> list[str]:

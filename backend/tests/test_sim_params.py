@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app.plan_limits import SIM_LIMITS
 from app.scoring import agri
+from app.scoring import m5_inspection as m5
 
 PARAMS = json.loads(
     (Path(__file__).resolve().parents[1] / "contracts" / "sim-params.json").read_text("utf-8")
@@ -18,7 +19,20 @@ def test_plan_limits_come_from_the_file():
         "spray_env": PARAMS["spray"]["env"],
         "swath_width": PARAMS["spray"]["swath_width"],
         "max_statements": PARAMS["dsl"]["max_statements"],
+        "inspect": PARAMS["inspection"],
     }
+
+
+def test_the_m5_scorer_uses_the_file():
+    i = PARAMS["inspection"]
+    assert (m5.MARK_RANGE, m5.PANEL_RANGE, m5.NEAR) == (
+        i["mark_range"],
+        i["panel_range"],
+        i["near_band"],
+    )
+    assert m5.sharpness(i["sharp_speed"], i["sharp_yaw_rate"]) == 1
+    assert m5.sharpness(i["sharp_speed"] + i["sharp_speed_span"], 0) == 0
+    assert m5.sharpness(0, i["sharp_yaw_rate"] + i["sharp_yaw_span"] / 2) == 0.5
 
 
 def test_the_python_spray_model_uses_the_file():

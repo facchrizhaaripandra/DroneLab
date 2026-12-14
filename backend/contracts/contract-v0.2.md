@@ -1,5 +1,7 @@
 # Contract v0.2.3
 
+> Versi berikutnya: [v0.3](contract-v0.3.md) (disahkan 2026-12-14), hanya tambahan opsional di atas v0.2.3.
+
 **Status: v0.2.3 disahkan 2026-12-14 oleh Peran A, B, dan C** (tag git `contract-v0.2.3`; v0.2.2 disahkan 2026-12-12, tag `contract-v0.2.2`). v0.2 disusun 2026-11-28 oleh Peran A agar sesuai dengan simulator yang sudah ada; v0.2.1 (2026-12-04) dan v0.2.2 (2026-12-12) hanya menambah field atau nilai opsional, tidak ada yang dihapus atau diubah. Kontrak ini menggantikan v0.1 di `ATURAN_A_INFRASTRUKTUR_BACKEND.md`.
 
 Perubahan berikutnya mengikuti aturan perubahan kontrak: Issue berlabel `contract`, persetujuan ketiga peran, tag git, lalu kabari grup. Catatan pengesahan v0.2.2: [`../../docs/koordinasi/2026-12-12-pengesahan-kontrak-v0.2.2.md`](../../docs/koordinasi/2026-12-12-pengesahan-kontrak-v0.2.2.md).
