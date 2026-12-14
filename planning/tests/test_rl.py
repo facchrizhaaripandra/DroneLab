@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import sys
 from dataclasses import replace
@@ -265,3 +266,67 @@ def test_server_default_planner_from_env(tmp_path, monkeypatch):
     assert r["meta"]["planner"] == "classical"                  # permintaan eksplisit menang
     monkeypatch.setenv("DRONELAB_PLANNER", "lain")
     assert default_planner() == "classical"
+
+
+# ---- kontrak v0.3 tahap 4: kasus acuan A (backend/contracts/rl-cases) ---------------------
+RL_CASES = REPO / "backend" / "contracts" / "rl-cases"
+needs_rl_cases = pytest.mark.skipif(not (RL_CASES / "m5_inspeksi.json").is_file(),
+                                    reason="backend/contracts/rl-cases tidak ada")
+
+
+def _rl_case(file: str, world: str, kind: str) -> tuple[dict, dict]:
+    data = json.loads((RL_CASES / file).read_text(encoding="utf-8"))
+    w = next(x for x in data["worlds"] if x.get("world") == world or x.get("world_name") == world)
+    return w, next(c for c in w["cases"] if c["kind"] == kind)
+
+
+@needs_backend
+@needs_rl_cases
+@pytest.mark.parametrize("kind", ["full", "replan"])
+def test_inspection_env_matches_simulator_reference(kind):
+    """env_inspection menilai rute tiruan A (penuh, dan dipotong lalu dilanjutkan `after`) seperti
+    simulator: waktu <= 10 %, cakupan panel <= 5 poin, jarak aman <= 0,05."""
+    from dronelab_planner.rl.env_inspection import fly_inspection
+
+    _, c = _rl_case("m5_inspeksi.json", "m5_inspeksi__gedung", kind)
+    stored = json.loads((REPO / "backend" / "worlds" / "m5_inspeksi__gedung.json")
+                        .read_text(encoding="utf-8"))
+    mission = {k: v for k, v in stored["config"]["mission"].items() if k != "defects"}
+    e = fly_inspection(mission, c["scripts"], cut_at_s=c.get("cut_at_s"), after=c.get("after"))
+    s = c["sim"]
+    assert abs(e["time_s"] - s["sim_seconds"]) <= 0.10 * s["sim_seconds"]
+    assert abs(e["coverage_pct"] - 100.0 * s["panels"]["covered"] / s["panels"]["total"]) <= 5.0
+    assert abs(e["safe_share"] - s["safe_share"]) <= 0.05
+    if kind == "replan":
+        cut = c["cut"]["progress"]["pos"]
+        assert math.dist(e["cut_pos"], cut) < 1.0          # model di tempat yang sama saat dipotong
+
+
+@needs_backend
+@needs_rl_cases
+def test_delivery_env_replan_matches_simulator_reference():
+    """Replan M4 (dipotong 40 %, dilanjutkan `after`, dunia dari berkas kasus): waktu sampai drop
+    terakhir dan tiap kaki <= 10 % dari simulator."""
+    from dronelab_planner.rl.env_delivery import replan_times
+    from dronelab_planner.rl.worlds import gateway_problem
+
+    w, c = _rl_case("m4_replan.json", "m4_delivery__acak", "replan")
+    prob, _ = gateway_problem("m4_delivery", w["world"]["variant"], stored=w["world"])
+    e = replan_times(prob, c["scripts"], c["cut_at_s"], c["after"])
+    s = c["sim"]
+    assert e["delivered"] == s["delivered"] == 3
+    assert abs(e["time_s"] - s["sim_seconds"]) <= 0.10 * s["sim_seconds"]
+    for a, b in zip(e["legs"], s["legs"], strict=True):
+        assert a["kind"] == b["kind"] and abs(a["dur_s"] - b["dur_s"]) <= 0.10 * b["dur_s"]
+
+
+@needs_backend
+@needs_rl_cases
+def test_parity_tool_reads_rl_cases():
+    sys.path.insert(0, str(REPO / "planning" / "experiments"))
+    import rl_parity
+
+    rows = rl_parity.rl_case_rows()
+    assert len([r for r in rows if r["mission"] == "m5"]) == 12
+    assert len([r for r in rows if r["mission"] == "m4"]) == 6
+    assert all(r["pass"] for r in rows)

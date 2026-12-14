@@ -1,4 +1,4 @@
-"""Kontrak gateway v0.2.2: POST /plan (B1), galat seragam (B2), batas dari params.limits (B5).
+"""Kontrak gateway v0.3.0: POST /plan (B1), galat seragam (B2), batas dari params.limits (B5).
 
 Jawaban divalidasi terhadap skema yang dibekukan gateway
 (backend/contracts/schemas/PlanResponse.json) dengan validator kecil tanpa dependensi, dan
@@ -14,10 +14,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from dronelab_planner.integration import contract
 from dronelab_planner.integration.client import request_plan
-from dronelab_planner.integration.contract import PlanError, plan_gateway
-
+from dronelab_planner.integration.contract import (
+    CONTRACT_VERSION,
+    PlanError,
+    plan_gateway,
+)
 from tests.server_helpers import create_server, serve_in_thread, server_module
 
 REPO = Path(__file__).resolve().parents[2]
@@ -199,8 +203,10 @@ def _error(body: Any) -> PlanError:
     ({"scenario": "m3_agri", "world": [], "params": {}}, 400, "bad_request"),
     ({"scenario": "m3_agri", "world": {}, "params": []}, 400, "bad_request"),
     ({"scenario": "m3_agri", "world": {}, "goal": 5, "params": {}}, 400, "bad_request"),
-    ({"scenario": "m5_inspeksi", "world": {}, "params": {"variant": "gedung"}}, 422,
+    ({"scenario": "m2_foto", "world": {}, "params": {"variant": "hotel"}}, 422,
      "unsupported_scenario"),
+    ({"scenario": "m5_inspeksi", "world": {}, "params": {}}, 422, "unknown_world"),
+    ({"scenario": "m5_inspeksi", "world": {"mission": {}}, "params": {}}, 422, "bad_config"),
     ({"scenario": "m1_sar", "world": {}, "params": {}}, 422, "unsupported_scenario"),
     ({"scenario": "m3_agri", "world": {}, "params": {}}, 422, "unknown_world"),
     ({"scenario": "m3_agri", "world": {}, "params": {"run_id": "abc"}}, 422, "unknown_world"),
@@ -288,12 +294,12 @@ def test_http_plan_contract(url):
 def test_http_plan_errors_are_uniform(url):
     host = url.split("//")[1]
     c = http.client.HTTPConnection(host)
-    c.request("POST", "/plan", body=json.dumps({"scenario": "m5_inspeksi", "world": {}}),
+    c.request("POST", "/plan", body=json.dumps({"scenario": "m1_sar", "world": {}}),
               headers={"Content-Type": "application/json"})
     r = c.getresponse()
     assert r.status == 422 and json.loads(r.read()) == {"error": {
         "code": "unsupported_scenario",
-        "message": "misi 'm5_inspeksi' tidak didukung planner B (hanya m3_agri, m4_delivery)"}}
+        "message": "misi 'm1_sar' tidak didukung planner B (hanya m3_agri, m4_delivery)"}}
     c.request("GET", "/plan")
     r = c.getresponse()
     assert r.status == 405 and json.loads(r.read())["error"]["code"] == "method_not_allowed"
@@ -314,3 +320,38 @@ def test_health_reports_contract(url):
 
 def test_default_port_is_8001():
     assert server_module().DEFAULT_PORT == 8001
+
+
+@needs_backend
+def _m5_body(variant: str, **params: Any) -> dict[str, Any]:
+    body = gateway_body("m5_inspeksi", variant, **params)
+    body["world"] = {k: v for k, v in body["world"].items()}
+    body["world"]["mission"] = {k: v for k, v in body["world"]["mission"].items()
+                                if k != "defects"}       # gateway menghapus letak cacat
+    body["params"]["limits"]["inspect"] = {"safe_min": 3, "safe_max": 8, "near_band": 15,
+                                           "panel_range": 12, "mark_range": 10,
+                                           "sharp_speed": 0.5, "sharp_yaw_rate": 10}
+    return body
+
+
+@pytest.mark.parametrize("variant", ["gedung", "gedung-acak", "jembatan", "jembatan-acak"])
+def test_inspection_plan_shape(variant):
+    out = plan_gateway(_m5_body(variant))
+    assert out["meta"]["method"] == "inspect" and out["meta"]["planner"] == "classical"
+    assert out["meta"]["contract"] == CONTRACT_VERSION
+    n = len(world_file("m5_inspeksi", variant)["config"]["mission"]["panels"])
+    assert out["stats"]["coverage_pct"] == 100.0
+    assert sorted(w["params"]["panel"] for w in out["waypoints"]) == list(range(1, n + 1))
+    assert all(w["action"] == "capture" for w in out["waypoints"])
+    for part in out["scripts"]:
+        lines = part.split("\n")
+        assert sum(1 + ln.count("{") for ln in lines) <= 60
+    joined = "\n".join(out["scripts"])
+    assert joined.count("photo();") == n and joined.count('if (detect("defect")) { mark(); }') == n
+    assert out["scripts"][0].startswith("takeoff(") and joined.rstrip().endswith("land();")
+
+
+def test_inspection_rl_falls_back_to_classical():
+    out = plan_gateway(_m5_body("jembatan-acak", planner="rl"))
+    assert out["meta"]["planner"] == "classical"
+    assert any("RL M5" in w for w in out["warnings"])

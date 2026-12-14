@@ -6,3 +6,7 @@ __pycache__/
 experiments/results/acak/kerja/
 experiments/results/acak/rl_angin/
 experiments/results/angin/kerja/
+experiments/results/m5/kerja/
+experiments/results/m4/kerja/
+experiments/results/m5/kerja_replan/
+experiments/results/rl/kerja_m5/

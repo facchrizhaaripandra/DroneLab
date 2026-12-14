@@ -1,4 +1,9 @@
-"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.2.2.
+"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.3.0.
+
+M5 `m5_inspeksi` (bagian 1): planner klasik `inspection/`, `meta.method: "inspect"`.
+Replan `params.progress`, `meta.method: "replan"`: M4 (bagian 2, `delivery_replan`) rute dari
+posisi drone untuk paket tersisa; M5 (bagian 3, `inspect_gateway`) tembakan dekat untuk deteksi
+yang belum ditandai atau ragu, panel yang belum terfoto, lalu pulang, dalam batas baterai.
 
 Masuk  : {scenario, world, goal, params}
          params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
@@ -45,7 +50,7 @@ from dronelab_planner.integration.obstacles import (
 )
 from dronelab_planner.routing.model import DEFAULT_SERVICE_ALT
 
-CONTRACT_VERSION = "0.2.2"
+CONTRACT_VERSION = "0.3.0"
 
 # id misi gateway -> jenis masalah planner. Misi lain bukan tugas planner B.
 SCENARIO_KIND = {"m3_agri": "spray", "m4_delivery": "delivery"}
@@ -350,7 +355,7 @@ def prepare_gateway(body: Any) -> Prepared:
     if kind is None:
         raise PlanError(422, "unsupported_scenario",
                         f"misi '{scenario}' tidak didukung planner B "
-                        f"(hanya {', '.join(SCENARIO_KIND)})")
+                        f"(hanya {', '.join(SCENARIO_KIND)})")  # m5_inspeksi: inspect_gateway
     config, stored_bounds, seed = resolve_world(scenario, body.get("world"), params)
 
     warnings: list[str] = []
@@ -472,6 +477,114 @@ def delivery_warnings(plan: Plan, obs: Obstacles) -> list[str]:
         out.append(f"Baterai diperkirakan tidak cukup mulai paket {short}; rute tetap dikirim "
                    "utuh (simulator tidak mengisi ulang baterai di H).")
     return out
+
+
+REPLAN_RESERVE = 5.0   # % baterai yang harus tersisa saat drop terakhir (cadangan rute M4)
+
+
+def parse_delivery_progress(value: Any, n_parcels: int) -> dict[str, Any]:
+    """params.progress M4 (kontrak v0.3 bagian 2) -> {pos, carrying, index, battery, leg}."""
+    prog = _object(value, "params.progress")
+    state = progress_state(prog)
+    pos = prog.get("pos")
+    if (not isinstance(pos, list) or len(pos) != 3
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       and math.isfinite(v) for v in pos)):
+        raise PlanError(400, "bad_request", "params.progress.pos harus [x, y, z]")
+    carrying = prog.get("carrying", False)
+    if not isinstance(carrying, bool):
+        raise PlanError(400, "bad_request", "params.progress.carrying harus true/false")
+    index = prog.get("parcel_index")
+    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index <= n_parcels:
+        raise PlanError(400, "bad_request",
+                        f"params.progress.parcel_index harus bilangan bulat 0..{n_parcels}")
+    if carrying and index >= n_parcels:
+        raise PlanError(400, "bad_request",
+                        "params.progress.carrying true tetapi semua paket sudah diantar")
+    leg = prog.get("leg")
+    left = leg.get("left_s") if isinstance(leg, dict) else None
+    ok_left = isinstance(left, (int, float)) and not isinstance(left, bool)
+    return {"pos": (float(pos[0]), max(0.0, float(pos[1])), float(pos[2])), "carrying": carrying,
+            "index": index, "battery": state.get("battery"),
+            "left_s": float(left) if ok_left else None,
+            "parcels_done": prog.get("parcels_done")}
+
+
+def delivery_replan(pre: Prepared, progress: Any) -> tuple[Plan, list[str]]:
+    """Replan M4 (kontrak v0.3 bagian 2): rute dari `progress.pos` untuk paket yang tersisa
+    (urutan tetap, paket yang dibawa diantar dulu), lalu pulang ke H. Baterai dari
+    `progress.battery` dan muatan yang dibawa masuk model (`core/metrics.simulate`, beban 0.2.3).
+    Bila baterai diperkirakan habis sebelum drop terakhir (misi M4 selesai di sana, src/missions.js)
+    dengan cadangan REPLAN_RESERVE, jawabannya rute pulang saja dengan alasan di peringatan."""
+    from dronelab_planner.core.metrics import compute_metrics, simulate
+    from dronelab_planner.routing.model import RoutingInstance
+
+    mission = pre.mission
+    nodes = mission["nodes"]
+    st = parse_delivery_progress(progress, len(nodes))
+    notes: list[str] = []
+    if pre.planner == "rl":
+        notes.append("Rencana ulang M4 memakai planner klasik (urutan paket tetap, tidak ada "
+                     "pilihan untuk RL).")
+    done = st["parcels_done"]
+    want = [nd["id"] for nd in nodes[:st["index"]]]
+    if isinstance(done, list) and [str(d) for d in done] != [str(d) for d in want]:
+        notes.append(f"params.progress.parcels_done {done} tidak sama dengan paket sebelum "
+                     f"parcel_index ({want}); dipakai parcel_index.")
+    left = nodes[st["index"]:]
+    full = float(Problem.from_dict(mission).params()["battery"])
+    cons = dict(mission["constraints"], start_pos=list(st["pos"]))
+    if st["battery"] is not None:
+        cons["battery_start"] = full * st["battery"] / 100.0
+    if st["carrying"]:
+        cons["start_carrying"] = 0
+        kg = left[0].get("payload_kg", cons.get("payload_kg"))
+        cons["start_payload_kg"] = float(kg if kg is not None else 0.0)
+    sub = dict(mission, nodes=[dict(nd) for nd in (left or nodes[-1:])], constraints=cons)
+    if not left:
+        sub["constraints"] = {k: v for k, v in cons.items() if k != "start_carrying"}
+    problem = Problem.from_dict(sub)
+    inst = RoutingInstance(problem)
+
+    def make(home_only: bool) -> Plan:
+        plan = pre.postprocess(inst.build_replan(st["pos"], st["carrying"], {},
+                                                 home_only=home_only or not left))
+        plan.metrics = compute_metrics(problem, plan)
+        return plan
+
+    plan = make(False)
+    start_batt = st["battery"] if st["battery"] is not None else 100.0
+    if not left:
+        notes.append("Semua paket sudah diantar; rute pulang ke H saja.")
+    else:
+        wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
+        last = max(i for i, w in enumerate(wps) if w.get("action") == "drop")
+        upto = simulate(problem.params(), problem.depot, wps[:last + 1])
+        at_drop = 100.0 * upto["final_battery"] / full
+        if at_drop < REPLAN_RESERVE:
+            plan = make(True)
+            notes.append(f"Baterai {start_batt:.0f}% diperkirakan tidak cukup untuk mengantar "
+                         f"{len(left)} paket tersisa (tersisa sekitar {at_drop:.0f}% saat drop "
+                         f"terakhir, cadangan {REPLAN_RESERVE:g}%); rute pulang ke H saja.")
+        elif st["left_s"] is not None:
+            t_first = next(t for w, t in zip(wps, upto["times"], strict=False)
+                           if w.get("action") in ("pickup", "drop"))
+            late = t_first - st["left_s"]
+            if late > 0:
+                kind = "antar" if st["carrying"] else "ambil"
+                notes.append(f"Kaki {kind} paket {left[0]['id']} diperkirakan terlambat sekitar "
+                             f"{late:.0f} s dari batasnya.")
+    if plan.metadata.get("home_only") and left:
+        end = 100.0 * float(plan.metrics.get("battery_end", 0.0)) / full
+        if end < 0:
+            notes.append("Baterai diperkirakan habis bahkan sebelum tiba di H.")
+    if plan.metadata.get("start_unreachable"):
+        notes.append("Tidak ada jalan dari posisi drone yang menghindari zona noFly; rute "
+                     "mulai lurus dari posisi itu.")
+    plan.metadata["parcels_left"] = [nd["id"] for nd in left]
+    if st["pos"][1] > 0.5:
+        notes.append(REPLAN_START_NOTE)
+    return plan, notes
 
 
 def _params(body: Any) -> dict[str, Any]:
@@ -611,8 +724,199 @@ def default_planner() -> str:
     return v if v in ("classical", "rl") else "classical"
 
 
+INSPECT_SCENARIO = "m5_inspeksi"
+
+
+def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
+    """Jawaban `POST /plan` untuk M5 (kontrak v0.3 bagian 1). Dunia tanpa `mission.defects`; bila
+    gateway tetap mengirimnya, planner tidak membacanya."""
+    from dronelab_planner.inspection import plan_inspection
+
+    t0 = time.perf_counter()
+    params = _object(body.get("params"), "params")
+    limits = _object(params.get("limits"), "params.limits")
+    config, stored_bounds, seed = resolve_world(INSPECT_SCENARIO, body.get("world"), params)
+    m = config.get("mission")
+    ok = (isinstance(m, dict) and isinstance(m.get("structure"), dict)
+          and isinstance(m.get("panels"), list) and m["panels"])
+    if not ok:
+        raise PlanError(422, "bad_config", "dunia M5 harus berisi mission.structure dan mission.panels")
+    try:
+        s = m["structure"]
+        for k in ("x", "z", "w", "d", "y0", "y1"):
+            float(s[k])
+        for p in m["panels"]:
+            int(p["id"]), float(p["x"]), float(p["y"]), float(p["z"]), float(p["nx"]), float(p["nz"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PlanError(422, "bad_config", f"struktur atau panel M5 tidak lengkap: {exc}") from exc
+    wanted = params.get("planner", default_planner())
+    if wanted not in ("classical", "rl"):
+        raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
+    warnings: list[str] = []
+    rl_state: dict[str, Any] = {}
+    order_fn = None
+    if wanted == "rl":
+        from dronelab_planner.rl.planner import inspection_order_fn
+
+        order_fn = inspection_order_fn(rl_state)
+    inspect = limits.get("inspect") if isinstance(limits.get("inspect"), dict) else None
+    boxes, box_warnings = world_boxes(config)
+    warnings += box_warnings
+    bounds = map_bounds(limits, stored_bounds)
+    bat = config.get("battery") if isinstance(config.get("battery"), dict) else {}
+    idle, per_m = float(bat.get("drain_idle", 0.05)), float(bat.get("drain_speed", 0.02))
+    n_total = len(m["panels"])
+    method, done = "inspect", 0
+    progress = params.get("progress")
+
+    def energy_of(pl: Any) -> float:
+        return idle * pl.est_time_s + per_m * pl.length_m
+
+    if progress is None:
+        plan = plan_inspection(m, Obstacles(boxes), inspect=inspect, bounds=bounds,
+                               order_fn=order_fn)
+    else:
+        rp = parse_inspect_progress(progress, m)
+        method, done = "replan", len(rp["panels_done"])
+        if rp["landed_home"] and not rp["shots"] and done == n_total:
+            warnings.append("Semua panel sudah terfoto, tidak ada deteksi yang perlu difoto ulang, "
+                            "dan drone sudah di H: tidak ada yang diterbangkan.")
+            return _inspect_reply([], [], 0.0, 0.0, 0.0, 100.0, t0, warnings, seed, method)
+        mission = dict(m, panels=[*m["panels"], *rp["shots"]])
+        avail = rp["battery"] - INSPECT_REPLAN_RESERVE if rp["battery"] is not None else None
+        target = avail
+        for _ in range(4):
+            # batas untuk membuang titik foto memakai perkiraan kasar (rotate rata-rata); bila
+            # skrip jadi masih melebihi baterai yang boleh dipakai, batasnya dikurangi selisihnya
+            plan = plan_inspection(mission, Obstacles(boxes), inspect=inspect, bounds=bounds,
+                                   start=rp["pos"], skip=set(rp["panels_done"]),
+                                   budget=None if target is None else (max(target, 0.0), idle,
+                                                                       per_m),
+                                   keep={int(p["id"]) for p in rp["shots"]}, order_fn=order_fn)
+            if avail is None or not plan.order or energy_of(plan) <= avail:
+                break
+            target = target - (energy_of(plan) - avail) - 0.2  # type: ignore[operator]
+        _label_shots(plan, rp["shots"])
+        if not rp["landed_home"]:
+            warnings.append(REPLAN_START_NOTE)
+        if not plan.order:
+            warnings.append("Tidak ada panel atau deteksi yang perlu difoto"
+                            + (" dalam batas baterai" if plan.skipped else "")
+                            + "; rute pulang ke H saja.")
+    if wanted == "rl" and not rl_state.get("used"):
+        warnings.append(f"Planner RL M5 tidak dipakai ({rl_state.get('why')}); memakai planner "
+                        "klasik.")
+    # id panel semu tembakan dekat (SHOT_ID + i) ditulis sebagai "deteksi i" di peringatan planner
+    warnings += [re.sub(r"\b1(\d{4})\b", lambda mt: f"deteksi {int(mt.group(1))}", w)
+                 for w in plan.warnings]
+    if progress is not None and rp["battery"] is not None and energy_of(plan) > rp["battery"]:
+        warnings.append(f"Baterai {rp['battery']:.0f}% diperkirakan tidak cukup sampai H "
+                        f"(perlu sekitar {energy_of(plan):.0f}%).")
+    # src/battery.js: (drain_idle + drain_speed x laju) %/s, jadi idle x waktu + drain_speed x jarak
+    energy = idle * plan.est_time_s + per_m * plan.length_m
+    if energy > 85.0 and progress is None:
+        warnings.append(f"perkiraan baterai terpakai {energy:.0f} % (model B); rute bisa tidak selesai")
+    shots = sum(1 for o in plan.order if o >= SHOT_ID)
+    if shots:
+        warnings.append(f"{shots} tembakan dekat untuk deteksi yang belum ditandai atau ragu "
+                        f"(conf < {RESHOOT_CONF:g}).")
+    planned = sum(1 for o in plan.order if o < SHOT_ID)
+    cover = 100.0 * (done + planned) / n_total if n_total else 0.0
+    out = _inspect_reply(plan.scripts, plan.waypoints, plan.length_m, plan.est_time_s, energy,
+                         cover, t0, warnings, seed, method)
+    if "rl_cost" in rl_state:              # kebijakan dijalankan: biaya graf kedua urutan
+        out["meta"]["rl_guard"] = {"rl": rl_state["rl_cost"],
+                                   "classical": rl_state["classical_cost"]}
+    if rl_state.get("used"):
+        out["meta"]["planner"] = "rl"
+        out["meta"]["model_version"] = rl_state["meta"].get("model_version")
+    return out
+
+
+SHOT_ID = 10000              # id panel semu untuk tembakan dekat deteksi (replan M5)
+RESHOOT_CONF = 0.5           # kontrak v0.3 bagian 3: foto ulang deteksi dengan conf < 0,5
+INSPECT_REPLAN_RESERVE = 5.0  # % baterai yang disisakan saat tiba di H
+# Peramban (uji Tahap 7): "Rencanakan ulang" memuat rute ke editor tanpa menghentikan skrip yang
+# berjalan, jadi drone bisa sudah jauh dari `progress.pos` saat rute baru dijalankan.
+REPLAN_START_NOTE = ("Rute ulang dimulai dari posisi drone saat diminta. Hentikan skrip yang sedang "
+                     "berjalan sebelum menekan Rencanakan ulang, atau jalankan rute ini segera; "
+                     "bila drone sudah berpindah, minta rencana ulang lagi.")
+
+
+def parse_inspect_progress(value: Any, m: dict[str, Any]) -> dict[str, Any]:
+    """params.progress M5 (kontrak v0.3 bagian 3) -> {pos, battery, panels_done, shots}.
+
+    `shots`: panel semu (id SHOT_ID + i) di `world_pos` tiap deteksi yang belum `marked` atau
+    `conf` < RESHOOT_CONF, dengan normal panel terdekat, jadi planner memotretnya dari 4 m
+    (`InspectConfig.standoff`) seperti panel."""
+    prog = _object(value, "params.progress")
+    state = progress_state(prog)
+    pos = prog.get("pos")
+    if (not isinstance(pos, list) or len(pos) != 3
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       and math.isfinite(v) for v in pos)):
+        raise PlanError(400, "bad_request", "params.progress.pos harus [x, y, z]")
+    ids = {int(p["id"]) for p in m["panels"]}
+    done = prog.get("panels_done", [])
+    if not isinstance(done, list) or not all(
+            isinstance(i, int) and not isinstance(i, bool) for i in done):
+        raise PlanError(400, "bad_request", "params.progress.panels_done harus daftar id panel")
+    dets = prog.get("detections", [])
+    if not isinstance(dets, list):
+        raise PlanError(400, "bad_request", "params.progress.detections harus daftar")
+    shots = []
+    for i, d in enumerate(dets):
+        wp = d.get("world_pos") if isinstance(d, dict) else None
+        if (not isinstance(wp, list) or len(wp) != 3
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in wp)):
+            raise PlanError(400, "bad_request",
+                            f"params.progress.detections[{i}].world_pos harus [x, y, z]")
+        conf = d.get("conf")
+        conf = float(conf) if isinstance(conf, (int, float)) and not isinstance(conf, bool) else 0.0
+        if d.get("marked") is True and conf >= RESHOOT_CONF:
+            continue
+        near = min(m["panels"], key=lambda p: math.dist(
+            (float(p["x"]), float(p["y"]), float(p["z"])), wp))
+        shots.append({"id": SHOT_ID + i, "face": near.get("face", ""),
+                      "x": float(wp[0]), "y": float(wp[1]), "z": float(wp[2]),
+                      "nx": float(near["nx"]), "nz": float(near["nz"]),
+                      "detection": i, "kind": d.get("kind"), "conf": conf})
+    x, y, z = (float(v) for v in pos)
+    return {"pos": (x, max(0.0, y), z), "battery": state.get("battery"),
+            "panels_done": sorted({i for i in done if i in ids}), "shots": shots,
+            "landed_home": y < 0.5 and math.hypot(x, z) < 3.0}
+
+
+def _label_shots(plan: Any, shots: list[dict[str, Any]]) -> None:
+    """Waypoint `capture` tembakan dekat: params {detection, kind} alih-alih panel semu."""
+    by_id = {s["id"]: s for s in shots}
+    for w in plan.waypoints:
+        s = by_id.get(w["params"].get("panel"))
+        if s is not None:
+            w["params"] = {"detection": s["detection"], "kind": s["kind"]}
+
+
+def _inspect_reply(scripts: list[str], waypoints: list[dict[str, Any]], length: float,
+                   est_time: float, energy: float, cover: float, t0: float,
+                   warnings: list[str], seed: Any, method: str) -> dict[str, Any]:
+    return {
+        "waypoints": waypoints,
+        "stats": {"length_m": length, "est_time_s": est_time, "est_energy": round(energy, 2),
+                  "coverage_pct": round(cover, 2),
+                  "compute_ms": round((time.perf_counter() - t0) * 1000.0, 1)},
+        "script": scripts[0] if len(scripts) == 1 else None,
+        "scripts": scripts,
+        "warnings": warnings,
+        "meta": {"planner": "classical", "model_version": None,
+                 "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) else None,
+                 "method": method, "contract": CONTRACT_VERSION},
+    }
+
+
 def plan_gateway(body: Any) -> dict[str, Any]:
     """Jawaban `POST /plan` untuk isi permintaan gateway. Melempar PlanError/AdapterError."""
+    if isinstance(body, dict) and body.get("scenario") == INSPECT_SCENARIO:
+        return inspect_gateway(body)
     t0 = time.perf_counter()
     pre = prepare_gateway(body)
     kind, mission, obs = pre.kind, pre.mission, pre.obs
@@ -630,7 +934,8 @@ def plan_gateway(body: Any) -> dict[str, Any]:
             return _empty_reply(kind, t0, warnings, seed)
         spray_speed = float(plan.metadata.get("speed") or spray_speed or 0) or spray_speed
     elif progress is not None:
-        warnings.append("params.progress hanya dipakai untuk misi semprot; diabaikan.")
+        plan, notes = delivery_replan(pre, progress)
+        warnings += notes
     if plan is None and pre.planner == "rl":
         plan, rl_meta, note = _try_rl(pre)
         if note:

@@ -17,8 +17,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '../../src/dsl.js';
 import { headlessConfig, runHeadless } from '../../src/headless.js';
-import { replayAgri } from '../../src/scoring.js';
+import { replayAgri, inspectionState } from '../../src/scoring.js';
 import { agriSummary } from '../../src/agri.js';
+import { deliveryDebrief } from '../../src/debrief.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -33,7 +34,12 @@ export function doseGrid(a) {
   };
 }
 
-export function replayParts(worldName, parts, wind = null) {
+// opts (contract v0.3 stage 4, passed to runHeadless for the combined run only):
+//   cutAtS: cut the run at this second like "Rencanakan ulang" (result: combined.cut with progress),
+//   after: parts flown from the cut on in the same run, detector: 'oracle' (M5 detections).
+export function replayParts(worldName, parts, wind = null, opts = {}) {
+  const runOpts = {};
+  for (const k of ['cutAtS', 'after', 'detector']) if (opts[k] !== undefined && opts[k] !== null) runOpts[k] = opts[k];
   const file = worldName.endsWith('.json') ? path.resolve(worldName)
     : path.join(ROOT, 'backend', 'worlds', `${worldName}.json`);
   const world = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -78,7 +84,7 @@ export function replayParts(worldName, parts, wind = null) {
     out.parts_joined = { coverage: s.coverage, nospray_l: s.noSprayDose, waste: s.waste, dose_grid: doseGrid(aj) };
   }
   if (world.mission_id === 'm3_agri' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
-    const r = runHeadless(world.mission_id, config, parts);
+    const r = runHeadless(world.mission_id, config, parts, runOpts);
     if (r.ok) {
       const a = replayAgri({ ...world.config, wind: config.wind }, r.log);
       const s = agriSummary(a);
@@ -96,7 +102,48 @@ export function replayParts(worldName, parts, wind = null) {
       };
     }
   }
+  if (world.mission_id === 'm4_delivery' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
+    // M4: all parts in ONE run (also with cutAtS/after for replan, contract v0.3 section 2)
+    const r = runHeadless(world.mission_id, config, parts, runOpts);
+    if (r.ok) {
+      const d = deliveryDebrief(r.config, r.log);
+      out.combined = {
+        sim_seconds: r.sim_seconds, reason: r.finish.reason,
+        mission_completed: r.finish.reason === 'completed' && !r.ended_by_player,
+        collisions: r.log.filter((e) => e.type === 'collision').length, battery_end: r.finish.battery,
+        score: r.result.score, delivered: d.parcels.filter((p) => p.at).length, parcels: d.parcels.length,
+        legs: d.legs.map((l) => ({ parcel: l.parcel, kind: l.kind, dur_s: l.dur_s, limit_s: l.limit_s, late: !!l.late })),
+        events: [...new Set(r.log.map((e) => e.type))].filter((t) => !['sample', 'telemetry'].includes(t)),
+        ...(r.cut !== undefined ? { cut: r.cut } : {}),
+      };
+    } else out.combined = { ok: false, errors: r.errors };
+  }
+  if (world.mission_id === 'm5_inspeksi' && out.parts.length && out.parts.every((p) => p.parse_ok)) {
+    // M5: all parts in ONE run, as the simulator plays `scripts` one after another (Tahap 2 B)
+    const r = runHeadless(world.mission_id, config, parts, runOpts);
+    if (r.ok) out.combined = { ...inspectionSummary(r), ...(r.cut !== undefined ? { cut: r.cut } : {}) };
+    else out.combined = { ok: false, errors: r.errors };
+  }
   return out;
+}
+
+// M5 result of one run: the scorer's panels, defects, wrong marks and safe-distance share (the same
+// fields as backend/contracts/rl-cases/m5_inspeksi.json `sim`), plus the score breakdown.
+export function inspectionSummary(r) {
+  const cfg = r.config, log = r.log, m = cfg.mission;
+  const st = inspectionState(cfg, log), safe = r.result.breakdown.find((b) => b.name === 'Jarak aman');
+  return {
+    sim_seconds: r.sim_seconds, reason: r.finish.reason,
+    mission_completed: r.finish.reason === 'completed' && !r.ended_by_player,
+    collisions: log.filter((e) => e.type === 'collision').length,
+    collision_at: log.filter((e) => e.type === 'collision').map((e) => ({ t_ms: e.t_ms, pos: e.pose && e.pose.pos })),
+    battery_end: r.finish.battery, score: r.result.score, grade: r.result.grade, breakdown: r.result.breakdown,
+    panels: { covered: st.panels.size, total: m.panels.length, missing: m.panels.filter((p) => !st.panels.has(p.id)).map((p) => p.id) },
+    defects: { found: m.defects.filter((d) => st.photographed.has(d.id) && st.marked.has(d.id)).length, total: m.defects.length },
+    wrong_marks: st.wrong,
+    safe_share: safe && safe.max ? Math.round((safe.points / safe.max) * 100) / 100 : 0,
+    quality: Math.round(st.quality * 100) / 100,
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -112,10 +159,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
     wind = Number.isFinite(seed) ? { speed, dir, seed } : { speed, dir };
   }
+  // --cut S: cut the combined run at S seconds; --after f1.dsl,f2.dsl: parts flown from the cut on;
+  // --oracle: M5 photos get detection events (headless detector 'oracle')
+  const opts = {};
+  const ci = args.indexOf('--cut');
+  if (ci >= 0) opts.cutAtS = Number(args.splice(ci, 2)[1]);
+  const ai = args.indexOf('--after');
+  if (ai >= 0) opts.after = args.splice(ai, 2)[1].split(',').filter(Boolean).map((f) => fs.readFileSync(f, 'utf8'));
+  const oi = args.indexOf('--oracle');
+  if (oi >= 0) { args.splice(oi, 1); opts.detector = 'oracle'; }
   const [worldName, ...files] = args;
   if (!worldName || !files.length) {
     console.error('pakai: node planning/experiments/replay_parts.mjs <dunia> <bagian1.dsl> [bagian2.dsl ...]');
     process.exit(2);
   }
-  console.log(JSON.stringify(replayParts(worldName, files.map((f) => fs.readFileSync(f, 'utf8')), wind), null, 2));
+  console.log(JSON.stringify(replayParts(worldName, files.map((f) => fs.readFileSync(f, 'utf8')), wind, opts), null, 2));
 }

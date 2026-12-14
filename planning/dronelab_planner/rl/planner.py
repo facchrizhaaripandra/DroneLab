@@ -82,3 +82,41 @@ def plan_rl(mission: dict[str, Any], kind: str, options: dict[str, Any],
         plan.metadata["rl_guard"] = guard
     meta = {k: policy.meta.get(k) for k in ("model_version", "seed", "sha256")}
     return plan, meta
+
+
+INSPECT_MODEL = "rl_inspection"
+
+
+def inspection_order_fn(state: dict[str, Any]) -> Any:
+    """`order_fn` untuk `plan_inspection` (M5, Tahap 6): urutan titik foto dari kebijakan beku
+    `models/rl_inspection.npz` di `InspectTourEnv`. Pengaman: urutan RL dipakai hanya bila biaya
+    grafnya (objektif planner) lebih rendah dari `order_tour` klasik; seri atau kalah = klasik.
+    Keputusan dan alasannya ditulis ke `state` {used, why, meta, rl_cost, classical_cost}."""
+    from dronelab_planner.inspection.planner import _route_cost, order_tour
+    from dronelab_planner.rl.env_inspect_tour import InspectTourEnv
+
+    def fn(ctx: dict[str, Any]) -> list[int]:
+        classical = order_tour(ctx["c"], ctx["S"], ctx["E"], ctx["items"])
+        state.update(used=False, why=None)
+        try:
+            policy = MaskedPolicy.load(INSPECT_MODEL)
+            env = InspectTourEnv(ctx)
+            if env.observation_size != policy.meta.get("observation_size"):
+                raise RLUnavailable("ukuran state kebijakan tidak cocok dengan lingkungan")
+        except (OSError, ValueError, KeyError, RLUnavailable) as exc:
+            state["why"] = f"bobot RL M5 tidak bisa dipakai: {exc}"
+            return classical
+        _, info = rollout(env, policy)
+        order = list(info.get("order") or [])
+        cost_rl = _route_cost(order, ctx["c"], ctx["S"], ctx["E"])
+        cost_cl = _route_cost(classical, ctx["c"], ctx["S"], ctx["E"])
+        state.update(meta={k: policy.meta.get(k) for k in ("model_version", "seed", "sha256")},
+                     rl_cost=round(cost_rl, 2), classical_cost=round(cost_cl, 2))
+        if sorted(order) != sorted(ctx["items"]) or not cost_rl < cost_cl - 1e-6:
+            state["why"] = (f"biaya rute urutan RL {cost_rl:.1f} tidak lebih rendah dari urutan "
+                            f"klasik {cost_cl:.1f}")
+            return classical
+        state["used"] = True
+        return order
+
+    return fn

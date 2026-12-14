@@ -29,12 +29,15 @@ from typing import Any
 import numpy as np
 
 from dronelab_planner.core.geometry import segment_hits_rect
+from dronelab_planner.core.load import effective_speed
 from dronelab_planner.core.metrics import grab_seconds
 from dronelab_planner.core.planner import Plan, Problem, ProblemError, Waypoint, make_wp
 
 DEFAULT_RESERVE = 5.0      # cadangan baterai (%) sisa setelah satu paket + pulang (ASUMSI)
 DEFAULT_MARGIN = 1.0       # jarak aman (m) sudut zona noFly saat memutar
 DEFAULT_SERVICE_ALT = 1.5  # tinggi (m) saat pickup/drop; simulator menerima bila y <= near_alt (3)
+REPLAN_NEAR = 2.0          # m, replan dari kolom titik layanan: tegak saja (tanpa naik jelajah)
+Y_MAX = 50.0               # m, batas goto/takeoff simulator
 ROOF_CLEAR = 5.0           # tinggi (m) di atas permukaan titik atap saat mendekat/menjauh (ASUMSI)
 
 
@@ -95,8 +98,10 @@ class RoutingInstance:
         # ke ambil dan naik dari antar tanpa muatan; naik dari ambil dan turun ke antar bermuatan.
         hh = [self.top[i] - self.low[i] for i in range(k)]
         self._SDn = [2.0 * (hh[1 + 2 * i] + hh[2 + 2 * i]) for i in range(self.n)]
+        # kaki bermuatan: beban memotong laju (kontrak 0.2.3, core/load.py), jadi energi per meter
+        # = (idle + drain_speed x laju efektif + drain_kg x kg) / laju efektif; sama dengan simulate
         self._EL = [(legs[1 + 2 * i, 2 + 2 * i] + hh[1 + 2 * i] + hh[2 + 2 * i])
-                    * ((r0 + p["drain_kg"] * self.kg[i] * mul) / self.speed)
+                    * self._loaded_rate(p, mul, self.kg[i])
                     + (hh[1 + 2 * i] + hh[2 + 2 * i]) * r0 / self.speed
                     + self._grab_energy(p, mul, self.kg[i])
                     for i in range(self.n)]
@@ -104,6 +109,11 @@ class RoutingInstance:
         assert len(self._D) == k
 
     # ---- persiapan ----------------------------------------------------------
+    def _loaded_rate(self, p: dict[str, Any], mul: float, kg: float) -> float:
+        """Baterai (%) per meter terbang membawa `kg` (baterai lemah tidak dihitung di sini)."""
+        v = effective_speed(self.speed, kg)
+        return (p["drain_idle"] + p["drain_speed"] * v + p["drain_kg"] * kg) * mul / v
+
     @staticmethod
     def _grab_energy(p: dict[str, Any], mul: float, kg: float) -> float:
         """Baterai manuver capit (melayang) di ambil (tanpa muatan) dan antar (bermuatan); sama
@@ -281,12 +291,111 @@ class RoutingInstance:
         wps.append(make_wp(x, z, low, action, arg))
         wps.append(make_wp(x, z, y, "goto"))
 
+    def path_from(self, start: tuple[float, float], b: int) -> list[tuple[float, float]] | None:
+        """Titik antara (sudut zona noFly) jalur terpendek dari titik sembarang `start` ke titik
+        penting `b`, tanpa `b`. None bila tidak ada jalan. Zona yang memuat `start` diabaikan
+        (drone yang sudah di dalam zona keluar lewat jalan terpendek)."""
+        rects = [r for r in self.rects if not r.contains(*start)]
+        best, via = math.inf, -1
+        for v, pt in enumerate(self._pts):
+            d = float(self._full[v, b])
+            if math.isinf(d) or any(segment_hits_rect(start, pt, r) for r in rects):
+                continue
+            d += math.hypot(pt[0] - start[0], pt[1] - start[1])
+            if d < best - 1e-12:
+                best, via = d, v
+        if via < 0:
+            return None
+        out = [] if via == b else [self._pts[via]]
+        cur = via
+        while cur != b:
+            cur = int(self._nxt[cur, b])
+            if cur != b:
+                out.append(self._pts[cur])
+        return out
+
+    def build_replan(self, start: tuple[float, float, float], carrying: bool,
+                     metadata: dict[str, Any] | None = None, home_only: bool = False) -> Plan:
+        """Replan M4 (kontrak v0.3 bagian 2) dari posisi drone `start` (x, y, z). Instans ini
+        hanya berisi paket yang tersisa, berurutan; `carrying` = paket pertama sudah di capit
+        (langsung diantar). Drone naik tegak ke tinggi jelajah di tempat (`takeoff` saat terbang =
+        naik), terbang ke titik berikutnya lewat sudut zona noFly, lalu seperti `build_plan` dan
+        pulang ke H. `home_only`: langsung pulang (baterai tidak cukup)."""
+        sx, sy, sz = start
+        hx, hz = self.depot
+        wps: list[Waypoint] = []
+        unreachable = False
+
+        def first_leg(b: int) -> bool:
+            """Kaki pertama ke titik penting b. True = drone sudah di kolom titik layanan b
+            (dipotong saat turun/naik di sana): tegak ke tinggi layanan, tanpa naik ke jelajah."""
+            nonlocal unreachable
+            bx, bz = self.key_pts[b]
+            if b != 0 and math.hypot(sx - bx, sz - bz) <= REPLAN_NEAR and sy <= self.top[b] + 0.5:
+                wps.append(make_wp(bx, bz, max(1.0, self.low[b]), "takeoff"))
+                return True
+            # tidak turun dulu bila drone sudah lebih tinggi dari jelajah (turun tegak di ujung kaki)
+            c = max(self.top[b], self.alt, min(sy, Y_MAX))
+            wps.append(make_wp(sx, sz, c, "takeoff"))
+            via = self.path_from((sx, sz), b)
+            if via is None:
+                unreachable, via = True, []
+            for (x, z) in via:
+                wps.append(make_wp(x, z, c, "goto"))
+            if c > self.top[b] + 1e-9:
+                wps.append(make_wp(bx, bz, c, "goto"))
+            return False
+
+        def serve(k: int, action: str, arg: float | None, near: bool) -> None:
+            if not near:
+                self._serve(wps, k, action, arg)
+                return
+            x, z = self.key_pts[k]
+            wps.append(make_wp(x, z, self.low[k], action, arg))
+            if self.top[k] - self.low[k] > 1e-9:
+                wps.append(make_wp(x, z, self.top[k], "goto"))
+
+        pos = 0
+        if home_only or self.n == 0:
+            first_leg(0)
+        else:
+            for k in range(self.n):
+                p, q = 1 + 2 * k, 2 + 2 * k
+                near = False
+                if k == 0 and carrying:
+                    near = first_leg(q)
+                else:
+                    if k == 0:
+                        serve(p, "pickup", self.kg[k], first_leg(p))
+                    else:
+                        self._leg(wps, pos, p)
+                        self._serve(wps, p, "pickup", self.kg[k])
+                    self._leg(wps, p, q)
+                serve(q, "drop", None, near)
+                pos = q
+            self._leg(wps, pos, 0)
+        wps.append(make_wp(hx, hz, self.alt, "goto"))
+        wps.append(make_wp(hx, hz, 0.0, "land"))
+        meta = dict(metadata or {})
+        meta.update(self._meta(), method="replan", home_only=home_only or self.n == 0,
+                    start_unreachable=unreachable)
+        return Plan.from_routes([wps], meta)
+
+    def _meta(self) -> dict[str, Any]:
+        return {"battery_reserve": self.reserve, "cruise_altitude": self.alt,
+                "service_altitude": self.service_alt,
+                "service_points": [
+                    {"name": f"{'pickup' if k % 2 else 'drop'} paket "
+                             f"{self.ids[(k - 1) // 2]}",
+                     "x": self.key_pts[k][0], "z": self.key_pts[k][1],
+                     "low": self.low[k], "top": self.top[k]}
+                    for k in range(1, len(self.key_pts))]}
+
     def build_plan(self, order: list[int], metadata: dict[str, Any] | None = None) -> Plan:
         """Ubah urutan node menjadi `Plan` (waypoint takeoff/goto/pickup/drop/land/refill)."""
         _, _, _, bad, sorties = self._walk(order, collect=True)
         hx, hz = self.depot
         y = self.alt
-        low = self.service_alt
         wps: list[Waypoint] = []
         for si, sortie in enumerate(sorties or []):
             wps.append(make_wp(hx, hz, y, "takeoff"))
@@ -306,15 +415,8 @@ class RoutingInstance:
         meta = dict(metadata or {})
         meta.update({"order": [self.ids[i] for i in order],
                      "sorties": [[self.ids[i] for i in s] for s in (sorties or [])],
-                     "battery_reserve": self.reserve, "cruise_altitude": self.alt,
-                     "service_altitude": low,
                      "infeasible_nodes": bad,
                      "battery_short_at": (None if self.short_at is None
                                           else self.ids[order[self.short_at]]),
-                     "service_points": [
-                         {"name": f"{'pickup' if k % 2 else 'drop'} paket "
-                                  f"{self.ids[(k - 1) // 2]}",
-                          "x": self.key_pts[k][0], "z": self.key_pts[k][1],
-                          "low": self.low[k], "top": self.top[k]}
-                         for k in range(1, len(self.key_pts))]})
+                     **self._meta()})
         return Plan.from_routes([wps], meta)
