@@ -29,6 +29,7 @@ from typing import Any
 import numpy as np
 
 from dronelab_planner.core.geometry import segment_hits_rect
+from dronelab_planner.core.load import effective_speed
 from dronelab_planner.core.metrics import grab_seconds
 from dronelab_planner.core.planner import Plan, Problem, ProblemError, Waypoint, make_wp
 
@@ -95,8 +96,10 @@ class RoutingInstance:
         # ke ambil dan naik dari antar tanpa muatan; naik dari ambil dan turun ke antar bermuatan.
         hh = [self.top[i] - self.low[i] for i in range(k)]
         self._SDn = [2.0 * (hh[1 + 2 * i] + hh[2 + 2 * i]) for i in range(self.n)]
+        # kaki bermuatan: beban memotong laju (kontrak 0.2.3, core/load.py), jadi energi per meter
+        # = (idle + drain_speed x laju efektif + drain_kg x kg) / laju efektif; sama dengan simulate
         self._EL = [(legs[1 + 2 * i, 2 + 2 * i] + hh[1 + 2 * i] + hh[2 + 2 * i])
-                    * ((r0 + p["drain_kg"] * self.kg[i] * mul) / self.speed)
+                    * self._loaded_rate(p, mul, self.kg[i])
                     + (hh[1 + 2 * i] + hh[2 + 2 * i]) * r0 / self.speed
                     + self._grab_energy(p, mul, self.kg[i])
                     for i in range(self.n)]
@@ -104,6 +107,11 @@ class RoutingInstance:
         assert len(self._D) == k
 
     # ---- persiapan ----------------------------------------------------------
+    def _loaded_rate(self, p: dict[str, Any], mul: float, kg: float) -> float:
+        """Baterai (%) per meter terbang membawa `kg` (baterai lemah tidak dihitung di sini)."""
+        v = effective_speed(self.speed, kg)
+        return (p["drain_idle"] + p["drain_speed"] * v + p["drain_kg"] * kg) * mul / v
+
     @staticmethod
     def _grab_energy(p: dict[str, Any], mul: float, kg: float) -> float:
         """Baterai manuver capit (melayang) di ambil (tanpa muatan) dan antar (bermuatan); sama

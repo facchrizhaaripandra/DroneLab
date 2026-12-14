@@ -59,7 +59,7 @@ curl localhost:8001/health
 curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
      -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
 ```
-**`POST /plan`: kontrak gateway v0.2.2** (`dronelab_planner/integration/contract.py`).
+**`POST /plan`: kontrak gateway v0.3.0** (`dronelab_planner/integration/contract.py`).
 - Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot) dan `m4_delivery` (pengiriman).
   Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
   dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).

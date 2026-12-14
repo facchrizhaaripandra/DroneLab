@@ -1,4 +1,6 @@
-"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.2.2.
+"""Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.3.0.
+
+Belum didukung (dijawab 422 `unsupported_scenario`): `m5_inspeksi` dan replan M4 (`params.progress`).
 
 Masuk  : {scenario, world, goal, params}
          params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
@@ -45,7 +47,7 @@ from dronelab_planner.integration.obstacles import (
 )
 from dronelab_planner.routing.model import DEFAULT_SERVICE_ALT
 
-CONTRACT_VERSION = "0.2.2"
+CONTRACT_VERSION = "0.3.0"
 
 # id misi gateway -> jenis masalah planner. Misi lain bukan tugas planner B.
 SCENARIO_KIND = {"m3_agri": "spray", "m4_delivery": "delivery"}
@@ -630,7 +632,11 @@ def plan_gateway(body: Any) -> dict[str, Any]:
             return _empty_reply(kind, t0, warnings, seed)
         spray_speed = float(plan.metadata.get("speed") or spray_speed or 0) or spray_speed
     elif progress is not None:
-        warnings.append("params.progress hanya dipakai untuk misi semprot; diabaikan.")
+        # replan M4 (kontrak v0.3 bagian 2) belum dikerjakan: rute penuh dari H salah untuk drone
+        # yang sedang di udara, jadi tolak dengan jelas daripada menjawab rute yang tidak berlaku
+        raise PlanError(422, "unsupported_scenario",
+                        "rencana ulang (params.progress) untuk misi pengiriman belum didukung "
+                        "planner B; hanya misi semprot")
     if plan is None and pre.planner == "rl":
         plan, rl_meta, note = _try_rl(pre)
         if note:

@@ -330,7 +330,8 @@ def build_sweep_plan(problem: Problem, cfg: SweepConfig,
         wps.append(make_wp(depot[0], depot[1], y, "goto"))
     wps.append(make_wp(depot[0], depot[1], 0.0, "land"))
 
-    timed = assign_times(wps, v, depot)
+    timed = assign_times(wps, v, depot, tank_capacity=float(params.get("tank_capacity", 0.0)),
+                         flow=float(params.get("flow", 0.0)))
     return Plan.from_routes([timed], {
         "angle_deg": cfg.angle_deg, "altitude": y, "speed": v, "swath_width": w,
         "lane_count": len(lanes), "reverse_order": cfg.reverse_order,

@@ -1,4 +1,4 @@
-"""Kontrak gateway v0.2.2: POST /plan (B1), galat seragam (B2), batas dari params.limits (B5).
+"""Kontrak gateway v0.3.0: POST /plan (B1), galat seragam (B2), batas dari params.limits (B5).
 
 Jawaban divalidasi terhadap skema yang dibekukan gateway
 (backend/contracts/schemas/PlanResponse.json) dengan validator kecil tanpa dependensi, dan
@@ -314,3 +314,24 @@ def test_health_reports_contract(url):
 
 def test_default_port_is_8001():
     assert server_module().DEFAULT_PORT == 8001
+
+
+@needs_backend
+def test_delivery_replan_not_supported_yet():
+    """v0.3: tombol Rencanakan ulang M4 mengirim params.progress; sampai replan M4 dikerjakan,
+    planner menolak (422) alih-alih menjawab rute penuh dari H untuk drone yang sedang terbang."""
+    body = gateway_body("m4_delivery", "kota")
+    body["params"]["progress"] = {"part_done": 1, "elapsed_s": 30.0, "battery": 80,
+                                  "pos": [10.0, 20.0, -5.0], "carrying": True}
+    with pytest.raises(PlanError) as e:
+        plan_gateway(body)
+    assert e.value.status == 422 and e.value.code == "unsupported_scenario"
+
+
+@needs_backend
+def test_inspection_not_supported_yet():
+    body = gateway_body("m4_delivery", "kota")
+    body["scenario"] = "m5_inspeksi"
+    with pytest.raises(PlanError) as e:
+        plan_gateway(body)
+    assert e.value.status == 422 and e.value.code == "unsupported_scenario"
