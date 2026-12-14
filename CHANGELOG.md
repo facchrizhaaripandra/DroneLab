@@ -5,7 +5,7 @@
 ### Diperbaiki (temuan B, uji peramban tahap 7)
 
 - **"Rencanakan ulang" (M4, M5) dan "Tambal" (M3) kini menghentikan skrip yang berjalan** lalu menunggu drone melayang (di bawah 0,3 m/s, paling lama 4 s) sebelum mengirim `params.progress`. Sebelumnya drone terus terbang selagi planner menjawab, dan rute ulang dimulai dari posisi yang sudah ditinggalkan (run r_18 B: tabrakan tiang fasad). Saat capit M4 sedang bekerja, permintaan ditolak dengan pesan "tunggu capit selesai bekerja".
-- **Tabrakan semu Rapier:** gerak yang dipotong Rapier kurang dari 10⁻⁴ m (sebelumnya 10⁻⁶ m), atau tanpa collider yang tersentuh menurut controller, tidak lagi dihitung tabrakan (`CONTACT_EPS` di `src/physics.js`). B mengukur potongan sekitar 3·10⁻⁶ m saat melayang 3,9–5 m dari kotak mana pun (r_19), yang memotong skor kondisi barang M4. Sentuhan nyata tetap terhitung (menekan dinding 0,1 m/s memotong 1,7·10⁻³ m per langkah).
+- **Tabrakan semu Rapier:** gerak yang dipotong Rapier kurang dari 10⁻⁴ m (sebelumnya 10⁻⁶ m), atau tanpa collider yang tersentuh menurut controller, tidak lagi dihitung tabrakan (`CONTACT_EPS` di `src/physics.js`). B mengukur potongan sekitar 3·10⁻⁶ m saat melayang 3,9–5 m dari kotak mana pun (r_19), yang memotong skor kondisi barang M4. Sentuhan nyata tetap terhitung (menekan dinding 0,1 m/s memotong 1,7·10⁻³ m per langkah). Kontak yang sudah berjalan bertahan selama potongan masih di atas 10⁻⁶ m (`CONTACT_HOLD`), sehingga drone yang menekan dinding pelan tidak tercatat sebagai banyak tabrakan.
 - Runner headless: opsi `physics` untuk terbang dengan mesin lain, misalnya `createRapierPhysics(RAPIER)` seperti di peramban.
 
 ### Ditambahkan
