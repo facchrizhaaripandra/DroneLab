@@ -1,0 +1,698 @@
+[
+  {
+    "world": "gedung",
+    "rl_used": false,
+    "guard": {
+      "rl": 185.07,
+      "classical": 164.29
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 185.1 tidak lebih rendah dari urutan klasik 164.3); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 217.88,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.95
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 217.88,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.95
+    }
+  },
+  {
+    "world": "gedung-acak",
+    "rl_used": false,
+    "guard": {
+      "rl": 115.84,
+      "classical": 111.21
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 115.8 tidak lebih rendah dari urutan klasik 111.2); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 200.53,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 200.53,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "jembatan",
+    "rl_used": false,
+    "guard": {
+      "rl": 229.77,
+      "classical": 226.09
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 229.8 tidak lebih rendah dari urutan klasik 226.1); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 209.25,
+      "collisions": 0,
+      "panels": "14/14",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.95
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 209.25,
+      "collisions": 0,
+      "panels": "14/14",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.95
+    }
+  },
+  {
+    "world": "jembatan-acak",
+    "rl_used": false,
+    "guard": {
+      "rl": 90.57,
+      "classical": 87.37
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 90.6 tidak lebih rendah dari urutan klasik 87.4); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 115.17,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 115.17,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "gedung-1000",
+    "rl_used": false,
+    "guard": {
+      "rl": 113.87,
+      "classical": 113.59
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 113.9 tidak lebih rendah dari urutan klasik 113.6); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 197.82,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 197.82,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1001",
+    "rl_used": false,
+    "guard": {
+      "rl": 113.14,
+      "classical": 109.07
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 113.1 tidak lebih rendah dari urutan klasik 109.1); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 201.2,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 201.2,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1002",
+    "rl_used": false,
+    "guard": {
+      "rl": 120.21,
+      "classical": 113.54
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 120.2 tidak lebih rendah dari urutan klasik 113.5); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 200.68,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 200.68,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1003",
+    "rl_used": false,
+    "guard": {
+      "rl": 116.35,
+      "classical": 112.27
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 116.3 tidak lebih rendah dari urutan klasik 112.3); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 205.97,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 205.97,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1004",
+    "rl_used": false,
+    "guard": {
+      "rl": 114.48,
+      "classical": 110.4
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 114.5 tidak lebih rendah dari urutan klasik 110.4); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 203.57,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 203.57,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1005",
+    "rl_used": false,
+    "guard": {
+      "rl": 114.53,
+      "classical": 110.98
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 114.5 tidak lebih rendah dari urutan klasik 111.0); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 207.22,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 207.22,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1006",
+    "rl_used": false,
+    "guard": {
+      "rl": 115.73,
+      "classical": 112.05
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 115.7 tidak lebih rendah dari urutan klasik 112.0); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 207.38,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 207.38,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1007",
+    "rl_used": false,
+    "guard": {
+      "rl": 114.81,
+      "classical": 110.74
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 114.8 tidak lebih rendah dari urutan klasik 110.7); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 205.98,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 205.98,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "gedung-1008",
+    "rl_used": false,
+    "guard": {
+      "rl": 117.73,
+      "classical": 113.19
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 117.7 tidak lebih rendah dari urutan klasik 113.2); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 202.37,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.98
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 202.37,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.98
+    }
+  },
+  {
+    "world": "gedung-1009",
+    "rl_used": false,
+    "guard": {
+      "rl": 111.76,
+      "classical": 107.69
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 111.8 tidak lebih rendah dari urutan klasik 107.7); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 204.1,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 204.1,
+      "collisions": 0,
+      "panels": "24/24",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.99
+    }
+  },
+  {
+    "world": "jembatan-1000",
+    "rl_used": false,
+    "guard": {
+      "rl": 98.83,
+      "classical": 92.74
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 98.8 tidak lebih rendah dari urutan klasik 92.7); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 111.57,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 111.57,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1001",
+    "rl_used": false,
+    "guard": {
+      "rl": 89.95,
+      "classical": 89.95
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 90.0 tidak lebih rendah dari urutan klasik 90.0); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 116.48,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 116.48,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1002",
+    "rl_used": false,
+    "guard": {
+      "rl": 91.7,
+      "classical": 89.09
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 91.7 tidak lebih rendah dari urutan klasik 89.1); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 115.4,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 115.4,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1003",
+    "rl_used": false,
+    "guard": {
+      "rl": 95.7,
+      "classical": 92.5
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 95.7 tidak lebih rendah dari urutan klasik 92.5); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 120.12,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 120.12,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1004",
+    "rl_used": false,
+    "guard": {
+      "rl": 92.19,
+      "classical": 88.99
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 92.2 tidak lebih rendah dari urutan klasik 89.0); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 115.88,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 115.88,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1005",
+    "rl_used": false,
+    "guard": {
+      "rl": 95.18,
+      "classical": 92.71
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 95.2 tidak lebih rendah dari urutan klasik 92.7); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 112.63,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 112.63,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "6/6",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1006",
+    "rl_used": false,
+    "guard": {
+      "rl": 92.41,
+      "classical": 92.41
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 92.4 tidak lebih rendah dari urutan klasik 92.4); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 111.18,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 111.18,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1007",
+    "rl_used": false,
+    "guard": {
+      "rl": 90.85,
+      "classical": 90.85
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 90.8 tidak lebih rendah dari urutan klasik 90.8); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 103.32,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 103.32,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1008",
+    "rl_used": false,
+    "guard": {
+      "rl": 91.33,
+      "classical": 88.13
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 91.3 tidak lebih rendah dari urutan klasik 88.1); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 100,
+      "sim_seconds": 114.45,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 100,
+      "sim_seconds": 114.45,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "7/7",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  },
+  {
+    "world": "jembatan-1009",
+    "rl_used": false,
+    "guard": {
+      "rl": 91.99,
+      "classical": 91.99
+    },
+    "rl_note": [
+      "Planner RL M5 tidak dipakai (biaya rute urutan RL 92.0 tidak lebih rendah dari urutan klasik 92.0); memakai planner klasik."
+    ],
+    "classical": {
+      "score": 99,
+      "sim_seconds": 110.47,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    },
+    "rl": {
+      "score": 99,
+      "sim_seconds": 110.47,
+      "collisions": 0,
+      "panels": "10/10",
+      "defects": "5/5",
+      "wrong_marks": 0,
+      "safe_share": 0.97
+    }
+  }
+]

@@ -114,5 +114,6 @@ progress dari kasus acuan).
 - Tembakan dekat baru diuji dengan deteksi yang dibuat ragu. Oracle headless selalu memberi skor 1,
   dan pola skrip langsung menandai cacat yang terdeteksi. Bagian ini diuji ulang setelah YOLO
   sungguhan dari C tersedia.
-- RL M5 belum ada. `params.planner: "rl"` memakai planner klasik dan memberi peringatan.
+- RL M5 (Tahap 6, `docs/rl.md`) tidak mengalahkan urutan klasik. Pengaman biaya graf membuat
+  `params.planner: "rl"` menjawab rencana klasik dengan peringatan, di 24 dari 24 dunia uji.
 - Waktu hitung 0,3–1,7 s. Paling lama di gedung, karena peta 3D-nya punya 2181 collider.

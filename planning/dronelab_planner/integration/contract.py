@@ -751,8 +751,12 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
     if wanted not in ("classical", "rl"):
         raise PlanError(400, "bad_request", "'params.planner' harus 'classical' atau 'rl'")
     warnings: list[str] = []
+    rl_state: dict[str, Any] = {}
+    order_fn = None
     if wanted == "rl":
-        warnings.append("RL M5 belum tersedia; memakai planner klasik")
+        from dronelab_planner.rl.planner import inspection_order_fn
+
+        order_fn = inspection_order_fn(rl_state)
     inspect = limits.get("inspect") if isinstance(limits.get("inspect"), dict) else None
     boxes, box_warnings = world_boxes(config)
     warnings += box_warnings
@@ -767,7 +771,8 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
         return idle * pl.est_time_s + per_m * pl.length_m
 
     if progress is None:
-        plan = plan_inspection(m, Obstacles(boxes), inspect=inspect, bounds=bounds)
+        plan = plan_inspection(m, Obstacles(boxes), inspect=inspect, bounds=bounds,
+                               order_fn=order_fn)
     else:
         rp = parse_inspect_progress(progress, m)
         method, done = "replan", len(rp["panels_done"])
@@ -785,7 +790,7 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
                                    start=rp["pos"], skip=set(rp["panels_done"]),
                                    budget=None if target is None else (max(target, 0.0), idle,
                                                                        per_m),
-                                   keep={int(p["id"]) for p in rp["shots"]})
+                                   keep={int(p["id"]) for p in rp["shots"]}, order_fn=order_fn)
             if avail is None or not plan.order or energy_of(plan) <= avail:
                 break
             target = target - (energy_of(plan) - avail) - 0.2  # type: ignore[operator]
@@ -794,6 +799,9 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
             warnings.append("Tidak ada panel atau deteksi yang perlu difoto"
                             + (" dalam batas baterai" if plan.skipped else "")
                             + "; rute pulang ke H saja.")
+    if wanted == "rl" and not rl_state.get("used"):
+        warnings.append(f"Planner RL M5 tidak dipakai ({rl_state.get('why')}); memakai planner "
+                        "klasik.")
     # id panel semu tembakan dekat (SHOT_ID + i) ditulis sebagai "deteksi i" di peringatan planner
     warnings += [re.sub(r"\b1(\d{4})\b", lambda mt: f"deteksi {int(mt.group(1))}", w)
                  for w in plan.warnings]
@@ -810,8 +818,15 @@ def inspect_gateway(body: dict[str, Any]) -> dict[str, Any]:
                         f"(conf < {RESHOOT_CONF:g}).")
     planned = sum(1 for o in plan.order if o < SHOT_ID)
     cover = 100.0 * (done + planned) / n_total if n_total else 0.0
-    return _inspect_reply(plan.scripts, plan.waypoints, plan.length_m, plan.est_time_s, energy,
-                          cover, t0, warnings, seed, method)
+    out = _inspect_reply(plan.scripts, plan.waypoints, plan.length_m, plan.est_time_s, energy,
+                         cover, t0, warnings, seed, method)
+    if "rl_cost" in rl_state:              # kebijakan dijalankan: biaya graf kedua urutan
+        out["meta"]["rl_guard"] = {"rl": rl_state["rl_cost"],
+                                   "classical": rl_state["classical_cost"]}
+    if rl_state.get("used"):
+        out["meta"]["planner"] = "rl"
+        out["meta"]["model_version"] = rl_state["meta"].get("model_version")
+    return out
 
 
 SHOT_ID = 10000              # id panel semu untuk tembakan dekat deteksi (replan M5)

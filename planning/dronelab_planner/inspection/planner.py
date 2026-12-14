@@ -277,6 +277,7 @@ class InspectPlan:
     est_time_s: float
     warnings: list[str]
     skipped: list[int]                     # panel tanpa jalur aman
+    tour_cost: float = 0.0                 # biaya graf urutan (waktu x hukuman tidak aman)
 
 
 def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
@@ -287,7 +288,8 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
                     skip: set[int] | None = None,
                     cfg: InspectConfig | None = None,
                     budget: tuple[float, float, float] | None = None,
-                    keep: set[int] | None = None) -> InspectPlan:
+                    keep: set[int] | None = None,
+                    order_fn: Any = None) -> InspectPlan:
     """Rute inspeksi M5. Bawaan lepas landas di H.
 
     Replan (kontrak v0.3 bagian 3): `start` (x, y, z) = posisi drone; di darat (y < 0,5) lepas
@@ -296,7 +298,9 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
     terbang), sehingga `rotate` berikutnya punya arah awal yang pasti. `skip`: id panel yang sudah
     terfoto. `budget` = (baterai yang boleh dipakai %, drain_idle, drain_speed): titik foto dibuang
     satu per satu (yang paling menghemat energi, yang di `keep` paling akhir) sampai perkiraan
-    energi muat."""
+    energi muat. `order_fn(ctx)` (planner RL): urutan titik foto pengganti `order_tour`; ctx =
+    {c, S, E, items, views} (matriks biaya graf, indeks mulai/akhir, titik yang terjangkau).
+    `InspectPlan.tour_cost` = biaya graf urutan sebelum batas baterai (pembanding RL/klasik)."""
     cfg = cfg or InspectConfig()
     lim = {**INSPECT_DEFAULTS, **(inspect or {})}
     s = {k: float(v) for k, v in mission["structure"].items()}
@@ -362,7 +366,14 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
     skipped = [views[k].panel for k in range(n) if k not in items]
     if skipped:
         warnings.append(f"panel {', '.join(map(str, skipped))} tidak punya jalur aman; dilewati")
-    order = order_tour(c, S, E, items)
+    if order_fn is None:
+        order = order_tour(c, S, E, items)
+    else:
+        order = list(order_fn({"c": c, "S": S, "E": E, "items": items, "views": views,
+                               "start": nodes[st], "home": nodes[h0]}))
+        if sorted(order) != sorted(items):
+            raise ValueError("order_fn harus mengunjungi semua titik foto yang terjangkau tepat sekali")
+    tour_cost = _route_cost(order, c, S, E)
     dropped: list[int] = []
     if budget is not None:
         order, dropped = _fit_budget(order, g, vp, st, h0, views, cfg, budget, keep or set(),
@@ -440,7 +451,7 @@ def plan_inspection(mission: dict[str, Any], obs: Obstacles, *,
            + rot_deg * T_ROTATE_DEG + n_rot * T_ROTATE + cfg.takeoff / LAND_SPEED
            + (cfg.takeoff / TAKEOFF_SPEED if start is None or grounded else 0.0))
     return InspectPlan(scripts, wps, [views[k].panel for k in order], round(length, 1),
-                       round(est, 1), warnings, skipped + dropped)
+                       round(est, 1), warnings, skipped + dropped, tour_cost)
 
 
 EXIT_M = (4.3, 6.0)   # m keluar tegak lurus fasad di awal replan (> GOTO_TURN dan > turn_high)

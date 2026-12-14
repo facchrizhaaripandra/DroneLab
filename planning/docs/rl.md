@@ -305,3 +305,40 @@ satu kasus replan M4, dan semua 18 kasus lewat `rl_parity.rl_case_rows`.
 `replay_parts.mjs` sekarang meneruskan `--cut S`, `--after a.dsl,b.dsl`, dan `--oracle` ke run
 gabungan (`combined.cut` berisi `progress`), dan punya run gabungan M4. Kasus gedung 40 % dihasilkan
 ulang persis: 391,08 s, skor 96, jarak aman 0,72, dan `progress` identik.
+
+## Tahap 6: RL M5, urutan titik foto (`rl_inspection-v1-s0`, beku 2026-12-15)
+
+**Lingkungan** (`rl/env_inspect_tour.py`):
+- Kebijakan memilih titik foto berikutnya, bertopeng, dengan paling banyak 32 slot. Slot berisi
+  panel, ditambah tembakan dekat bila replan.
+- Dunia disiapkan planner klasik M5 lewat `plan_inspection(order_fn=...)`: titik foto, graf transit
+  di pita aman dengan collider peta, dan matriks biaya antar titik.
+- Reward = −biaya kaki / 100, sehingga jumlahnya = −biaya rute. Ini objektif yang sama dengan
+  `order_tour` klasik (tetangga terdekat, 2-opt, or-opt).
+- Separuh episode mirip replan: 20–80 % titik sudah dikunjungi, dan drone mulai di salah satunya.
+- Skrip dari urutan mana pun diterbangkan model `env_inspection`, yang sudah lulus paritas di
+  Tahap 3.
+
+**Latih** (`python experiments/rl_train.py --task inspection --steps 400000 --seed 0`):
+- MaskablePPO dengan MLP 64×64.
+- Dunia: 120 dunia acak simulator (`makeMissionConfig` seed 0–59, gedung dan jembatan), ditambah
+  4 varian tersimpan dengan peluang 20 %. Persiapan dunia 86 s, latih 514 s, di CPU.
+- Uji pada 20 dunia seed 1000–1009 yang tidak dipakai latih, masing-masing sebagai rute penuh dan
+  dua awal replan (60 episode).
+- Hasil uji biaya: RL tidak pernah lebih murah. Hasilnya sama di 18 episode dan lebih mahal di 42;
+  rata-rata −0,764 vs −0,736 klasik, atau 4 % lebih mahal.
+
+**Pakai** (`params.planner: "rl"`, `rl/planner.py::inspection_order_fn`):
+- Urutan RL hanya dipakai bila biaya grafnya lebih rendah dari `order_tour`. Seri atau kalah
+  berarti dijawab klasik, dengan peringatan dan `meta.rl_guard` {rl, classical}.
+- Bobot yang hilang atau rusak juga dijawab klasik.
+
+**Skor resmi** (`python experiments/rl_m5_compare.py`, `experiments/results/rl/m5_rl_vs_klasik.md`;
+4 varian tersimpan dan 20 dunia uji, runner headless):
+- RL dipakai di **0/24** dunia. Biaya graf urutan RL sama di 4 dunia dan 0,3–13 % lebih mahal di
+  20 dunia (gedung 185 vs 164).
+- Skor semua dunia identik dengan klasik (rata-rata 99,5).
+- **RL M5 tidak mengalahkan planner klasik.** Dengan 10–24 titik, 2-opt dan or-opt sudah mendekati
+  optimum, sedangkan skor klasik sudah 99–100, jadi ruang perbaikannya hampir tidak ada.
+- Bawaan tetap klasik. Bobot beku disimpan sebagai hasil percobaan; karena ada pengaman, bobot ini
+  tidak mengubah jawaban `/plan`.
