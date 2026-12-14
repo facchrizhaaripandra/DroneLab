@@ -99,6 +99,20 @@ test('rapier adapter: free movement is not a hit', () => {
   assert.ok(Math.abs(pos[0] - 1.1) < 1e-9);
 });
 
+test('rapier adapter: a few micrometres trimmed off a free move are not a collision (B r_19)', () => {
+  const R = fakeRapier();
+  const p = createRapierPhysics(R);
+  p.setStatic([wall]);
+  // the wall face minus the radius is at x = 4.5: a move that ends 3e-6 m past it loses 3e-6 m
+  const pos = [4.500003, 2, 0], vel = [0.0002, 0, 0], c = {};
+  assert.equal(p.resolve([4.49, 2, 0], pos, vel, 0.5, c), false);
+  assert.equal(c.speed, 0);
+  assert.ok(Math.abs(pos[0] - 4.5) < 1e-9, 'the position is still corrected');
+  // a real touch still counts
+  const pos2 = [4.51, 2, 0], vel2 = [0.6, 0, 0];
+  assert.equal(p.resolve([4.49, 2, 0], pos2, vel2, 0.5, {}), true);
+});
+
 test('rapier adapter: setStatic replaces old colliders; raycast works', () => {
   const R = fakeRapier();
   const p = createRapierPhysics(R);
