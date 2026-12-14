@@ -71,8 +71,15 @@ export function planForEditor(r) {
   } else if (patch) lines.push({ text: `Planner${who}: tidak ada tambalan yang perlu diterbangkan`, kind: 'ok' });
   else lines.push({ text: `Planner${who} hanya mengirim ${(r.waypoints || []).length} waypoint tanpa skrip DSL`, kind: 'warn' });
   for (const w of r.warnings || []) lines.push({ text: `Peringatan planner: ${w}`, kind: 'warn' });
-  if (parts.length > 1) lines.push({ text: 'Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya dengan ▶.', kind: 'info' });
+  if (parts.length > 1) lines.push({ text: 'Bagian 1 dimuat. Jalankan: bagian berikutnya menyusul otomatis setelah bagian sebelumnya selesai (◀ ▶ untuk memilih sendiri).', kind: 'info' });
   return { parts, lines };
+}
+
+// The planned part to start after part `index` ended by itself (not stopped, no error): the next one, while the
+// mission is still running. -1 = none (last part, a single script, or a run that is over).
+export function nextPart(index, count, missionDone = false) {
+  if (!Number.isInteger(index) || index < 0 || missionDone) return -1;
+  return index + 1 < count ? index + 1 : -1;
 }
 
 // Scripts to load from a /command answer (role C). Several `scripts` (a route of role B split in parts of at

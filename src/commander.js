@@ -26,6 +26,7 @@ export class Commander {
     this.active = null;       // { start, end, line } of the statement shown as "active"
     this.logs = [];           // [{ text, kind }] filled when events happen
     this.onLog = () => {};
+    this.onDone = () => {};   // the script reached its end by itself (not stopped, no error)
     this.a = { yaw: 0, climb: 0, strafe: 0, forward: 0 };
     this.speedCap = null;     // m/s set by speed(v); null = full speed
   }
@@ -80,7 +81,7 @@ export class Commander {
     if (this.state !== 'running') return;
     for (let guard = 0; guard < MAX_FREE_OPS; guard++) {
       if (!this.cur) {
-        if (this.pc >= this.prog.length) { this.state = 'done'; this.active = null; this._zero(); sim.applyAction(this.a); this._log('Skrip selesai', 'ok'); return; }
+        if (this.pc >= this.prog.length) { this.state = 'done'; this.active = null; this._zero(); sim.applyAction(this.a); this._log('Skrip selesai', 'ok'); this.onDone(); return; }
         if (!this._fetch(sim)) { if (this.state !== 'running') return; continue; }
       }
       const finished = this._exec(dt, sim);

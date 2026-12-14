@@ -62,8 +62,12 @@ export function createEditor(root, h) {
       partsEl.style.display = parts.length > 1 ? 'inline' : 'none';
       if (parts.length) { showPart(0); tab('script'); }
     },
-    // Planned parts loaded in the editor (0 = none).
+    // Planned parts loaded in the editor (0 = none), the one shown, and whether the player changed its text.
     get partCount() { return parts.length; },
+    get part() { return part; },
+    get partSource() { return parts[part] || ''; },
+    get partEdited() { return !parts.length || src.value !== parts[part]; },
+    selectPart(i) { if (parts.length) showPart(i); },
     // M3: the "Tambal" button (replan from the dose already on the field) is shown only where there is a field.
     setPatchable(on) { patchBtn.style.display = on ? '' : 'none'; },
     // Called ~10 times per second: writes the DOM only when something changed.
@@ -101,7 +105,7 @@ export function createEditor(root, h) {
     const parts = commandParts(await h.onNatural(text));
     if (parts.length > 1) { // a planned route in parts, loaded like the "Rencanakan jalur" button
       api.setParts(parts);
-      api.logText(`Rute ${parts.length} bagian. Bagian 1 dimuat. Jalankan, lalu pilih bagian berikutnya dengan ▶.`);
+      api.logText(`Rute ${parts.length} bagian. Bagian 1 dimuat. Jalankan: bagian berikutnya menyusul otomatis setelah bagian sebelumnya selesai (◀ ▶ untuk memilih sendiri).`);
     } else if (parts.length) { api.setScript(parts[0]); tab('script'); }
   }
   el.addEventListener('keydown', (e) => {

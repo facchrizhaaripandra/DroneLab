@@ -63,6 +63,7 @@ import {
   commandContext,
   createGateway,
   planForEditor,
+  nextPart,
   planParams,
   planProgress,
 } from "./gateway.js";
@@ -292,15 +293,38 @@ function captureDetect(fpv) {
 const editor = createEditor(stage, {
   onOpen: () => input.releaseAll(),
   onClose: () => {},
-  onRun: (src) => runScript(src, false),
-  onStep: (src) =>
-    commander.state === "paused" ? commander.resume() : runScript(src, true),
-  onStop: () => commander.stop("Dihentikan pemain"),
+  onRun: (src) => {
+    autoPart = editor.partCount > 1 && !editor.partEdited ? editor.part : -1;
+    runScript(src, false);
+  },
+  onStep: (src) => {
+    autoPart = -1; // step mode never chains parts
+    commander.state === "paused" ? commander.resume() : runScript(src, true);
+  },
+  onStop: () => {
+    autoPart = -1;
+    commander.stop("Dihentikan pemain");
+  },
   onNatural: translate,
   onPlan: () => planRoute(false),
   onPatch: () => planRoute(true),
 });
 commander.onLog = (e) => editor.log(e);
+// A planned route in parts (at most 60 statements each): when a part started with "Jalankan" ends by itself,
+// the next part is shown and run in the same run. Stopping, an error, a moved stick or an edited part breaks the chain.
+let autoPart = -1;
+commander.onDone = () => {
+  const next = nextPart(autoPart, editor.partCount, !!(session && session.run && session.run.done));
+  autoPart = -1;
+  if (next < 0) return;
+  setTimeout(() => { // outside the physics step that just finished the script
+    if (commander.running || (session && session.run && session.run.done)) return;
+    editor.selectPart(next);
+    editor.logText(`Bagian ${next + 1}/${editor.partCount} dimulai otomatis`, "ok");
+    autoPart = next;
+    runScript(editor.partSource, false);
+  }, 0);
+};
 
 function runScript(src, stepMode) {
   const r = commander.load(src, config.bounds);
@@ -347,7 +371,10 @@ async function planRoute(patch = false) {
   refreshGatewayLabel();
   const shown = planForEditor(r);
   for (const l of shown.lines) editor.logText(l.text, l.kind);
-  if (shown.parts.length) editor.setParts(shown.parts);
+  if (shown.parts.length) {
+    autoPart = -1; // a new route replaces the chain of the old one
+    editor.setParts(shown.parts);
+  }
 }
 
 // Natural language: local parser first, then the LLM through the gateway. Never throws.
