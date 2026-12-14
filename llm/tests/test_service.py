@@ -178,3 +178,14 @@ def test_yolo_loads_on_first_use_only(monkeypatch):
     finally:
         sys.modules.pop("main", None)
         adapter.configure(run_yolo=None, decode_image=None, write_log=lambda r: None)
+
+
+@pytest.mark.parametrize("pose", [[0, 0, 0], "bukan pose", 5, {"pos": "x", "yaw": "y"}])
+def test_malformed_pose_is_ignored_not_a_500(service, pose):
+    """pose yang tidak berbentuk {pos, yaw} tidak boleh membuat layanan galat 500."""
+    _, client = service
+    ctx = {"mission_id": "m5_inspeksi", "variant": "gedung", "pose": pose}
+    r = client.post("/command", json={"text": "Inspeksi sisi depan gedung", "context": ctx})
+
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"

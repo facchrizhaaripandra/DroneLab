@@ -1,9 +1,10 @@
 """Perencana rute sederhana: MissionIntent -> daftar waypoint.
 
-Versi tahap 1. Rute disusun dari viewpoint di sekitar objek target lalu
-disambung dengan segmen lurus. Setiap segmen diperiksa terhadap batas area,
-rentang ketinggian, dan tabrakan dengan objek lain. Jika segmen terhalang,
-rute ditolak (penyambungan dengan A* direncanakan untuk tahap berikutnya).
+Rute disusun dari viewpoint di sekitar objek target lalu disambung dengan segmen lurus. Setiap
+segmen diperiksa terhadap batas area, rentang ketinggian, dan tabrakan dengan objek lain (termasuk
+kotak tabrakan scene 3D). Segmen datar yang terhalang dibelokkan: A* pada kisi bidang XZ di
+ketinggian yang sama, lalu dirapikan (string pulling); bila tidak ada jalan, drone naik melewati atas
+penghalang selama masih di bawah batas ketinggian. Rute baru ditolak bila keduanya gagal.
 
 Koordinat mengikuti Three.js: sumbu Y ke atas, satuan meter.
 Posisi objek adalah titik tengah kotak (sama seperti mesh.position di Three.js).
@@ -11,6 +12,7 @@ Posisi objek adalah titik tengah kotak (sama seperti mesh.position di Three.js).
 
 from __future__ import annotations
 
+import heapq
 import math
 from typing import Literal, Optional
 
@@ -21,6 +23,7 @@ STANDOFF_M = 6.0        # jarak kamera dari sisi objek
 CLEARANCE_M = 2.0       # jarak aman minimum dari objek mana pun
 ORBIT_POINTS = 8        # jumlah viewpoint pada pola orbit
 SWEEP_SPACING_M = 4.0   # jarak antarbaris pada pola sapu
+GRID_M = 2.0            # sel kisi A* untuk jalan memutar
 
 
 class PlanningError(Exception):
@@ -121,6 +124,85 @@ def _segment_hits_box(a: Waypoint, b: Waypoint, lo: Vec3, hi: Vec3) -> bool:
         if t0 > t1:
             return False
     return True
+
+
+def _clear(a, b, boxes) -> bool:
+    return not any(_segment_hits_box(a, b, lo, hi) for _, lo, hi in boxes)
+
+
+def _pulled(points: list[Waypoint], boxes) -> list[Waypoint]:
+    """String pulling: dari tiap titik lompat ke titik terjauh yang masih terlihat lurus."""
+    keep, i = [points[0]], 0
+    while i < len(points) - 1:
+        j = len(points) - 1
+        while j > i + 1 and not _clear(points[i], points[j], boxes):
+            j -= 1
+        keep.append(points[j])
+        i = j
+    return keep
+
+
+def _astar_xz(a: Waypoint, b: Waypoint, boxes, lim: SceneLimits) -> Optional[list[Waypoint]]:
+    """Jalan memutar datar di ketinggian a.y: A* 8 arah pada kisi GRID_M, dibatasi area aman."""
+    y = a.y
+    flat = [(lo, hi) for _, lo, hi in boxes if lo.y <= y <= hi.y]
+    n = int(2 * lim.xz_limit // GRID_M)
+    margin = GRID_M * 0.75  # garis antar pusat sel tidak menyerempet sudut kotak
+
+    def cell(x, z):
+        return (round((x + lim.xz_limit) / GRID_M), round((z + lim.xz_limit) / GRID_M))
+
+    def center(c):
+        return (c[0] * GRID_M - lim.xz_limit, c[1] * GRID_M - lim.xz_limit)
+
+    def free(c):
+        x, z = center(c)
+        return all(not (lo.x - margin <= x <= hi.x + margin and lo.z - margin <= z <= hi.z + margin)
+                   for lo, hi in flat)
+
+    start, goal = cell(a.x, a.z), cell(b.x, b.z)
+    steps = [(dx, dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if dx or dz]
+    best, came = {start: 0.0}, {}
+    todo = [(math.dist(start, goal), start)]
+    while todo:
+        _, c = heapq.heappop(todo)
+        if c == goal:
+            path = []
+            while c in came:
+                path.append(c)
+                c = came[c]
+            mids = [Waypoint(x=center(p)[0], y=y, z=center(p)[1], actions=["detour"]) for p in reversed(path[1:])]
+            pulled = _pulled([a, *mids, b], boxes)
+            if all(_clear(p, q, boxes) for p, q in zip(pulled, pulled[1:], strict=False)):
+                return pulled[1:-1]
+            return None
+        for dx, dz in steps:
+            nb = (c[0] + dx, c[1] + dz)
+            if not (0 <= nb[0] <= n and 0 <= nb[1] <= n) or (nb != goal and not free(nb)):
+                continue
+            g = best[c] + math.hypot(dx, dz)
+            if g < best.get(nb, math.inf):
+                best[nb], came[nb] = g, c
+                heapq.heappush(todo, (g + math.dist(nb, goal), nb))
+    return None
+
+
+def _detour(a: Waypoint, b: Waypoint, boxes, lim: SceneLimits) -> Optional[list[Waypoint]]:
+    """Titik antara agar segmen a→b tidak menabrak: memutar datar dulu, lalu lewat atas. None = tidak ada."""
+    if abs(a.y - b.y) < 1e-6:
+        via = _astar_xz(a, b, boxes, lim)
+        if via is not None:
+            return via
+    tops = [hi.y for _, lo, hi in boxes if _segment_hits_box(a, b, lo, hi)]
+    over = max(tops) + 1.0  # kotak sudah diberi jarak aman CLEARANCE_M
+    if over > lim.alt_max:
+        return None
+    via = [Waypoint(x=a.x, y=over, z=a.z, actions=["detour"]),
+           Waypoint(x=b.x, y=over, z=b.z, actions=["detour"])]
+    route = [a, *via, b]
+    if all(_clear(p, q, boxes) for p, q in zip(route, route[1:], strict=False)):
+        return via
+    return None
 
 
 def _look_point(obj: SceneObject, altitude: float) -> Vec3:
@@ -234,19 +316,27 @@ def compile_route(intent, scene: Scene) -> Route:
             raise PlanningError(
                 f"Ketinggian {w.y:.1f} m di luar rentang {lim.alt_min:.0f}–{lim.alt_max:.0f} m.")
 
-    # --- Pemeriksaan tabrakan per segmen ---
+    # --- Pemeriksaan tabrakan per segmen; segmen datar yang terhalang dibelokkan ---
+    solids = [o for o in scene.objects if o.solid]
+    out = [wps[0]]
     for i in range(len(wps) - 1):
         a, b = wps[i], wps[i + 1]
-        for obj in scene.objects:
-            if not obj.solid:
-                continue
-            if land_obj is not None and obj.id == land_obj.id and i >= len(wps) - 3:
-                continue  # segmen mendekat dan turun ke atap objek tujuan
-            lo, hi = obj.bounds(pad=CLEARANCE_M)
-            if _segment_hits_box(a, b, lo, hi):
+        near_land = land_obj is not None and i >= len(wps) - 3
+        # segmen mendekat dan turun ke atap objek tujuan tidak diperiksa terhadap objek itu
+        boxes = [(o.id, *o.bounds(pad=CLEARANCE_M)) for o in solids
+                 if not (near_land and o.id == land_obj.id)]
+        hit = next(((oid, hi.y - CLEARANCE_M) for oid, lo, hi in boxes if _segment_hits_box(a, b, lo, hi)), None)
+        if hit is not None:
+            flying = not ({"start", "land"} & set(a.actions) or {"start", "land"} & set(b.actions))
+            via = _detour(a, b, boxes, lim) if flying else None
+            if via is None:
                 raise PlanningError(
-                    f"Segmen {i}→{i + 1} melewati {obj.id} (termasuk jarak aman {CLEARANCE_M:.0f} m). "
-                    "Coba ketinggian lain; penyambungan A* belum tersedia di versi ini.")
+                    f"Segmen {i}→{i + 1} melewati {hit[0]} setinggi {hit[1]:.0f} m (termasuk jarak aman "
+                    f"{CLEARANCE_M:.0f} m), dan tidak ada jalan memutar di ketinggian {a.y:.0f} m maupun "
+                    f"lewat atasnya (batas {lim.alt_max:.0f} m). Coba ketinggian lain.")
+            out.extend(via)
+        out.append(b)
+    wps = out
 
     total = sum(_dist(wps[i], wps[i + 1]) for i in range(len(wps) - 1))
     if intent.max_distance_m is not None and total > intent.max_distance_m:

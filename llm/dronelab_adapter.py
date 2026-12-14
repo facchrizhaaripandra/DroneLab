@@ -8,6 +8,7 @@ Server ini (main.py) dijalankan di port 8002 dan menyediakan jalur yang diminta 
 - POST /command -> {"text", "context": {"pose", "battery", "mission_id", "variant"?}}
                 -> {"script", "source": "llm", "warnings", "status", ...}
 - POST /detect  -> {"frame_id", "image_b64", "camera_pose"} -> {"frame_id", "detections", "model"}
+  (world_pos dari camera_pose dengan anggapan tanah datar, persepsi/posisi.py)
 
 /command memakai alur yang sama dengan /api/ai/navigate:
 Ollama -> MissionIntent -> normalisasi -> pengaman teks -> validator -> planner.compile_route,
@@ -46,6 +47,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import route_planner as planner
+from persepsi.posisi import world_pos
 from navigator import (
     OllamaUnavailable,
     call_ollama,
@@ -272,9 +274,26 @@ class UnknownWorld(Exception):
     pass
 
 
+def pose_of(context: dict) -> tuple[Optional[list], float]:
+    """(pos [x, y, z] atau None, yaw derajat) dari context.pose {pos, yaw}; bentuk lain dianggap tidak ada."""
+    pose = context.get("pose")
+    if not isinstance(pose, dict):
+        return None, 0.0
+    try:
+        pos = [float(v) for v in pose.get("pos")]
+        pos = pos if len(pos) >= 3 else None
+    except (TypeError, ValueError):
+        pos = None
+    try:
+        yaw = float(pose.get("yaw") or 0.0)
+    except (TypeError, ValueError):
+        yaw = 0.0
+    return pos, yaw
+
+
 def load_scene(context: dict) -> tuple[Scene, Optional[dict], list[str]]:
     """(scene, dunia, catatan). Urutan sumber dunia: context.world, lalu berkas misi + varian."""
-    pose = (context.get("pose") or {}).get("pos")
+    pose, _ = pose_of(context)
     mission_id = str(context.get("mission_id", ""))
     sent = context.get("world")
     if isinstance(sent, dict) and isinstance(sent.get("config"), dict):
@@ -1139,7 +1158,7 @@ def gateway_command(body: CommandBody):
     except UnknownWorld as e:
         return api_error(422, "unknown_world", str(e))
     mission_id = str(ctx.get("mission_id", ""))
-    yaw0 = float((ctx.get("pose") or {}).get("yaw") or 0.0)
+    _, yaw0 = pose_of(ctx)
     log: dict[str, Any] = {"source": "dronelab_gateway", "command": text, "scene_id": scene.scene_id,
                            "objects": [o.id for o in scene.objects],
                            # context.world memuat kunci jawaban penilaian, jadi tidak ikut dicatat
@@ -1228,14 +1247,15 @@ def gateway_command(body: CommandBody):
 
     reasons = validate_intent(intent, scene, guarded)
     lines: list[str] = []
+    detours = 0
     if not reasons:
         try:
             plan = planning_scene(scene, world, intent.land_at)
             try:
                 route = _compile(intent, plan)
             except PlanningError as e:
-                # Simulator tidak punya A*: bila jalur menabrak dan pengguna tidak menyebut ketinggian,
-                # coba terbang lebih tinggi (di atas penghalang tertinggi) sebelum menolak.
+                # compile_route sudah memutari penghalang per segmen (A* datar, lalu lewat atas). Bila tetap
+                # menabrak dan pengguna tidak menyebut ketinggian, coba seluruh rute lebih tinggi sebelum menolak.
                 if "melewati" not in str(e) or _ALT_WORDS.search(low):
                     raise
                 route = None
@@ -1254,6 +1274,7 @@ def gateway_command(body: CommandBody):
                         continue
                 if route is None:
                     raise e
+            detours = sum(1 for w in route.waypoints if w.actions == ["detour"])
             laps = orbit_laps(low) if intent.pattern == "orbit" else 1
             lines = orbit_script(route, laps, yaw0=yaw0,
                                  home_return=intent.return_policy == "return_home" and not intent.land_at)
@@ -1265,6 +1286,8 @@ def gateway_command(body: CommandBody):
     if reasons:
         return done("rejected", [], [f"Ditolak: {r}" for r in reasons], **extra)
     notes_out = [f"{_count_statements(lines)} perintah dari {meta['model']}"]
+    if detours:
+        notes_out.append(f"Jalur dibelokkan lewat {detours} titik agar tidak menabrak bangunan.")
     if any(ln.startswith("repeat(") for ln in lines):
         notes_out.append(f"Orbit {orbit_laps(low)} putaran.")
     if world and world.get("config", {}).get("scene"):
@@ -1293,9 +1316,12 @@ def gateway_detect(body: DetectBody):
         return api_error(501, "detector_unavailable", str(e))
     except HTTPException as e:  # gambar rusak atau terlalu besar
         return api_error(e.status_code, "bad_image", str(e.detail))
-    dets = [{"cls": o["label"], "conf": o["confidence"],
-             "bbox": [o["bbox"]["x1"], o["bbox"]["y1"], o["bbox"]["x2"], o["bbox"]["y2"]],
-             "world_pos": None} for o in res["objects"]]
+    h, w = (getattr(frame, "shape", None) or (360, 640))[:2]
+    dets = []
+    for o in res["objects"]:
+        box = [o["bbox"]["x1"], o["bbox"]["y1"], o["bbox"]["x2"], o["bbox"]["y2"]]
+        dets.append({"cls": o["label"], "conf": o["confidence"], "bbox": box,
+                     "world_pos": world_pos(box, o["label"], body.camera_pose, w, h)})
     return {"frame_id": body.frame_id, "detections": dets, "model": _hooks.get("model_name") or "yolo"}
 
 

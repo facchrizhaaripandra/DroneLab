@@ -101,7 +101,7 @@ layanan di jendela yang sama.
 |---|---|
 | `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `contract` (versi kontrak). HUD: "Server AI terhubung" / "AI offline" |
 | `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}` |
-| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos": null}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4 |
+| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos"}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4. `camera_pose` = `{pos, quat [x,y,z,w], fov}` dari simulator; `world_pos` lihat [Persepsi](#persepsi) |
 | `POST /decide` | Belum tersedia: 501 `not_supported` |
 
 Galat ke gateway selalu `{"error": {"code", "message"}}`: `unknown_world` (422), `bad_request` (422),
@@ -157,7 +157,8 @@ Batasan:
   Jembatan realistis: kedua ujung dek tertutup kepala jembatan dan pagar, jadi 2 dari 14 panel tidak
   terfoto. Di varian `-acak` simulator tidak menghalangi pandangan oleh dinding, sehingga cacat di sisi
   belakang ikut terdeteksi dan sebagian `mark()` dinilai salah.
-- Perencana pola foto lain: segmen lurus, tanpa A*, tanpa kunjungan ulang.
+- Perencana pola foto lain: segmen lurus; segmen yang terhalang dibelokkan dengan A* di bidang datar (kisi 2 m)
+  atau lewat atas penghalang, tanpa kunjungan ulang. Tanpa jalan aman, rute ditolak dengan tinggi penghalangnya.
 - Model 3B dapat salah menafsirkan instruksi kompleks. Semua keluaran tetap melewati validator.
 
 ## Persepsi
@@ -185,7 +186,13 @@ panas.
   objek yang tidak tampak; v2 (`v2.md`) mAP50 uji 0,836, tetapi split ujinya tanpa label `defect`. Split uji
   tiap versi berbeda, jadi angkanya tidak dibandingkan langsung. Bobot lama ada di commit `9cb3c48` (v1) dan
   `01e8bf4` (v2).
-- `world_pos` selalu `null` (posisi dunia dari kotak belum dihitung).
+- `world_pos` = `[x, y, z]` meter pusat objek, dihitung dari kotak dan `camera_pose` (`persepsi/posisi.py`).
+  `/detect` tidak tahu dunia mana yang diterbangkan, jadi dipakai anggapan tanah datar y = 0 dan objek berdiri
+  tegak: sinar lewat tengah sisi bawah kotak dipotong dengan tanah, tinggi dari sisi atas kotak pada jarak yang
+  sama. Untuk gedung, titiknya jatuh di kaki sisi yang menghadap kamera (uji di simulator: gedung di 62,1; −4,7
+  terdeteksi di 60,0; −0,3, tinggi pusat 10,2 m dari 10,9 m). `null` untuk `defect` dan `smoke` (tidak menyentuh
+  tanah), kotak yang sisi bawahnya terpotong tepi gambar, sinar yang tidak mengenai tanah, jarak di atas 500 m,
+  dan `camera_pose` yang tidak ada. Di peta realistis (tanah tidak rata) hasilnya perkiraan.
 
 Melatih ulang, dengan venv terpisah berisi PyTorch CUDA (sekitar 2,8 GB unduhan) dan `ultralytics`,
 `onnx`, `onnxslim`, `onnxruntime`. Dari folder `llm/`, setelah ZIP diekstrak:
@@ -270,14 +277,15 @@ Hasil tersimpan di `hasil_evaluasi/<tanggal-jam>-v2/`:
   - mesin;
   - peninjau dataset.
 
-Ada dua run pada set pendahuluan:
+Ada tiga run pada set pendahuluan:
 
 | Run | Valid | Ambigu dijawab klarifikasi | Invalid diteruskan |
 | --- | --- | --- | --- |
 | `hasil_evaluasi/20261213-184933-uji_pendahuluan/` (sebelum perbaikan) | 75,0% | 0/12 | 5 dari 12 |
 | `hasil_evaluasi/20261213-185955-uji_pendahuluan/` (sesudah perbaikan) | 87,5% | 10/12 | 0 |
+| `hasil_evaluasi/20261214-025829-uji_pendahuluan/` (sesudah jalur memutar) | 95,8% | 10/12 | 0 |
 
-Angka sesudah perbaikan optimistis, karena perbaikannya disusun dari kegagalan di set yang sama. Rinciannya ada di `CATATAN.md` tiap folder.
+Angka sesudah perbaikan (run 2 dan 3) optimistis, karena perbaikannya disusun dari kegagalan di set yang sama. Rinciannya ada di `CATATAN.md` tiap folder.
 
 Set pengembangan empat kasus lama masih bisa dijalankan dengan `python evaluasi.py` (`--cek`, `--ulang 3`). Alat ini memanggil penerjemah langsung, tanpa gateway, dan menilai **LLM saja** dan **sistem**.
 
