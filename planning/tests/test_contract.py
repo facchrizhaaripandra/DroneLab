@@ -323,18 +323,6 @@ def test_default_port_is_8001():
 
 
 @needs_backend
-def test_delivery_replan_not_supported_yet():
-    """v0.3: tombol Rencanakan ulang M4 mengirim params.progress; sampai replan M4 dikerjakan,
-    planner menolak (422) alih-alih menjawab rute penuh dari H untuk drone yang sedang terbang."""
-    body = gateway_body("m4_delivery", "kota")
-    body["params"]["progress"] = {"part_done": 1, "elapsed_s": 30.0, "battery": 80,
-                                  "pos": [10.0, 20.0, -5.0], "carrying": True}
-    with pytest.raises(PlanError) as e:
-        plan_gateway(body)
-    assert e.value.status == 422 and e.value.code == "unsupported_scenario"
-
-
-@needs_backend
 def _m5_body(variant: str, **params: Any) -> dict[str, Any]:
     body = gateway_body("m5_inspeksi", variant, **params)
     body["world"] = {k: v for k, v in body["world"].items()}

@@ -1,7 +1,9 @@
 """Kontrak planner (B) <-> gateway (A): `POST /plan`, kontrak v0.3.0.
 
 M5 `m5_inspeksi` (bagian 1): planner klasik `inspection/`, `meta.method: "inspect"`.
-Belum didukung (dijawab 422 `unsupported_scenario`): replan M4 dan M5 (`params.progress`).
+Replan M4 `params.progress` (bagian 2): rute dari posisi drone untuk paket tersisa,
+`meta.method: "replan"` (`delivery_replan`). Belum didukung (dijawab 422
+`unsupported_scenario`): replan M5.
 
 Masuk  : {scenario, world, goal, params}
          params.limits (diisi gateway): near_alt, max_speed, spray_env, swath_width,
@@ -477,6 +479,112 @@ def delivery_warnings(plan: Plan, obs: Obstacles) -> list[str]:
     return out
 
 
+REPLAN_RESERVE = 5.0   # % baterai yang harus tersisa saat drop terakhir (cadangan rute M4)
+
+
+def parse_delivery_progress(value: Any, n_parcels: int) -> dict[str, Any]:
+    """params.progress M4 (kontrak v0.3 bagian 2) -> {pos, carrying, index, battery, leg}."""
+    prog = _object(value, "params.progress")
+    state = progress_state(prog)
+    pos = prog.get("pos")
+    if (not isinstance(pos, list) or len(pos) != 3
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                       and math.isfinite(v) for v in pos)):
+        raise PlanError(400, "bad_request", "params.progress.pos harus [x, y, z]")
+    carrying = prog.get("carrying", False)
+    if not isinstance(carrying, bool):
+        raise PlanError(400, "bad_request", "params.progress.carrying harus true/false")
+    index = prog.get("parcel_index")
+    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index <= n_parcels:
+        raise PlanError(400, "bad_request",
+                        f"params.progress.parcel_index harus bilangan bulat 0..{n_parcels}")
+    if carrying and index >= n_parcels:
+        raise PlanError(400, "bad_request",
+                        "params.progress.carrying true tetapi semua paket sudah diantar")
+    leg = prog.get("leg")
+    left = leg.get("left_s") if isinstance(leg, dict) else None
+    ok_left = isinstance(left, (int, float)) and not isinstance(left, bool)
+    return {"pos": (float(pos[0]), max(0.0, float(pos[1])), float(pos[2])), "carrying": carrying,
+            "index": index, "battery": state.get("battery"),
+            "left_s": float(left) if ok_left else None,
+            "parcels_done": prog.get("parcels_done")}
+
+
+def delivery_replan(pre: Prepared, progress: Any) -> tuple[Plan, list[str]]:
+    """Replan M4 (kontrak v0.3 bagian 2): rute dari `progress.pos` untuk paket yang tersisa
+    (urutan tetap, paket yang dibawa diantar dulu), lalu pulang ke H. Baterai dari
+    `progress.battery` dan muatan yang dibawa masuk model (`core/metrics.simulate`, beban 0.2.3).
+    Bila baterai diperkirakan habis sebelum drop terakhir (misi M4 selesai di sana, src/missions.js)
+    dengan cadangan REPLAN_RESERVE, jawabannya rute pulang saja dengan alasan di peringatan."""
+    from dronelab_planner.core.metrics import compute_metrics, simulate
+    from dronelab_planner.routing.model import RoutingInstance
+
+    mission = pre.mission
+    nodes = mission["nodes"]
+    st = parse_delivery_progress(progress, len(nodes))
+    notes: list[str] = []
+    if pre.planner == "rl":
+        notes.append("Rencana ulang M4 memakai planner klasik (urutan paket tetap, tidak ada "
+                     "pilihan untuk RL).")
+    done = st["parcels_done"]
+    want = [nd["id"] for nd in nodes[:st["index"]]]
+    if isinstance(done, list) and [str(d) for d in done] != [str(d) for d in want]:
+        notes.append(f"params.progress.parcels_done {done} tidak sama dengan paket sebelum "
+                     f"parcel_index ({want}); dipakai parcel_index.")
+    left = nodes[st["index"]:]
+    full = float(Problem.from_dict(mission).params()["battery"])
+    cons = dict(mission["constraints"], start_pos=list(st["pos"]))
+    if st["battery"] is not None:
+        cons["battery_start"] = full * st["battery"] / 100.0
+    if st["carrying"]:
+        cons["start_carrying"] = 0
+        kg = left[0].get("payload_kg", cons.get("payload_kg"))
+        cons["start_payload_kg"] = float(kg if kg is not None else 0.0)
+    sub = dict(mission, nodes=[dict(nd) for nd in (left or nodes[-1:])], constraints=cons)
+    if not left:
+        sub["constraints"] = {k: v for k, v in cons.items() if k != "start_carrying"}
+    problem = Problem.from_dict(sub)
+    inst = RoutingInstance(problem)
+
+    def make(home_only: bool) -> Plan:
+        plan = pre.postprocess(inst.build_replan(st["pos"], st["carrying"], {},
+                                                 home_only=home_only or not left))
+        plan.metrics = compute_metrics(problem, plan)
+        return plan
+
+    plan = make(False)
+    start_batt = st["battery"] if st["battery"] is not None else 100.0
+    if not left:
+        notes.append("Semua paket sudah diantar; rute pulang ke H saja.")
+    else:
+        wps = plan.waypoints or [w for r in plan.routes for w in r["waypoints"]]
+        last = max(i for i, w in enumerate(wps) if w.get("action") == "drop")
+        upto = simulate(problem.params(), problem.depot, wps[:last + 1])
+        at_drop = 100.0 * upto["final_battery"] / full
+        if at_drop < REPLAN_RESERVE:
+            plan = make(True)
+            notes.append(f"Baterai {start_batt:.0f}% diperkirakan tidak cukup untuk mengantar "
+                         f"{len(left)} paket tersisa (tersisa sekitar {at_drop:.0f}% saat drop "
+                         f"terakhir, cadangan {REPLAN_RESERVE:g}%); rute pulang ke H saja.")
+        elif st["left_s"] is not None:
+            t_first = next(t for w, t in zip(wps, upto["times"], strict=False)
+                           if w.get("action") in ("pickup", "drop"))
+            late = t_first - st["left_s"]
+            if late > 0:
+                kind = "antar" if st["carrying"] else "ambil"
+                notes.append(f"Kaki {kind} paket {left[0]['id']} diperkirakan terlambat sekitar "
+                             f"{late:.0f} s dari batasnya.")
+    if plan.metadata.get("home_only") and left:
+        end = 100.0 * float(plan.metrics.get("battery_end", 0.0)) / full
+        if end < 0:
+            notes.append("Baterai diperkirakan habis bahkan sebelum tiba di H.")
+    if plan.metadata.get("start_unreachable"):
+        notes.append("Tidak ada jalan dari posisi drone yang menghindari zona noFly; rute "
+                     "mulai lurus dari posisi itu.")
+    plan.metadata["parcels_left"] = [nd["id"] for nd in left]
+    return plan, notes
+
+
 def _params(body: Any) -> dict[str, Any]:
     return body.get("params") or {} if isinstance(body, dict) else {}
 
@@ -697,11 +805,8 @@ def plan_gateway(body: Any) -> dict[str, Any]:
             return _empty_reply(kind, t0, warnings, seed)
         spray_speed = float(plan.metadata.get("speed") or spray_speed or 0) or spray_speed
     elif progress is not None:
-        # replan M4 (kontrak v0.3 bagian 2) belum dikerjakan: rute penuh dari H salah untuk drone
-        # yang sedang di udara, jadi tolak dengan jelas daripada menjawab rute yang tidak berlaku
-        raise PlanError(422, "unsupported_scenario",
-                        "rencana ulang (params.progress) untuk misi pengiriman belum didukung "
-                        "planner B; hanya misi semprot")
+        plan, notes = delivery_replan(pre, progress)
+        warnings += notes
     if plan is None and pre.planner == "rl":
         plan, rl_meta, note = _try_rl(pre)
         if note:

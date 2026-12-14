@@ -81,3 +81,54 @@ Rencana awal **dengan** `params.wind`, angin 4,5 m/s × 90°/225°, 10 run per c
 
 Angka di atas angka replay headless B, bukan skor dari simulator di browser. Simulator belum
 mengirim `params.progress` (permintaan ke Peran A: `docs/permintaan_ke_A_r10.md`).
+
+## Replan M4: rute dari posisi drone (kontrak v0.3 bagian 2, 2026-12-15)
+
+Tombol **Rencanakan ulang** di M4 mengirim `params.progress` berisi:
+- `pos`: posisi drone;
+- `carrying` dan `parcel_index`: paket yang sedang dibawa atau paket berikutnya;
+- `parcels_done`, `leg` (kaki yang sedang berjalan dan sisa waktunya), dan `battery`.
+
+`/plan m4_delivery` menjawab rute dari `pos` dengan `meta.method: "replan"`
+(`integration/contract.py::delivery_replan`, `routing/model.py::build_replan`):
+
+- **Paket.** Hanya paket mulai `parcel_index`, dengan urutan tetap seperti aturan simulator. Bila
+  `carrying`, paket itu langsung diantar. Bila `parcels_done` tidak sama dengan paket sebelum
+  `parcel_index`, planner memakai `parcel_index` dan menambahkan peringatan.
+- **Kaki pertama.** `takeoff(c)` di tempat. Saat drone terbang, perintah ini hanya mengubah
+  tinggi, jadi skrip yang sama juga berlaku bila drone sedang di darat. `c` = tinggi jelajah,
+  tetapi tidak lebih rendah dari tinggi drone saat ini, sehingga drone tidak turun lalu naik lagi.
+  Lalu drone terbang ke titik berikutnya lewat sudut zona noFly. Graf visibilitas planner
+  disambung ke titik mulai sembarang (`path_from`); zona yang memuat titik mulai diabaikan.
+  Rintangan 3D ditangani pasca-proses yang sama dengan rute penuh (lompatan naik, seberang, turun).
+- **Dipotong di kolom titik layanan.** Bila drone sedang turun atau naik di titik ambil/antar
+  berikutnya (≤ 2 m mendatar), ia langsung bergerak tegak ke tinggi layanan, tanpa naik ke
+  jelajah dulu. Tanpa aturan ini, tiga potongan rute B kehilangan 10–15 s.
+- **Sesudah kaki pertama.** Sama dengan rute penuh, lalu pulang ke H dan mendarat.
+- **Baterai.** Model `core/metrics.simulate` sekarang menerima titik mulai (`start_pos`), muatan
+  yang sedang dibawa (`start_payload_kg`), dan `battery_start` dari `progress.battery`, dengan
+  model beban 0.2.3. Misi M4 selesai di drop terakhir (`src/missions.js`). Karena itu, bila baterai
+  diperkirakan turun di bawah cadangan 5 % sebelum drop terakhir, jawabannya rute pulang ke H saja
+  dengan alasan di `warnings`. Ini cara B membaca "tidak cukup sampai H" di kontrak, dan perlu
+  dikonfirmasi ke A.
+- **Peringatan lain:**
+  - kaki yang sedang berjalan diperkirakan melewati `leg.left_s`;
+  - `planner: "rl"` dijawab planner klasik, karena urutan paket tetap sehingga tidak ada pilihan
+    untuk RL;
+  - semua paket sudah diantar, sehingga jawabannya rute pulang.
+
+### Hasil simulator (`experiments/m4_replan_compare.py`, `experiments/results/m4/m4_replan.md`)
+
+Dua dunia kasus acuan A (kota dan acak, tiga paket seed 7). Rute awalnya rute penuh tiruan A dan
+rute penuh B, masing-masing dipotong di 20, 40, 55, 70, dan 85 % waktunya. Prosesnya:
+1. `progress` diambil dari simulator saat dipotong;
+2. progress itu dikirim ke `/plan`;
+3. skrip B diterbangkan dari detik potong di run yang sama (`replay_parts.mjs --cut --after`).
+
+Hasilnya, **20/20 replan selesai (3/3 paket) tanpa tabrakan**:
+- **Dari rute B sendiri:** skor sama dengan run penuh (98 acak, 93 kota). Waktu selisih ≤ 2,6 s.
+- **Dari rute tiruan A:** skor 89–95, sedangkan run penuh A dan lanjutan tiruan A mendapat skor
+  88–89. Replan B mengganti jelajah 50 m rute A dengan jelajah B yang lebih rendah dan memutari
+  rintangan, jadi sisa rute lebih cepat dan kaki yang terlambat berkurang.
+
+Tes: `tests/test_replan_m4.py` (11 tes) memakai dunia kota tiga paket dari kasus acuan A.

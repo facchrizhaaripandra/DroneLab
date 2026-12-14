@@ -13,6 +13,9 @@ Model (dari keterangan pemilik simulator):
   baterai (core/padservice.py); baterai hanya diganti bila < 60 %, jeda ikut waktu run. Jeda
   pendaratan terakhir tidak dihitung (run selesai di sana). `battery_start`: baterai awal bila
   bukan penuh (tambalan sesudah sebagian run).
+- replan M4 (kontrak v0.3 bagian 2): `start_pos` (x, y, z) = jalur dimulai dari posisi drone, bukan
+  dari tanah di H; `start_payload_kg` = muatan yang sedang dibawa; `start_carrying` = indeks node
+  yang paketnya sedang dibawa (`check_deliveries`: drop pertama untuk node itu tanpa pickup).
 - penyemprotan: flow (L/s) selama spray aktif; lebar semprot = clamp(0.8*y, 2, 7) m
 - dosis per sel = flow / (lebar * kecepatan)  [L/m2, satuan masih asumsi]
 
@@ -258,9 +261,10 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     mul = float(params["drain_mul"])
     default_kg = float(params.get("payload_kg", 0.0))
 
-    pos = _start(depot)
+    sp = params.get("start_pos")
+    pos = _start(depot) if sp is None else (float(sp[0]), float(sp[1]), float(sp[2]))
     t = 0.0
-    payload = 0.0
+    payload = float(params.get("start_payload_kg") or 0.0)
     spraying = False
     pass_id = -1
     min_batt, min_tank = battery, tank
@@ -435,7 +439,10 @@ def check_deliveries(problem: Problem, wps: Sequence[Waypoint]) -> dict[str, int
     """
     nodes = problem.nodes
     state = ["none"] * len(nodes)          # none -> picked -> done
-    carrying = None
+    carrying = problem.params().get("start_carrying")   # replan M4: paket sudah di capit
+    if carrying is not None:
+        carrying = int(carrying)
+        state[carrying] = "picked"
     double = 0
     for w in wps:
         act = w.get("action")

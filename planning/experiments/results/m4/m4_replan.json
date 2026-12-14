@@ -1,0 +1,920 @@
+[
+  {
+    "route": "acak-A",
+    "frac": null,
+    "cut_s": null,
+    "method": "penuh",
+    "score": 89,
+    "sim_seconds": 339.2,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 46,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 4,
+    "late_s": 29.0
+  },
+  {
+    "route": "acak-A",
+    "frac": 0.2,
+    "cut_s": 67.84,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 67.8,
+      "battery": 91,
+      "pos": [
+        -13.9,
+        46.73,
+        -41.7
+      ],
+      "carrying": true,
+      "parcel_index": 0,
+      "parcels_done": [],
+      "leg": {
+        "kind": "drop",
+        "parcel": 1,
+        "left_s": 25
+      }
+    },
+    "method": "replan",
+    "warnings": [
+      "Kaki antar paket 1 diperkirakan terlambat sekitar 7 s dari batasnya."
+    ],
+    "replan_statements": 24,
+    "est_time_s": 208.08,
+    "score": 95,
+    "sim_seconds": 243.33,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 60,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 2,
+    "late_s": 10.9
+  },
+  {
+    "route": "acak-A",
+    "frac": 0.4,
+    "cut_s": 135.68,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 135.7,
+      "battery": 80,
+      "pos": [
+        -26.9,
+        37.1,
+        -30.6
+      ],
+      "carrying": false,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 2,
+        "left_s": 16.4
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 20,
+    "est_time_s": 164.58,
+    "score": 94,
+    "sim_seconds": 267.43,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 57,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 2,
+    "late_s": 13.1
+  },
+  {
+    "route": "acak-A",
+    "frac": null,
+    "cut_s": 135.68,
+    "method": "replan tiruan A",
+    "score": 88,
+    "sim_seconds": 349.35,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 45,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 5,
+    "late_s": 37.5
+  },
+  {
+    "route": "acak-A",
+    "frac": 0.55,
+    "cut_s": 186.56,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 186.6,
+      "battery": 72,
+      "pos": [
+        8.25,
+        50,
+        43.16
+      ],
+      "carrying": true,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "drop",
+        "parcel": 2,
+        "left_s": 23.8
+      }
+    },
+    "method": "replan",
+    "warnings": [
+      "Kaki antar paket 2 diperkirakan terlambat sekitar 8 s dari batasnya."
+    ],
+    "replan_statements": 16,
+    "est_time_s": 139.84,
+    "score": 92,
+    "sim_seconds": 292.13,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 53,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 3,
+    "late_s": 20.3
+  },
+  {
+    "route": "acak-A",
+    "frac": 0.7,
+    "cut_s": 237.44,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 237.5,
+      "battery": 64,
+      "pos": [
+        20.96,
+        50,
+        74.56
+      ],
+      "carrying": false,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 3,
+        "left_s": 38.4
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 12,
+    "est_time_s": 109.02,
+    "score": 91,
+    "sim_seconds": 312.43,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 51,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 3,
+    "late_s": 20.5
+  },
+  {
+    "route": "acak-A",
+    "frac": null,
+    "cut_s": 237.44,
+    "method": "replan tiruan A",
+    "score": 89,
+    "sim_seconds": 339.2,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 46,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 4,
+    "late_s": 29.1
+  },
+  {
+    "route": "acak-A",
+    "frac": 0.85,
+    "cut_s": 288.32,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 288.3,
+      "battery": 56,
+      "pos": [
+        -34.7,
+        39.02,
+        -16.6
+      ],
+      "carrying": true,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "drop",
+        "parcel": 3,
+        "left_s": 42.4
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 8,
+    "est_time_s": 73.65,
+    "score": 90,
+    "sim_seconds": 330.23,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 48,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 3,
+    "late_s": 20.5
+  },
+  {
+    "route": "acak-B",
+    "frac": null,
+    "cut_s": null,
+    "method": "penuh",
+    "score": 98,
+    "sim_seconds": 196.68,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 66,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "acak-B",
+    "frac": 0.2,
+    "cut_s": 39.34,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 39.3,
+      "battery": 94,
+      "pos": [
+        10.4,
+        20,
+        -58.72
+      ],
+      "carrying": true,
+      "parcel_index": 0,
+      "parcels_done": [],
+      "leg": {
+        "kind": "drop",
+        "parcel": 1,
+        "left_s": 31.2
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 23,
+    "est_time_s": 191.28,
+    "score": 98,
+    "sim_seconds": 196.68,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 66,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "acak-B",
+    "frac": 0.4,
+    "cut_s": 78.67,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 78.7,
+      "battery": 88,
+      "pos": [
+        -26.86,
+        1.73,
+        -30.6
+      ],
+      "carrying": false,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 2,
+        "left_s": 24.6
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 18,
+    "est_time_s": 151.21,
+    "score": 98,
+    "sim_seconds": 196.48,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 66,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "acak-B",
+    "frac": 0.55,
+    "cut_s": 108.17,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 108.2,
+      "battery": 82,
+      "pos": [
+        19.23,
+        20,
+        64.66
+      ],
+      "carrying": true,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "drop",
+        "parcel": 2,
+        "left_s": 33.1
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 15,
+    "est_time_s": 122.51,
+    "score": 98,
+    "sim_seconds": 196.68,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 66,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "acak-B",
+    "frac": 0.7,
+    "cut_s": 137.68,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 137.7,
+      "battery": 77,
+      "pos": [
+        -3.71,
+        20,
+        34.29
+      ],
+      "carrying": false,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 3,
+        "left_s": 42.4
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 11,
+    "est_time_s": 92.77,
+    "score": 98,
+    "sim_seconds": 196.68,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 66,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "acak-B",
+    "frac": 0.85,
+    "cut_s": 167.18,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 167.2,
+      "battery": 73,
+      "pos": [
+        -24.64,
+        20,
+        -14.73
+      ],
+      "carrying": true,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "drop",
+        "parcel": 3,
+        "left_s": 47.6
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 7,
+    "est_time_s": 63.35,
+    "score": 98,
+    "sim_seconds": 196.68,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 66,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-A",
+    "frac": null,
+    "cut_s": null,
+    "method": "penuh",
+    "score": 88,
+    "sim_seconds": 395.47,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 32,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 2,
+    "late_s": 14.0
+  },
+  {
+    "route": "kota-A",
+    "frac": 0.2,
+    "cut_s": 79.09,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 79.1,
+      "battery": 88,
+      "pos": [
+        -275,
+        2.16,
+        -171
+      ],
+      "carrying": false,
+      "parcel_index": 0,
+      "parcels_done": [],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 1,
+        "left_s": 20.9
+      }
+    },
+    "method": "replan",
+    "warnings": [
+      "2 segmen melewati rintangan; diganti lompatan naik-seberang-turun."
+    ],
+    "replan_statements": 32,
+    "est_time_s": 304.62,
+    "score": 92,
+    "sim_seconds": 333.1,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 41,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-A",
+    "frac": 0.4,
+    "cut_s": 158.19,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 158.2,
+      "battery": 74,
+      "pos": [
+        -295,
+        35.62,
+        -75
+      ],
+      "carrying": false,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 2,
+        "left_s": 84.9
+      }
+    },
+    "method": "replan",
+    "warnings": [
+      "1 segmen melewati rintangan; diganti lompatan naik-seberang-turun."
+    ],
+    "replan_statements": 24,
+    "est_time_s": 245.25,
+    "score": 90,
+    "sim_seconds": 355.17,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 38,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 1,
+    "late_s": 9.0
+  },
+  {
+    "route": "kota-A",
+    "frac": null,
+    "cut_s": 158.19,
+    "method": "replan tiruan A",
+    "score": 88,
+    "sim_seconds": 395.98,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 31,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 2,
+    "late_s": 14.0
+  },
+  {
+    "route": "kota-A",
+    "frac": 0.55,
+    "cut_s": 217.51,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 217.5,
+      "battery": 64,
+      "pos": [
+        0,
+        9.05,
+        -169
+      ],
+      "carrying": false,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 2,
+        "left_s": 25.5
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 20,
+    "est_time_s": 192.26,
+    "score": 90,
+    "sim_seconds": 360.4,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 37,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 1,
+    "late_s": 9.0
+  },
+  {
+    "route": "kota-A",
+    "frac": 0.7,
+    "cut_s": 276.83,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 276.8,
+      "battery": 53,
+      "pos": [
+        -92.28,
+        50,
+        -151.87
+      ],
+      "carrying": false,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 3,
+        "left_s": 64.9
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 12,
+    "est_time_s": 142.03,
+    "score": 90,
+    "sim_seconds": 368.68,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 36,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 1,
+    "late_s": 9.0
+  },
+  {
+    "route": "kota-A",
+    "frac": null,
+    "cut_s": 276.83,
+    "method": "replan tiruan A",
+    "score": 88,
+    "sim_seconds": 395.47,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 32,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 2,
+    "late_s": 14.0
+  },
+  {
+    "route": "kota-A",
+    "frac": 0.85,
+    "cut_s": 336.15,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 336.2,
+      "battery": 44,
+      "pos": [
+        -29,
+        41.34,
+        2
+      ],
+      "carrying": true,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "drop",
+        "parcel": 3,
+        "left_s": 54.3
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 9,
+    "est_time_s": 100.68,
+    "score": 89,
+    "sim_seconds": 388.53,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 33,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 1,
+    "late_s": 9.0
+  },
+  {
+    "route": "kota-B",
+    "frac": null,
+    "cut_s": null,
+    "method": "penuh",
+    "score": 93,
+    "sim_seconds": 316.18,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 43,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-B",
+    "frac": 0.2,
+    "cut_s": 63.24,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 63.2,
+      "battery": 89,
+      "pos": [
+        -275,
+        0.41,
+        -171
+      ],
+      "carrying": false,
+      "parcel_index": 0,
+      "parcels_done": [],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 1,
+        "left_s": 36.8
+      }
+    },
+    "method": "replan",
+    "warnings": [
+      "2 segmen melewati rintangan; diganti lompatan naik-seberang-turun."
+    ],
+    "replan_statements": 32,
+    "est_time_s": 304.79,
+    "score": 93,
+    "sim_seconds": 318.75,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 43,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-B",
+    "frac": 0.4,
+    "cut_s": 126.47,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 126.5,
+      "battery": 78,
+      "pos": [
+        -271.75,
+        39.05,
+        -80
+      ],
+      "carrying": false,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 2,
+        "left_s": 79.4
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 22,
+    "est_time_s": 240.44,
+    "score": 93,
+    "sim_seconds": 316.18,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 43,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-B",
+    "frac": 0.55,
+    "cut_s": 173.9,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 173.9,
+      "battery": 70,
+      "pos": [
+        0,
+        6.87,
+        -169
+      ],
+      "carrying": false,
+      "parcel_index": 1,
+      "parcels_done": [
+        1
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 2,
+        "left_s": 32
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 20,
+    "est_time_s": 191.39,
+    "score": 93,
+    "sim_seconds": 316.05,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 43,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-B",
+    "frac": 0.7,
+    "cut_s": 221.33,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 221.3,
+      "battery": 61,
+      "pos": [
+        -97.03,
+        41.65,
+        -170
+      ],
+      "carrying": false,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "pickup",
+        "parcel": 3,
+        "left_s": 71.2
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 12,
+    "est_time_s": 141.56,
+    "score": 93,
+    "sim_seconds": 315.4,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 43,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  },
+  {
+    "route": "kota-B",
+    "frac": 0.85,
+    "cut_s": 268.75,
+    "progress": {
+      "part_done": 1,
+      "elapsed_s": 268.8,
+      "battery": 54,
+      "pos": [
+        -29,
+        7.67,
+        2
+      ],
+      "carrying": true,
+      "parcel_index": 2,
+      "parcels_done": [
+        1,
+        2
+      ],
+      "leg": {
+        "kind": "drop",
+        "parcel": 3,
+        "left_s": 69.1
+      }
+    },
+    "method": "replan",
+    "warnings": [],
+    "replan_statements": 8,
+    "est_time_s": 97.81,
+    "score": 93,
+    "sim_seconds": 316.75,
+    "reason": "completed",
+    "mission_completed": true,
+    "collisions": 0,
+    "battery_end": 43,
+    "delivered": 3,
+    "parcels": 3,
+    "late_legs": 0,
+    "late_s": 0
+  }
+]
