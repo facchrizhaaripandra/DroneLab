@@ -2,6 +2,7 @@
 
     python experiments/rl_train.py --task delivery --steps 60000 --seed 0
     python experiments/rl_train.py --task coverage --steps 40000 --seed 0
+    python experiments/rl_train.py --task inspection --steps 200000 --seed 0   # M5 (Tahap 6)
 
 Kurikulum: dunia acak ber-seed (`rl/worlds.py`) dicampur dunia uji gateway (coverage: sawah, lahan;
 delivery: kota, acak) dengan peluang `--gateway-share`. Seed dunia latih 0..99999; seed uji
@@ -36,12 +37,17 @@ from dronelab_planner.rl.env_coverage import (  # noqa: E402
     quick_config,
 )
 from dronelab_planner.rl.env_delivery import MAX_NODES, DeliveryEnv  # noqa: E402
+from dronelab_planner.rl.env_inspect_tour import EXTRA as INSPECT_EXTRA  # noqa: E402
+from dronelab_planner.rl.env_inspect_tour import MAX_VIEWS, SLOT, InspectTourEnv  # noqa: E402
 from dronelab_planner.rl.policy import MaskedPolicy, file_hash, models_dir, rollout  # noqa: E402
 from dronelab_planner.rl.worlds import (  # noqa: E402
     curriculum_wind,
     gateway_problem,
+    inspection_configs,
+    inspection_ctx,
     random_delivery,
     random_field,
+    worlds_dir,
 )
 
 EVAL_SEEDS = range(1_000_000, 1_000_050)
@@ -49,7 +55,24 @@ GATEWAY = {"coverage": ("m3_agri", ("sawah", "lahan")),
            "delivery": ("m4_delivery", ("kota", "acak"))}
 # angin dunia gateway M3 (R10-3): tenang + dua angin uji paritas
 GATEWAY_WINDS = (None, {"speed": 3.0, "dir": 90.0}, {"speed": 4.5, "dir": 225.0})
-VERSION = {"coverage": 3, "delivery": 1}      # v2: state + angin; v3: reward = perkiraan skor M3
+VERSION = {"coverage": 3, "delivery": 1, "inspection": 1}
+# M5: dunia acak simulator (makeMissionConfig) gedung/jembatan; latih dan uji tidak bertumpuk
+INSPECT_TRAIN = range(60)
+INSPECT_EVAL = range(1000, 1010)
+INSPECT_VARIANTS = ("gedung", "jembatan", "gedung-acak", "jembatan-acak")
+REPLAN_SHARE = 0.5           # bagian episode M5 yang dimulai seperti replan
+
+
+def inspection_pool(seeds: range) -> list[InspectTourEnv]:
+    """Lingkungan M5 untuk dunia acak `seeds` x (gedung, jembatan)."""
+    out = []
+    for variant in ("gedung", "jembatan"):
+        for cfg in inspection_configs(list(seeds), variant):
+            try:
+                out.append(InspectTourEnv(inspection_ctx(cfg)))
+            except ValueError:
+                continue
+    return out      # v2: state + angin; v3: reward = perkiraan skor M3
 
 
 def make_env(task: str, seed: int) -> Any:
@@ -60,6 +83,14 @@ def make_env(task: str, seed: int) -> Any:
 
 
 def gateway_envs(task: str) -> list[tuple[str, Any]]:
+    if task == "inspection":
+        out = []
+        for v in INSPECT_VARIANTS:
+            stored = json.loads((worlds_dir() / f"m5_inspeksi__{v}.json")
+                                .read_text(encoding="utf-8"))
+            out.append((v, InspectTourEnv(inspection_ctx(stored["config"],
+                                                         stored.get("limits")))))
+        return out
     scen, variants = GATEWAY[task]
     out = []
     for v in variants:
@@ -77,6 +108,12 @@ def gateway_envs(task: str) -> list[tuple[str, Any]]:
 
 def classical_return(env: Any, task: str) -> float:
     """Reward episode bila urutan planner klasik yang dimainkan (pembanding)."""
+    if task == "inspection":       # keadaan awal (penuh/replan) sudah diatur pemanggil
+        total = 0.0
+        for a in env.classical_order():
+            _, r, _, _, _ = env.step(a)
+            total += r
+        return total
     env.reset()
     if task == "coverage":
         actions = [2 * i + int(r) for i, r in env.classical_order()]
@@ -112,15 +149,33 @@ def export(model: Any, path: Path) -> None:
     np.savez(path, **arrays)
 
 
+def _play(env: Any, policy: MaskedPolicy, options: dict[str, Any] | None) -> float:
+    obs, _ = env.reset(options=options)
+    total, done = 0.0, False
+    while not done:
+        obs, r, done, _, _ = env.step(policy.act(obs, env.action_masks()))
+        total += r
+    return total
+
+
 def evaluate(task: str, policy: MaskedPolicy) -> dict[str, Any]:
     """Uji pada seed yang tidak dipakai latih dan pada dunia gateway: reward RL vs klasik."""
     rl, cl = [], []
-    for s in EVAL_SEEDS:
-        rl.append(rollout(make_env(task, s), policy)[0])
-        cl.append(classical_return(make_env(task, s), task))
+    if task == "inspection":       # tiap dunia uji: rute penuh + 2 awal seperti replan
+        rng = random.Random(12345)
+        for env in inspection_pool(INSPECT_EVAL):
+            for opts in (None, env.random_replan(rng), env.random_replan(rng)):
+                rl.append(_play(env, policy, opts))
+                env.reset(options=opts)
+                cl.append(classical_return(env, task))
+    else:
+        for s in EVAL_SEEDS:
+            rl.append(rollout(make_env(task, s), policy)[0])
+            cl.append(classical_return(make_env(task, s), task))
     rl_a, cl_a = np.array(rl), np.array(cl)
     out: dict[str, Any] = {
-        "eval_seeds": [EVAL_SEEDS.start, EVAL_SEEDS.stop - 1],
+        "eval_seeds": ([INSPECT_EVAL.start, INSPECT_EVAL.stop - 1] if task == "inspection"
+                       else [EVAL_SEEDS.start, EVAL_SEEDS.stop - 1]),
         "rl_mean": float(rl_a.mean()), "classical_mean": float(cl_a.mean()),
         "rl_better": int((rl_a > cl_a + 1e-6).sum()),
         "equal": int((abs(rl_a - cl_a) <= 1e-6).sum()),
@@ -128,6 +183,7 @@ def evaluate(task: str, policy: MaskedPolicy) -> dict[str, Any]:
     }
     for name, env in gateway_envs(task):
         r, info = rollout(env, policy)
+        env.reset()
         c = classical_return(env, task)
         out["gateway"][name] = {"rl": r, "classical": c, "order": info.get("order")}
     return out
@@ -142,8 +198,14 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
     torch.set_num_threads(max(1, torch.get_num_threads()))
     rng = random.Random(seed)
     fixed = gateway_envs(task)
+    pool: list[Any] = []
     if task == "coverage":
         size = (6 * MAX_LANES + EXTRA, 2 * MAX_LANES)
+    elif task == "inspection":
+        size = (SLOT * MAX_VIEWS + INSPECT_EXTRA, MAX_VIEWS)
+        t_pool = time.perf_counter()
+        pool = inspection_pool(INSPECT_TRAIN)
+        print(f"{len(pool)} dunia latih M5 disiapkan dalam {time.perf_counter() - t_pool:.0f} s")
     else:
         size = (6 * MAX_NODES + 4, MAX_NODES)
 
@@ -156,6 +218,11 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
             self.env: Any = None
 
         def reset(self, *, seed: int | None = None, options: Any = None):  # type: ignore[override]
+            if task == "inspection":
+                self.env = (rng.choice(fixed)[1] if rng.random() < gateway_share
+                            else rng.choice(pool))
+                opts = self.env.random_replan(rng) if rng.random() < REPLAN_SHARE else None
+                return self.env.reset(options=opts)
             if fixed and rng.random() < gateway_share:
                 self.env = rng.choice(fixed)[1]
             else:
@@ -205,7 +272,7 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
     (out_dir / f"rl_{task}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     policy = MaskedPolicy.load(f"rl_{task}", out_dir)
     # inferensi numpy harus sama dengan kebijakan PyTorch (aksi deterministik)
-    probe = make_env(task, EVAL_SEEDS.start)
+    probe = pool[0] if task == "inspection" else make_env(task, EVAL_SEEDS.start)
     obs, _ = probe.reset()
     mask = probe.action_masks()
     a_torch, _ = model.predict(obs, action_masks=mask, deterministic=True)
@@ -226,7 +293,7 @@ def train(task: str, steps: int, seed: int, gateway_share: float, out_dir: Path)
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--task", choices=("coverage", "delivery"), required=True)
+    ap.add_argument("--task", choices=("coverage", "delivery", "inspection"), required=True)
     ap.add_argument("--steps", type=int, default=50_000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--gateway-share", type=float, default=0.2)

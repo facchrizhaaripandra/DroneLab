@@ -13,6 +13,9 @@ Model (dari keterangan pemilik simulator):
   baterai (core/padservice.py); baterai hanya diganti bila < 60 %, jeda ikut waktu run. Jeda
   pendaratan terakhir tidak dihitung (run selesai di sana). `battery_start`: baterai awal bila
   bukan penuh (tambalan sesudah sebagian run).
+- replan M4 (kontrak v0.3 bagian 2): `start_pos` (x, y, z) = jalur dimulai dari posisi drone, bukan
+  dari tanah di H; `start_payload_kg` = muatan yang sedang dibawa; `start_carrying` = indeks node
+  yang paketnya sedang dibawa (`check_deliveries`: drop pertama untuk node itu tanpa pickup).
 - penyemprotan: flow (L/s) selama spray aktif; lebar semprot = clamp(0.8*y, 2, 7) m
 - dosis per sel = flow / (lebar * kecepatan)  [L/m2, satuan masih asumsi]
 
@@ -41,6 +44,7 @@ from .geometry import (
     segment_hits_rect,
     turn_angle,
 )
+from .load import climb_scale, effective_speed, water_kg
 from .padservice import pad_pause
 from .planner import Plan, Problem, Waypoint
 from .simdose import simulate_dose, upwind_speed
@@ -97,13 +101,15 @@ class _Clock:
         self.wind = wind if wind and wind.get("speed") else None
 
     def step(self, a: tuple[float, float, float], b: tuple[float, float, float], action: Any,
-             speed: float) -> float:
+             speed: float, kg: float = 0.0, battery: float = 100.0) -> float:
+        """`kg`, `battery`: beban dan baterai saat segmen ini (kontrak 0.2.3, core/load.py)."""
         if math.dist(a, b) <= EPS:
             return 0.0
+        speed = effective_speed(speed, kg, battery)
         horiz = math.hypot(b[0] - a[0], b[2] - a[2])
         if self.wind is not None and horiz > EPS:
             speed = upwind_speed(speed, (b[0] - a[0]) / horiz, (b[2] - a[2]) / horiz, self.wind)
-        t = travel_time(a, b, action, speed) + GOTO_OVERHEAD_S
+        t = travel_time(a, b, action, speed, climb_scale(kg, battery)) + GOTO_OVERHEAD_S
         if math.hypot(b[0] - a[0], b[2] - a[2]) > EPS:
             h = math.atan2(b[2] - a[2], b[0] - a[0])
             if self.heading is not None:
@@ -114,15 +120,19 @@ class _Clock:
 
 
 def travel_time(a: tuple[float, float, float], b: tuple[float, float, float], action: Any,
-                speed: float) -> float:
+                speed: float, climb: float = 1.0) -> float:
     """Lama terbang a -> b (detik): mendatar dengan `speed`, tegak dibatasi kecepatan naik/turun
     simulator (gerak mendatar dan tegak berjalan bersamaan, yang paling lama menentukan).
-    Hanya untuk waktu; energi tetap dihitung dari jarak 3D / speed (lihat docs/asumsi.md)."""
+    `climb`: pengali kecepatan naik dari beban dan baterai (core/load.py); land() tidak terpengaruh.
+    Hanya untuk waktu; energi dihitung di `simulate`."""
     if speed <= 0:
         return 0.0
     horiz = math.hypot(b[0] - a[0], b[2] - a[2])
     vert = abs(b[1] - a[1])
-    v_up = TAKEOFF_SPEED if action == "takeoff" else LAND_SPEED if action == "land" else MAX_CLIMB
+    if action == "land":
+        v_up = LAND_SPEED
+    else:
+        v_up = (TAKEOFF_SPEED if action == "takeoff" else MAX_CLIMB) * climb
     return max(math.hypot(horiz, vert) / speed, vert / v_up)
 
 
@@ -196,16 +206,34 @@ def segment_speeds(wps: Sequence[Waypoint], speed: float,
 
 
 def assign_times(wps: Sequence[Waypoint], speed: float,
-                 depot: Point = (0.0, 0.0), transit: float | None = None) -> list[Waypoint]:
+                 depot: Point = (0.0, 0.0), transit: float | None = None,
+                 tank_capacity: float = 0.0, flow: float = 0.0) -> list[Waypoint]:
     """Salinan waypoint dengan `t` kumulatif (detik). `hover` menambah `arg` detik.
-    `transit`: kecepatan di luar penyemprotan (lihat `segment_speeds`)."""
+    `transit`: kecepatan di luar penyemprotan (lihat `segment_speeds`).
+    Beban paket (pickup/drop) dan air tangki (`tank_capacity`, `flow`, sama dengan `simulate`)
+    memperlambat laju (core/load.py); baterai lemah hanya dihitung di `simulate`."""
     out: list[Waypoint] = []
     prev = _start(depot)
     t = 0.0
+    payload = 0.0
+    tank, spraying = tank_capacity, False
     clock = _Clock()
     for w, v in zip(wps, segment_speeds(wps, speed, transit), strict=True):
         cur = (w["x"], w["y"], w["z"])
-        t += clock.step(prev, cur, w.get("action"), v)
+        kg = payload + water_kg(tank, tank_capacity)
+        if spraying:
+            v_eff = effective_speed(speed, kg)
+            tank -= flow * (dist3d(prev, cur) / v_eff if v_eff > 0 else 0.0)
+        t += clock.step(prev, cur, w.get("action"), v, kg)
+        a = w.get("action")
+        if a == "pickup":
+            payload = float(w.get("arg") or 0.0)
+        elif a == "drop":
+            payload = 0.0
+        elif a == "spray":
+            spraying = str(w.get("arg", "on")).lower() == "on"
+        elif a == "refill":
+            tank = tank_capacity
         if w.get("action") == "hover":
             t += float(w.get("arg") or 0.0)
         t += rotate_seconds(w)
@@ -221,7 +249,8 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     """Jalankan jalur; kembalikan lintasan keadaan dan total.
 
     Keluaran: total_time, distance, final_battery, total_drain, min_battery, min_tank,
-    spray_liters, segments (daftar segmen dengan status spray & nomor pass).
+    spray_liters, segments (daftar segmen dengan status spray & nomor pass), times (detik setelah
+    tiap waypoint). Beban (paket + air tangki) dan baterai lemah memotong laju (core/load.py).
     """
     speed = float(params["speed"])
     full = float(params["battery"])
@@ -232,9 +261,10 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     mul = float(params["drain_mul"])
     default_kg = float(params.get("payload_kg", 0.0))
 
-    pos = _start(depot)
+    sp = params.get("start_pos")
+    pos = _start(depot) if sp is None else (float(sp[0]), float(sp[1]), float(sp[2]))
     t = 0.0
-    payload = 0.0
+    payload = float(params.get("start_payload_kg") or 0.0)
     spraying = False
     pass_id = -1
     min_batt, min_tank = battery, tank
@@ -245,6 +275,7 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
     pending: tuple[float, float] | None = None   # (air kurang, baterai) saat mendarat di H
     pad_s, swaps = 0.0, 0
     segments: list[dict[str, Any]] = []
+    times: list[float] = []
 
     wind = params.get("wind") or {}
     ws = float(wind.get("speed") or 0.0)
@@ -268,10 +299,13 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
             pending = None
         cur = (w["x"], w["y"], w["z"])
         d = dist3d(pos, cur)
-        dt = d / speed if speed > 0 else 0.0
+        kg = payload + water_kg(tank, capacity)
+        level = 100.0 * battery / full if full > 0 else 100.0
+        v_eff = effective_speed(speed, kg, level)
+        dt = d / v_eff if v_eff > 0 else 0.0
         airborne = pos[1] > EPS or cur[1] > EPS
         if airborne and d > EPS:
-            k = speed / d
+            k = v_eff / d
             air = airspeed((cur[0] - pos[0]) * k, (cur[1] - pos[1]) * k, (cur[2] - pos[2]) * k)
             use = (params["drain_idle"] + params["drain_speed"] * air
                    + params["drain_kg"] * payload) * mul * dt
@@ -291,7 +325,7 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
         segments.append({"a": (pos[0], pos[2]), "b": (cur[0], cur[2]),
                          "ya": pos[1], "yb": cur[1], "spray": spraying and d > EPS,
                          "pass": pass_id, "length": d, "dt": dt})
-        t += clock.step(pos, cur, w.get("action"), v)
+        t += clock.step(pos, cur, w.get("action"), v, kg, level)
         distance += d
 
         action = w.get("action")
@@ -322,10 +356,11 @@ def simulate(params: dict[str, Any], depot: Point, wps: Sequence[Waypoint]) -> d
         min_batt = min(min_batt, battery)
         min_tank = min(min_tank, tank)
         pos = cur
+        times.append(t)
 
     return {"total_time": t, "distance": distance, "final_battery": battery, "total_drain": drained,
             "min_battery": min_batt, "min_tank": min_tank, "spray_liters": liters,
-            "pad_s": pad_s, "battery_swaps": swaps, "segments": segments}
+            "pad_s": pad_s, "battery_swaps": swaps, "segments": segments, "times": times}
 
 
 def spray_grid_metrics(problem: Problem, params: dict[str, Any],
@@ -404,7 +439,10 @@ def check_deliveries(problem: Problem, wps: Sequence[Waypoint]) -> dict[str, int
     """
     nodes = problem.nodes
     state = ["none"] * len(nodes)          # none -> picked -> done
-    carrying = None
+    carrying = problem.params().get("start_carrying")   # replan M4: paket sudah di capit
+    if carrying is not None:
+        carrying = int(carrying)
+        state[carrying] = "picked"
     double = 0
     for w in wps:
         act = w.get("action")
@@ -475,10 +513,8 @@ def compute_metrics(problem: Problem, plan: Plan) -> dict[str, Any]:
         m["drops"] = sum(1 for w in wps if w.get("action") == "drop")
         # misi M4 simulator selesai saat drop() terakhir berhasil (src/missions.js), bukan saat
         # mendarat lagi di H: waktu sampai drop terakhir = waktu yang dinilai
-        transit = params.get("transit_speed")
-        timed = assign_times(wps, float(params["speed"]), problem.depot,
-                             float(transit) if transit is not None else None)
-        drops = [w["t"] for w in timed if w.get("action") == "drop"]
+        # waktu dari simulate: beban paket dan baterai lemah ikut memperlambat (core/load.py)
+        drops = [t for w, t in zip(wps, sim["times"], strict=True) if w.get("action") == "drop"]
         m["time_to_last_drop"] = drops[-1] if drops else m["time"]
         viol.update(check_deliveries(problem, wps))
     m["violations"] = viol

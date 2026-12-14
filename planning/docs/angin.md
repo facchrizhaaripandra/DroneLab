@@ -178,3 +178,39 @@ di `experiments/results/rl/rl_vs_klasik_angin.md`).
 Catatan: pada angin > 6 m/s cakupan dibatasi hanyutan (perkiraan planner 74–78 %), sehingga misi tidak
 bisa berakhir sendiri (syarat 90 %); pemain harus mengakhiri lewat menu. Ini sifat simulator, bukan
 kegagalan rencana; perkiraan cakupan planner cocok dengan hasil (78,3 vs 79 %, 74,3 vs 78 %).
+
+### Paritas berangin sesudah kontrak 0.2.3 (beban): petak sawah 17 (2026-12-14)
+
+Sesudah simulator memperlambat drone yang membawa beban (air tangki M3, `src/load.js`), paritas
+berangin turun dari 53/53 ke **50/53**. Ketiga kasus yang gagal ada di petak sawah 17, angin 4,5 m/s ke
+225°: simulator mencatat 0,1–0,3 L semprot di noSpray, model B 0 L. Waktu dan cakupan tetap dalam
+toleransi; paritas tenang 13/13 dan M4 (selisih waktu 2–3 %) lulus.
+
+Penyelidikan (skrip B identik dengan run sebelumnya, jadi yang berubah hanya simulator):
+
+| Uji | Hasil |
+|---|---|
+| beban dimatikan di simulator (di memori, `src/` tidak diubah), 20 seed hembusan | 0/20 seed bocor di ketiga kasus |
+| beban seperti kontrak | 6–8 dari 20 seed bocor, maks 0,29 L |
+| hanya faktor laju atau hanya faktor naik dimatikan | 0 bocor; baterai lemah tidak berpengaruh |
+
+Tempatnya lajur terakhir sebelum rumah (noSpray x −18…−12, z −57…−49). Lajur itu mengarah ke barat laut,
+searah angin, dan pemendekan ujung lajur di tepi zona (`ZONE_END_TRIM` 0,35 m) hanya menyisakan ≈ 0,3 m
+antara lingkaran jatuh semprot dan rumah. Diukur pada 225 ujung lajur (5 seed): dengan angin searah lajur
+drone melewati titik akhir sampai **0,65 m** (p90 ≈ 0,5 m), dengan atau tanpa beban. Beban membuat ujung
+lajur ini dicapai ±12 s lebih lambat dan lewatannya sampai ~0,5 m, sehingga lajur yang sudah mepet itu
+bocor.
+
+Perbaikan yang dicoba, dinilai dengan skor resmi simulator (25 dunia, planner klasik, 3 seed hembusan):
+
+| Pemendekan ujung lajur | Paritas berangin | Sawah 3 / 4,5 m/s | Lahan 3 / 4,5 m/s | noSpray total 4,5 m/s |
+|---|---|---|---|---|
+| 0,35 m tetap (dipakai) | 50/53 | 88,60 / 83,76 | **89,3 / 86,3** | 1,88 L |
+| 0,35 + 0,07 × angin searah lajur | 54/54 | 88,60 / 83,72 | 86,7 / 84,3 | 1,73 L |
+| 0,7 m tetap | 53/54 | – | cakupan lahan −4 sampai −6 poin | – |
+
+Pemendekan tambahan meluluskan paritas tetapi menurunkan skor resmi lahan 2–2,6 poin dan hampir tidak
+mengurangi semprot di noSpray, jadi **tidak dipakai**. Paritas berangin dicatat 50/53 dengan sebab di
+atas. Model RL M3 sudah beku dan tidak dilatih ulang, jadi aturan "tidak melatih pada lingkungan yang
+belum lulus paritas" tidak terlanggar; bila M3 dilatih lagi, kasus ini harus diselesaikan dulu (misalnya
+model dosis B ikut meniru lewatan ujung lajur searah angin, tanpa mengubah lajur planner).

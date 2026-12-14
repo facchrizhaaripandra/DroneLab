@@ -2,7 +2,7 @@
 
 Perencana jalur untuk skenario **penyiraman/pupuk** (coverage) dan **pengiriman** (routing) dengan satu antarmuka `Planner`.
 
-**Status (2026-12-12):** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B), ditambah R1–R10: angin (`params.wind`), replan dari peta dosis (`params.progress`), jeda isi air/ganti baterai di H, dan planner RL beku (`params.planner = "rl"`, `rl_coverage-v3-s2`, `rl_delivery-v1-s0`). Uji simulator memakai runner headless A; pembanding OR-Tools sudah dijalankan (setara dengan usulan). Uji peramban M3 sawah/lahan dan M4 kota/acak: skor 79–97, termasuk 3 run planner RL (`DRONELAB_PLANNER=rl`, skor 90, 89, 79); bawaan tetap klasik (`docs/angin.md`). Belum: review oleh A dan C, dekomposisi sel. Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`, `docs/angin.md`, `docs/replan.md`, `docs/rl.md`.
+**Status (2026-12-15):** Kontrak v0.3 Tahap 2–7: planner klasik M5 inspeksi (24 dunia lulus di simulator, skor 99–100), paritas M5 18/18, replan M4 dan M5 dari `params.progress` (20/20 dan 48/48 di simulator), RL M5 urutan titik foto (tidak mengalahkan klasik, 0/24 dunia dipakai; bawaan tetap klasik), dan uji peramban: M5 gedung dengan rencana ulang skor resmi 99, M4 kota dengan rencana ulang 94, pengaman RL M5 menolak RL dan memakai klasik (`docs/replan.md`, `docs/m5_inspeksi.md`). Sebelumnya **(2026-12-12):** Tahap 1–7 selesai (kerangka core, coverage, routing/VRP, integrasi HTTP/JSON, eksperimen & analisis, proposal bagian B), ditambah R1–R10: angin (`params.wind`), replan dari peta dosis (`params.progress`), jeda isi air/ganti baterai di H, dan planner RL beku (`params.planner = "rl"`, `rl_coverage-v3-s2`, `rl_delivery-v1-s0`). Uji simulator memakai runner headless A; pembanding OR-Tools sudah dijalankan (setara dengan usulan). Uji peramban M3 sawah/lahan dan M4 kota/acak: skor 79–97, termasuk 3 run planner RL (`DRONELAB_PLANNER=rl`, skor 90, 89, 79); bawaan tetap klasik (`docs/angin.md`). Belum: review oleh A dan C, dekomposisi sel. Dokumen: `docs/proposal_B.md`, `docs/review_silang.md`, `docs/asumsi.md`, `docs/analisis_eksperimen.md`, `docs/angin.md`, `docs/replan.md`, `docs/rl.md`.
 
 ## Menjalankan
 Semua perintah di README ini dijalankan **dari folder `planning/`** (`cd planning`).
@@ -59,8 +59,10 @@ curl localhost:8001/health
 curl -X POST localhost:8001/plan -H "Content-Type: application/json" \
      -d '{"scenario": "m3_agri", "world": {}, "goal": {}, "params": {"variant": "sawah"}}'
 ```
-**`POST /plan`: kontrak gateway v0.2.2** (`dronelab_planner/integration/contract.py`).
-- Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot) dan `m4_delivery` (pengiriman).
+**`POST /plan`: kontrak gateway v0.3.0** (`dronelab_planner/integration/contract.py`).
+- Masuk: `{scenario, world, goal, params}`. `scenario` = id misi; yang didukung `m3_agri` (semprot), `m4_delivery` (pengiriman),
+  dan `m5_inspeksi` (inspeksi, kontrak v0.3 bagian 1; planner `dronelab_planner/inspection/`, `meta.method: "inspect"`,
+  lihat `docs/m5_inspeksi.md`). Replan M4 (`params.progress`, kontrak v0.3 bagian 2) didukung (`meta.method: "replan"`, lihat `docs/replan.md`); replan M5 juga didukung (lihat `docs/m5_inspeksi.md`).
   Dunia: `world` bila terisi (gateway mengisinya dari `params.run_id`/`params.variant`); bila kosong, `params.variant`
   dibaca dari `backend/worlds/<scenario>__<variant>.json` (folder bisa diganti dengan `DRONELAB_WORLDS`).
   Batas peta dari `params.limits.bounds` (lalu `limits` berkas dunia), bukan `config.bounds`.

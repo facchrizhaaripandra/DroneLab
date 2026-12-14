@@ -261,3 +261,84 @@ Tabel gateway (`python experiments/rl_compare.py`, tanpa angin): M3 sawah skor r
 `rl_compare.py` sekarang menilai M3 dengan skor satu run (semua bagian; R10): rata-rata skor per
 bagian tidak sebanding bila jumlah bagian berbeda (klasik 3 bagian, RL 2 bagian memberi "+9,8"
 palsu).
+
+## v0.3 tahap 3 B. Paritas kasus acuan A: M5 dan replan M4 (2026-12-14)
+
+A menyediakan 18 kasus acuan di `backend/contracts/rl-cases/`: rute planner tiruan A dan angka dari
+runner headless simulator. Ada 12 kasus M5 (4 varian × rute penuh, replan di 40 %, replan di 70 %) dan
+6 kasus replan M4 (kota dan acak, dengan dunia dari berkas kasus). Lingkungan latih B menilai skrip
+yang sama (`scripts`, lalu `after` dari detik `cut_at_s`):
+
+- **M5, `rl/env_inspection.py::fly_inspection`.** Tiruan dinamika simulator tanpa angin, langkah
+  1/60 s:
+  - fisika `src/flight.js`: laju menyusul target dengan τ 0,45 s (mendatar), 0,3 s (tegak), dan
+    0,2 s (putar), dengan batas percepatan 12 dan 6 m/s²;
+  - kontroler `src/commander.js` (`goto`, `rotate`, `hover`, `takeoff`, `land`) dan
+    `src/autopilot.js` (`return_home`);
+  - panel terfoto dengan aturan penilai, dan jarak aman dari sampel 10 Hz.
+
+  Model waktu kasar M3/M4 (0,35 s per `goto`, 2,5 s per 180°) dicoba lebih dulu. Hasilnya meleset
+  9–16 % pada rute B (`speed(5)` dengan banyak `rotate`), dan jarak aman rute A meleset 0,11–0,21,
+  karena waktu perlambatan menjelang tiap titik ikut menentukan jarak aman. Diukur di simulator:
+  - `rotate`: 30° = 0,85 s, 90° = 1,95 s, 180° = 2,96 s;
+  - `goto` mendatar: jarak/laju + 0,84 s (laju 3), 0,98 s (laju 5), atau 1,15 s (laju 8).
+
+  Karena itu modelnya diganti tiruan dinamika. Satu run M5 sekitar 0,2 s.
+- **Replan M4, `rl/env_delivery.py::replan_times`.** Skrip diubah menjadi waypoint model planner
+  (`core/metrics.simulate`, yang juga dipakai lingkungan latih). Rute dipotong di `cut_at_s` pada
+  posisi model, lalu waypoint `after` disambung dari sana.
+
+Hasil (`python experiments/rl_parity.py --rl-cases`, `experiments/results/rl/paritas_rl_cases.md`):
+**18/18 lulus**.
+- M5: waktu sama sampai 0,1 s, cakupan panel sama, jarak aman selisih ≤ 0,01.
+- Posisi model saat dipotong < 1 m dari `cut.progress.pos` simulator.
+- Replan M4: waktu sampai drop terakhir selisih ≤ 1,4 %, tiap kaki ≤ 8,1 %.
+- Toleransi: waktu 10 %, cakupan 5 poin, jarak aman 0,05 (usulan B; A belum menetapkan), tiap kaki
+  M4 10 %.
+
+Rute planner klasik B sendiri (24 dunia `experiments/m5_compare.py`) juga cocok: waktu sama, jarak
+aman selisih ≤ 0,01.
+
+Tes: `tests/test_rl.py`, yaitu satu kasus M5 penuh, satu kasus M5 replan (termasuk posisi potong),
+satu kasus replan M4, dan semua 18 kasus lewat `rl_parity.rl_case_rows`.
+
+`replay_parts.mjs` sekarang meneruskan `--cut S`, `--after a.dsl,b.dsl`, dan `--oracle` ke run
+gabungan (`combined.cut` berisi `progress`), dan punya run gabungan M4. Kasus gedung 40 % dihasilkan
+ulang persis: 391,08 s, skor 96, jarak aman 0,72, dan `progress` identik.
+
+## Tahap 6: RL M5, urutan titik foto (`rl_inspection-v1-s0`, beku 2026-12-15)
+
+**Lingkungan** (`rl/env_inspect_tour.py`):
+- Kebijakan memilih titik foto berikutnya, bertopeng, dengan paling banyak 32 slot. Slot berisi
+  panel, ditambah tembakan dekat bila replan.
+- Dunia disiapkan planner klasik M5 lewat `plan_inspection(order_fn=...)`: titik foto, graf transit
+  di pita aman dengan collider peta, dan matriks biaya antar titik.
+- Reward = −biaya kaki / 100, sehingga jumlahnya = −biaya rute. Ini objektif yang sama dengan
+  `order_tour` klasik (tetangga terdekat, 2-opt, or-opt).
+- Separuh episode mirip replan: 20–80 % titik sudah dikunjungi, dan drone mulai di salah satunya.
+- Skrip dari urutan mana pun diterbangkan model `env_inspection`, yang sudah lulus paritas di
+  Tahap 3.
+
+**Latih** (`python experiments/rl_train.py --task inspection --steps 400000 --seed 0`):
+- MaskablePPO dengan MLP 64×64.
+- Dunia: 120 dunia acak simulator (`makeMissionConfig` seed 0–59, gedung dan jembatan), ditambah
+  4 varian tersimpan dengan peluang 20 %. Persiapan dunia 86 s, latih 514 s, di CPU.
+- Uji pada 20 dunia seed 1000–1009 yang tidak dipakai latih, masing-masing sebagai rute penuh dan
+  dua awal replan (60 episode).
+- Hasil uji biaya: RL tidak pernah lebih murah. Hasilnya sama di 18 episode dan lebih mahal di 42;
+  rata-rata −0,764 vs −0,736 klasik, atau 4 % lebih mahal.
+
+**Pakai** (`params.planner: "rl"`, `rl/planner.py::inspection_order_fn`):
+- Urutan RL hanya dipakai bila biaya grafnya lebih rendah dari `order_tour`. Seri atau kalah
+  berarti dijawab klasik, dengan peringatan dan `meta.rl_guard` {rl, classical}.
+- Bobot yang hilang atau rusak juga dijawab klasik.
+
+**Skor resmi** (`python experiments/rl_m5_compare.py`, `experiments/results/rl/m5_rl_vs_klasik.md`;
+4 varian tersimpan dan 20 dunia uji, runner headless):
+- RL dipakai di **0/24** dunia. Biaya graf urutan RL sama di 4 dunia dan 0,3–13 % lebih mahal di
+  20 dunia (gedung 185 vs 164).
+- Skor semua dunia identik dengan klasik (rata-rata 99,5).
+- **RL M5 tidak mengalahkan planner klasik.** Dengan 10–24 titik, 2-opt dan or-opt sudah mendekati
+  optimum, sedangkan skor klasik sudah 99–100, jadi ruang perbaikannya hampir tidak ada.
+- Bawaan tetap klasik. Bobot beku disimpan sebagai hasil percobaan; karena ada pengaman, bobot ini
+  tidak mengubah jawaban `/plan`.

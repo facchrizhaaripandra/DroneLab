@@ -175,7 +175,10 @@ def build_in_sorties(problem: Problem, cfg: SweepConfig, lanes: list[Lane],
             groups.append([lane])
     plans = [build(g) for g in groups]
     wps = [{k: v for k, v in w.items() if k != "t"} for p in plans for w in p.waypoints]
-    timed = assign_times(wps, cfg.speed, problem.depot)
+    pp = problem.params()
+    timed = assign_times(wps, cfg.speed, problem.depot,
+                         tank_capacity=float(pp.get("tank_capacity", 0.0)),
+                         flow=float(pp.get("flow", 0.0)))
     meta = dict(plans[0].metadata, lane_count=len(lanes), patch_sorties=len(plans),
                 spray_length=sum(p.metadata["spray_length"] for p in plans))
     return Plan.from_routes([timed], meta)

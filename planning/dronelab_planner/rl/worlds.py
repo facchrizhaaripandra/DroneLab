@@ -120,3 +120,46 @@ def random_delivery(seed: int, n: int | None = None, max_nodes: int = 8) -> Prob
                                "constraints": {"altitude": 20.0}, "zones": {"no_fly": zones}}
     apply_limits(mission, "delivery", gateway_limits())
     return Problem.from_dict(mission)
+
+
+# ---------------------------------------------------------------------------
+# M5 (Tahap 6): dunia inspeksi acak dari simulator (makeMissionConfig) dan ctx planner
+# ---------------------------------------------------------------------------
+def inspection_configs(seeds: list[int], variant: str) -> list[dict[str, Any]]:
+    """Konfigurasi dunia M5 acak dari simulator (`src/worldconfig.js` makeMissionConfig), satu
+    panggilan node untuk semua seed. Butuh node di PATH."""
+    import subprocess
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[3]
+    js = ("import('./src/worldconfig.js').then((m) => console.log(JSON.stringify("
+          f"{json.dumps(seeds)}.map((s) => m.makeMissionConfig('m5_inspeksi', s, "
+          f"{json.dumps(variant)})))))")
+    out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True,
+                         text=True, encoding="utf-8", cwd=repo, check=True).stdout
+    return json.loads(out)
+
+
+def inspection_ctx(config: dict[str, Any], limits: dict[str, Any] | None = None
+                   ) -> dict[str, Any]:
+    """ctx planner M5 (matriks biaya graf transit, titik foto) untuk `InspectTourEnv`."""
+    from dronelab_planner.inspection import plan_inspection
+    from dronelab_planner.integration.contract import map_bounds, world_boxes
+    from dronelab_planner.integration.obstacles import Obstacles
+
+    mission = {k: v for k, v in config["mission"].items() if k != "defects"}
+    boxes, _ = world_boxes(config)
+    got: dict[str, Any] = {}
+
+    def capture(ctx: dict[str, Any]) -> list[int]:
+        got.update(ctx)
+        return order_tour_of(ctx)
+
+    plan_inspection(mission, Obstacles(boxes), bounds=map_bounds({}, limits), order_fn=capture)
+    return got
+
+
+def order_tour_of(ctx: dict[str, Any]) -> list[int]:
+    from dronelab_planner.inspection.planner import order_tour
+
+    return order_tour(ctx["c"], ctx["S"], ctx["E"], ctx["items"])

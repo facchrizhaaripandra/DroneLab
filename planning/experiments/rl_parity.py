@@ -13,6 +13,15 @@ Toleransi (usulan docs/rl.md): cakupan <= 5 poin persen, waktu <= 10%, pelanggar
 
     python experiments/rl_parity.py [--out folder] [--json hasil.json]   # tanpa angin (R3)
     python experiments/rl_parity.py --wind --seeds 5 [--jobs 6]          # dengan angin (R10-3)
+    python experiments/rl_parity.py --rl-cases                           # kasus acuan A (v0.3)
+
+`--rl-cases`: kasus acuan A di `backend/contracts/rl-cases/` (kontrak v0.3 tahap 4), rute planner
+tiruan A dengan angka simulator `sim`. Tidak perlu replay: skrip `scripts` (dan `after` dari detik
+potong `cut_at_s`) dinilai lingkungan latih lalu dibandingkan dengan `sim`.
+  - M5 (`m5_inspeksi.json`, 12 kasus): `rl/env_inspection.fly_inspection`; waktu <= 10 %, cakupan
+    panel <= 5 poin, jarak aman <= SAFE_TOL.
+  - Replan M4 (`m4_replan.json`, 6 kasus, dunia dari berkas itu): `rl/env_delivery.replan_times`;
+    waktu sampai drop terakhir dan tiap kaki <= 10 %.
 
 `--wind`: M3 saja. Petak sawah hasil undian dan lahan tetap (dunia `wind_parity.py`), angin
 1,5 m/s ke 0°, 3 m/s ke 90°, 4,5 m/s ke 225°. `params.wind` dikirim seperti simulator (planner tahu
@@ -50,6 +59,8 @@ from dronelab_planner.routing.model import RoutingInstance  # noqa: E402
 
 TAIL_S = 3.0                       # src/headless.js: detik tunggu setelah skrip selesai
 COVERAGE_TOL, TIME_TOL = 5.0, 0.10
+SAFE_TOL = 0.05                    # jarak aman M5: selisih bagian waktu (0..1), usulan B
+RL_CASES = REPO / "backend" / "contracts" / "rl-cases"
 _ZONE_S = re.compile(r"([\d.]+)\s*s di zona terlarang")
 
 
@@ -266,6 +277,64 @@ def run(out: Path, wind: bool = False, jobs: int = 1, seeds: int = 1) -> list[di
     return rows
 
 
+def rl_case_rows(folder: Path = RL_CASES) -> list[dict[str, Any]]:
+    """Kasus acuan A (v0.3) dinilai lingkungan latih dan dibandingkan dengan `sim`."""
+    from dronelab_planner.rl.env_delivery import replan_times
+    from dronelab_planner.rl.env_inspection import fly_inspection
+
+    rows: list[dict[str, Any]] = []
+    m5 = json.loads((folder / "m5_inspeksi.json").read_text(encoding="utf-8"))
+    for w in m5["worlds"]:
+        stored = json.loads((worlds_dir() / f"{w['world']}.json").read_text(encoding="utf-8"))
+        mission = {k: v for k, v in stored["config"]["mission"].items() if k != "defects"}
+        for c in w["cases"]:
+            e = fly_inspection(mission, c["scripts"], cut_at_s=c.get("cut_at_s"),
+                               after=c.get("after"))
+            s = c["sim"]
+            cov_s = 100.0 * s["panels"]["covered"] / s["panels"]["total"]
+            t_rel = abs(e["time_s"] - s["sim_seconds"]) / s["sim_seconds"]
+            ok = (t_rel <= TIME_TOL and abs(e["coverage_pct"] - cov_s) <= COVERAGE_TOL
+                  and abs(e["safe_share"] - s["safe_share"]) <= SAFE_TOL)
+            rows.append({"mission": "m5", "case": c["name"], "kind": c["kind"],
+                         "env": {"time": e["time_s"], "coverage": e["coverage_pct"],
+                                 "safe_share": e["safe_share"]},
+                         "sim": {"time": s["sim_seconds"], "coverage": cov_s,
+                                 "safe_share": s["safe_share"]},
+                         "time_rel": t_rel, "pass": ok})
+    m4 = json.loads((folder / "m4_replan.json").read_text(encoding="utf-8"))
+    for w in m4["worlds"]:
+        prob, _ = gateway_problem("m4_delivery", w["world"]["variant"], stored=w["world"])
+        for c in w["cases"]:
+            e = replan_times(prob, c["scripts"], c.get("cut_at_s"), c.get("after"))
+            s = c["sim"]
+            t_rel = abs(e["time_s"] - s["sim_seconds"]) / s["sim_seconds"]
+            legs = [abs(a["dur_s"] - b["dur_s"]) / b["dur_s"]
+                    for a, b in zip(e["legs"], s["legs"], strict=False) if b["dur_s"]]
+            ok = (t_rel <= TIME_TOL and e["delivered"] == s["delivered"]
+                  and len(e["legs"]) == len(s["legs"]) and max(legs, default=0.0) <= TIME_TOL)
+            rows.append({"mission": "m4", "case": c["name"], "kind": c["kind"],
+                         "env": {"time": e["time_s"], "delivered": e["delivered"]},
+                         "sim": {"time": s["sim_seconds"], "delivered": s["delivered"]},
+                         "time_rel": t_rel, "leg_rel_max": max(legs, default=0.0), "pass": ok})
+    return rows
+
+
+def rl_case_table(rows: list[dict[str, Any]]) -> str:
+    lines = [("| Misi | Kasus | Waktu latih / sim (selisih) | Cakupan panel latih / sim | "
+              "Jarak aman latih / sim | Kaki terburuk | Lulus |"), "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        e, s = r["env"], r["sim"]
+        t = f"{e['time']:.1f} s / {s['time']:.1f} s ({100 * r['time_rel']:.1f}%)"
+        if r["mission"] == "m5":
+            extra = (f"{e['coverage']:.0f}% / {s['coverage']:.0f}% | "
+                     f"{e['safe_share']:.2f} / {s['safe_share']:.2f} | –")
+        else:
+            extra = f"– | – | {100 * r['leg_rel_max']:.1f}%"
+        lines.append(f"| {r['mission'].upper()} | {r['case']} | {t} | {extra} | "
+                     f"{'ya' if r['pass'] else 'TIDAK'} |")
+    return "\n".join(lines)
+
+
 def table(rows: list[dict[str, Any]]) -> str:
     lines = ["| Kasus | Cakupan latih / sim (selisih) | Waktu latih / sim (selisih) | "
              "Pelanggaran zona latih / sim | Lulus |", "|---|---|---|---|---|"]
@@ -295,7 +364,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jobs", type=int, default=1, help="replay sejajar")
     ap.add_argument("--seeds", type=int, default=1,
                     help="dengan --wind: rata-rata sekian seed hembusan")
+    ap.add_argument("--rl-cases", action="store_true",
+                    help="kasus acuan A backend/contracts/rl-cases (M5 dan replan M4)")
     args = ap.parse_args(argv)
+    if args.rl_cases:
+        rows = rl_case_rows()
+        print(rl_case_table(rows))
+        if args.json:
+            Path(args.json).write_text(json.dumps(rows, indent=2, ensure_ascii=False),
+                                       encoding="utf-8")
+        return 0 if all(r["pass"] for r in rows) else 1
     rows = run(Path(args.out).resolve(), args.wind, args.jobs, args.seeds)
     print(table(rows))
     if args.json:
