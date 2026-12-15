@@ -99,14 +99,15 @@ layanan di jendela yang sama.
 
 | Jalur | Isi |
 |---|---|
-| `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `contract` (versi kontrak). HUD: "Server AI terhubung" / "AI offline" |
+| `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `kind` (`loaded`, `model`: pengklasifikasi jenis cacat), `contract` (versi kontrak, `0.3.0`). HUD: "Server AI terhubung" / "AI offline" |
 | `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}` |
-| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos"}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4. `camera_pose` = `{pos, quat [x,y,z,w], fov}` dari simulator; `world_pos` lihat [Persepsi](#persepsi) |
+| `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos", "kind"?, "kind_conf"?}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4. `kind` (`"retak"`/`"karat"`) dan `kind_conf` hanya pada `defect`, lihat [Jenis cacat](#jenis-cacat-retakkarat). `camera_pose` = `{pos, quat [x,y,z,w], fov}` dari simulator; `world_pos` lihat [Persepsi](#persepsi) |
 | `POST /decide` | Belum tersedia: 501 `not_supported` |
 
 Galat ke gateway selalu `{"error": {"code", "message"}}`: `unknown_world` (422), `bad_request` (422),
 `bad_image` (400), `llm_down` (503, Ollama mati: gateway menampilkan "AI offline"), `detector_unavailable`
-dan `not_supported` (501). Kontrak lengkap: `backend/contracts/contract-v0.2.md`.
+dan `not_supported` (501). Kontrak lengkap: `backend/contracts/contract-v0.2.md` dan tambahan
+`backend/contracts/contract-v0.3.md` (layanan ini mengikuti v0.3.0).
 
 Di simulator, buka editor perintah (**Enter**) dan tulis kalimat di kolom bahasa natural. Kalimat sederhana
 ("naik 5 meter", "putar kanan") diterjemahkan parser lokal simulator; kalimat lain dikirim ke layanan ini.
@@ -194,7 +195,33 @@ panas.
   tanah), kotak yang sisi bawahnya terpotong tepi gambar, sinar yang tidak mengenai tanah, jarak di atas 500 m,
   dan `camera_pose` yang tidak ada. Di peta realistis (tanah tidak rata) hasilnya perkiraan.
 
-Melatih ulang, dengan venv terpisah berisi PyTorch CUDA (sekitar 2,8 GB unduhan) dan `ultralytics`,
+### Jenis cacat (retak/karat)
+
+Kontrak v0.3 bagian 4. YOLO tetap 9 kelas; tiap deteksi `defect` dipotong dengan margin 20 % lalu
+diklasifikasikan oleh `persepsi/jenis.py` (numpy saja, bobot `models/jenis_v3.json`, 2 KB):
+
+- Fitur: piksel gelap di sepanjang diagonal kotak (retak digambar sebagai batang tipis dari sudut ke sudut,
+  karat sebagai bercak yang memenuhi kotak), kegelapan, bentuk, ukuran kotak, dan warna (karat `0xb5532a`).
+  `/detect` tidak menerima mode kamera, jadi foto panas dikenali dari warna seluruh gambar; di foto panas
+  fitur warna dimatikan karena seluruh dinding berwarna jingga.
+- Model: regresi logistik L2 pada 218 cacat latih (field `sub` di manifest v3, split gedung v3). L2 dan
+  temperature scaling dipilih di 90 cacat validasi; `kind_conf` = peluang jenis yang dipilih sesudah
+  kalibrasi (0,5..1), jadi ambang 0,5 bermakna. Validasi: 96,7 % (foto panas 11/12), ECE 0,030.
+- Uji (`hasil_persepsi/v3-jenis.md`, 16 gedung uji, dibuka sekali): kotak ground truth **40/40** (selang 95 %
+  91–100 %), kotak YOLO 28/28 (12 cacat uji tidak ditemukan YOLO, jadi tidak mendapat jenis). Tambahan
+  waktu sekitar 1,3 ms per cacat di CPU.
+- Di simulator (M5 gedung acak, rencana jalur B): "jenis menurut AI benar 5 dari 5".
+- Tanpa `models/jenis_v3.json`, `/detect` menjawab tanpa `kind`; bila klasifikasi satu kotak gagal,
+  `kind` = `null`.
+
+Melatih ulang dan menguji (venv layanan, ZIP v3 sudah diekstrak):
+
+```powershell
+python -m persepsi.latih_jenis latih --data D:\yolo\v3
+python -m persepsi.latih_jenis uji --data D:\yolo\v3
+```
+
+Melatih ulang YOLO, dengan venv terpisah berisi PyTorch CUDA (sekitar 2,8 GB unduhan) dan `ultralytics`,
 `onnx`, `onnxslim`, `onnxruntime`. Dari folder `llm/`, setelah ZIP diekstrak:
 
 ```powershell
