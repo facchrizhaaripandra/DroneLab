@@ -100,7 +100,7 @@ layanan di jendela yang sama.
 | Jalur | Isi |
 |---|---|
 | `GET /health` | 200 bila Ollama dan model siap, 503 bila tidak (YOLO tidak wajib). Isi: `ollama`, `yolo` (`loaded`, `available`, `error`), `kind` (`loaded`, `model`: pengklasifikasi jenis cacat), `contract` (versi kontrak, `0.3.0`). HUD: "Server AI terhubung" / "AI offline" |
-| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?}` |
+| `POST /command` | `{"text", "context": {"pose", "battery", "mission_id", "variant"?, "run_id"?, "world"?, "detections"?}}` → `{"script", "scripts"?, "source": "llm", "warnings", "route_source"?, "mode"?, "answer"?}`. Pertanyaan tentang cacat dijawab dengan `mode: "answer"`, lihat [Pertanyaan tentang cacat](#pertanyaan-tentang-cacat) |
 | `POST /detect` | `{"frame_id", "image_b64", "camera_pose"}` → `{"frame_id", "detections": [{"cls", "conf", "bbox" [x1,y1,x2,y2] piksel, "world_pos", "kind"?, "kind_conf"?}], "model"}`. `model` = nama berkas bobot. Ambang keyakinan 0,4. `kind` (`"retak"`/`"karat"`) dan `kind_conf` hanya pada `defect`, lihat [Jenis cacat](#jenis-cacat-retakkarat). `camera_pose` = `{pos, quat [x,y,z,w], fov}` dari simulator; `world_pos` lihat [Persepsi](#persepsi) |
 | `POST /decide` | Belum tersedia: 501 `not_supported` |
 
@@ -161,6 +161,23 @@ Batasan:
 - Perencana pola foto lain: segmen lurus; segmen yang terhalang dibelokkan dengan A* di bidang datar (kisi 2 m)
   atau lewat atas penghalang, tanpa kunjungan ulang. Tanpa jalan aman, rute ditolak dengan tinggi penghalangnya.
 - Model 3B dapat salah menafsirkan instruksi kompleks. Semua keluaran tetap melewati validator.
+
+## Pertanyaan tentang cacat
+
+"Ada berapa karat di sisi utara?", "cacat apa saja yang belum ditandai?", "di mana saja retaknya?"
+dijawab oleh `tanya_deteksi.py`, tanpa LLM dan tanpa skrip (`status: "ok"`, `script: ""`,
+`mode: "answer"`, teksnya di `answer` dan di `warnings[0]`, yang sudah tampil di log editor simulator).
+
+- Sumbernya hanya `context.detections`: hasil `/detect` run itu, digabung per posisi, dalam bentuk
+  `progress.detections` kontrak v0.3 bagian 3 (`world_pos`, `kind`, `kind_conf`, `conf`, `marked`). Kunci
+  jawaban `config.mission.defects` tidak pernah dibaca. Tanpa `context.detections`, jawabannya menyebut
+  bahwa data deteksi belum dikirim. Field ini usulan C untuk A (simulator atau gateway yang mengisinya).
+- Sisi dihitung dari `world_pos` terhadap struktur di `config.mission.structure`, dengan arah simulator:
+  utara = −z, selatan = +z, timur = +x, barat = −x.
+- Jenis dihitung bila `kind_conf` >= 0,5; di bawah 0,6 disebut "belum pasti".
+- Kalimat dianggap pertanyaan bila menyebut cacat (cacat, retak, karat, kerusakan) dan memakai kata tanya
+  (berapa, di mana, apa saja, sebutkan, ...) atau tanda tanya. Tak satu pun dari 105 kalimat di
+  `dataset/` terbaca sebagai pertanyaan.
 
 ## Persepsi
 
