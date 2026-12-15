@@ -48,6 +48,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import route_planner as planner
+import tanya_deteksi
 from persepsi.posisi import world_pos
 from navigator import (
     OllamaUnavailable,
@@ -1179,6 +1180,14 @@ def gateway_command(body: CommandBody):
                "total_ms": round((time.perf_counter() - t0) * 1000), **extra}
         write_log(rec)
         return _reply(status, lines, warnings, **extra)
+
+    # Pertanyaan tentang cacat yang sudah dilihat AI: dijawab dari context.detections, tanpa skrip dan LLM.
+    if tanya_deteksi.is_question(text):
+        dets = ctx.get("detections")
+        mission = ((world or {}).get("config") or {}).get("mission") or {}
+        struct = mission.get("structure") if isinstance(mission.get("structure"), dict) else None
+        reply = tanya_deteksi.answer(text, dets if isinstance(dets, list) else None, struct)
+        return done("ok", [], [reply], mode="answer", answer=reply)
 
     # Rujukan samar tanpa objek ("ke sana", "yang tadi"): tanya dulu, kecuali aksinya memang tidak bisa.
     vague = vague_reference(text, scene)
