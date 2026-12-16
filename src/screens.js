@@ -1,25 +1,16 @@
 // Menu screen specs (data only). main.js supplies the callbacks, ui.js draws them.
 import { esc } from './ui.js';
+import { getMission } from './catalog.js';
 import { debriefPanelHtml, debriefMapHtml } from './debriefview.js';
 import { keyLabel, DEFAULT_KEYS } from './bindings.js';
 import { RAMP_NAMES, PRESET_NAMES } from './settings.js';
 
-// Varian misi: nama biasa = peta realistis (public/scenes), "-acak" / "acak" / "lahan" = misi prosedural lama.
-export function variantLabel(v) {
-  if (v === 'acak') return 'acak';
-  if (v === 'lahan') return 'lahan (acak)';
-  return v.endsWith('-acak') ? `${v.slice(0, -5)} (acak)` : `${v} (peta realistis)`;
-}
-const TIER = { latihan: 'Latihan', utama: 'Misi utama' };
-const TIER_NOTE = { latihan: 'tanpa AI, skor tidak resmi', utama: 'skor dari gateway' };
-
 export function mainMenuSpec(cb) {
   return {
-    title: 'DroneLab3D', subtitle: 'Latihan terbang, misi penyelamatan, dan inspeksi dari udara', hero: true,
+    title: 'DroneLab3D', subtitle: 'Penyemprotan sawah, pengantaran barang, dan inspeksi bangunan dari udara', hero: true,
     foot: '↑ ↓ pilih · Enter / A pilih · Esc / B kembali',
     items: [
-      { label: 'Mulai', note: 'Latihan terbang', action: cb.quickStart },
-      { label: 'Misi', note: 'Latihan dan misi utama', action: cb.missions },
+      { label: 'Misi', note: 'Sawah, pengantaran, inspeksi', action: cb.missions },
       { label: 'Freeroam', note: 'Terbang bebas', action: cb.freeroam },
       { label: 'Peta realistis', note: 'Lingkungan 3D dari Blender', action: cb.scenes },
       { label: 'Editor perintah', note: 'Skrip dan bahasa natural', action: cb.editor },
@@ -29,25 +20,16 @@ export function mainMenuSpec(cb) {
   };
 }
 
+// list: PLAYABLE (catalog.js), one entry per realistic map.
 export function missionSpec(list, gatewayMode, cb) {
-  const items = [];
-  for (const tier of ['latihan', 'utama']) {
-    items.push({ heading: true, label: TIER[tier], note: TIER_NOTE[tier], enabled: false, action: () => {} }); // section title, never focused
-    for (const m of list.filter((x) => x.tier === tier)) {
-      // A mission with variants gets one entry per variant (gedung / hutan, hotel / gunung, ...).
-      for (const v of m.variants && m.variants.length > 1 ? m.variants : [null]) {
-        items.push({
-          label: v ? `${m.title}: ${variantLabel(v)}` : m.title,
-          note: m.available ? `acuan ${String(Math.round(m.par_time_s / 6) / 10).replace('.', ',')} menit` : 'belum tersedia',
-          enabled: m.available, action: () => cb.start(m, v || (m.variants && m.variants[0]) || undefined),
-        });
-      }
-    }
-  }
+  const items = list.map(({ id, variant, label }) => {
+    const m = getMission(id);
+    return { label, note: `acuan ${String(Math.round(m.par_time_s / 6) / 10).replace('.', ',')} menit`, action: () => cb.start(m, variant) };
+  });
   items.push({ label: 'Kembali', action: cb.back });
   return {
     title: 'Pilih misi',
-    subtitle: gatewayMode === 'online' ? 'Gateway tersambung: misi utama dinilai resmi' : 'Gateway tidak terjangkau: mode lokal (skor sementara)',
+    subtitle: gatewayMode === 'online' ? 'Gateway tersambung: misi dinilai resmi' : 'Gateway tidak terjangkau: mode lokal (skor sementara)',
     items, onBack: cb.back,
   };
 }

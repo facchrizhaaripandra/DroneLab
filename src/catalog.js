@@ -1,4 +1,4 @@
-// Mission catalog and weights. Scores are 0..100 made of weighted components (SHARED, Orang 3 spec B5).
+// Mission catalog and weights (the menu shows only PLAYABLE, below). Scores are 0..100 made of weighted components (SHARED, Orang 3 spec B5).
 // The weights live here (data), not in the scoring code, so they can change without touching the logic.
 // `gugur` lists the components that are halved when the run does not end as completed.
 export const MISSIONS = [
@@ -23,6 +23,15 @@ export const MISSIONS = [
   { id: 'm5_inspeksi', tier: 'utama', title: 'Inspeksi bangunan', par_time_s: 300, available: true, variants: ['gedung', 'jembatan', 'gedung-acak', 'jembatan-acak'],
     desc: 'Foto semua sisi struktur dari jarak 3 sampai 8 m, foto (F) dan tandai (M) tiap cacat. Hasilnya laporan inspeksi.',
     weights: { facade: 30, defects: 30, distance: 15, quality: 10, report: 15 }, gugur: ['distance', 'report'] },
+];
+// What the player can start from the mission menu: three missions, realistic maps only. The other missions and the
+// random worlds ("-acak", "acak", "lahan") stay in MISSIONS as data for the gateway, the parity tests, planner B's
+// training and C's tests; they are not offered in the game.
+export const PLAYABLE = [
+  { id: 'm3_agri', variant: 'sawah', label: 'Penyemprotan air di sawah' },
+  { id: 'm4_delivery', variant: 'kota', label: 'Pengantaran barang' },
+  { id: 'm5_inspeksi', variant: 'gedung', label: 'Inspeksi bangunan: gedung' },
+  { id: 'm5_inspeksi', variant: 'jembatan', label: 'Inspeksi bangunan: jembatan' },
 ];
 export const getMission = (id) => MISSIONS.find((m) => m.id === id);
 

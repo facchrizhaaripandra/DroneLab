@@ -109,7 +109,7 @@ tests/            uji Node (node --test)
 
 ## Fase 3: menu, misi, freeroam
 
-Alur: Menu utama -> Mulai (Latihan terbang langsung) / Misi / Freeroam / Bantuan. Editor perintah (Fase 4) dan Pengaturan (Fase 5) tampil tetapi nonaktif.
+Alur: Menu utama -> Misi / Freeroam / Bantuan. Editor perintah (Fase 4) dan Pengaturan (Fase 5) tampil tetapi nonaktif.
 
 | Mode | Isi |
 | --- | --- |
@@ -195,7 +195,7 @@ Yang belum bisa saya buktikan: kode Rapier asli tidak bisa dijalankan di lingkun
 
 ## Tahap 8: misi utama M1, M2, M3, M5
 
-Semua misi utama sekarang bisa dimainkan. Menu Misi menampilkan satu entri per varian (gedung/hutan, hotel/gunung, lahan, gedung/jembatan). Dunia dibangkitkan dari `(id, seed, varian)`, jadi sama persis di stub lokal, mock server, dan (nanti) gateway.
+(Catatan: menu Misi sekarang hanya menampilkan M3, M4, dan M5 di peta realistis; lihat "Misi utama di peta realistis".) Semua misi utama punya mesin dan penilaian. Dunia dibangkitkan dari `(id, seed, varian)`, jadi sama persis di stub lokal, mock server, dan (nanti) gateway.
 
 Aturan umum: misi selesai otomatis saat tujuannya tercapai **dan** drone mendarat di H. Kalau pemain mau berhenti lebih awal: Jeda > "Akhiri dan lihat skor". Waktu > 2x acuan = `timeout`, baterai habis = `battery`, jatuh = `crashed`. Tiga alasan terakhir memotong komponen "gugur" (daftar di `catalog.js`) 50%.
 
@@ -468,7 +468,7 @@ Di `scripts/blender/export_scene.py`, collider dibuat supaya mengikuti bentuk ya
 
 ## Misi utama di peta realistis
 
-Setiap misi utama sekarang punya varian **peta realistis** (nama biasa di menu: gedung, hutan, hotel, gunung, sawah, kota, jembatan) dan varian **acak** lama (`-acak`, `acak`, `lahan`) yang tetap bisa dimainkan.
+Menu Misi hanya berisi tiga misi, semuanya di **peta realistis** (`PLAYABLE` di `src/catalog.js`): penyemprotan air di sawah (M3), pengantaran barang (M4 kota), dan inspeksi bangunan (M5 gedung dan jembatan). Misi latihan, M1, M2, dan varian **acak** lama (`-acak`, `acak`, `lahan`) tidak lagi ditawarkan ke pemain. Dunianya tetap ada di `backend/worlds/` dan di `GET /missions` karena dipakai tes paritas skor, latihan RL Peran B, dan tes Peran C.
 
 | Misi | Peta realistis |
 | --- | --- |

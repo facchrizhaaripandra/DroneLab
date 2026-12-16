@@ -1,12 +1,12 @@
 // Missions (pure JS, no Three.js, testable in Node).
-// - MISSIONS: catalog shown in the mission menu.
+// - MISSIONS: full catalog; PLAYABLE: what the mission menu offers.
 // - MissionRun: follows one run (progress, events, finish).
 // - scoreFromEvents: scoring from the event log. The stub gateway uses it; the real gateway
 //   computes the official score on the server, so the browser score is provisional.
 
-import { MISSIONS, getMission, gradeOf } from './catalog.js';
+import { MISSIONS, PLAYABLE, getMission, gradeOf } from './catalog.js';
 import { scoreFromEvents } from './scoring.js';
-export { MISSIONS, getMission, gradeOf, scoreFromEvents };
+export { MISSIONS, PLAYABLE, getMission, gradeOf, scoreFromEvents };
 
 import { STEP } from './config.js';
 import { visibleObjects } from './vision.js';

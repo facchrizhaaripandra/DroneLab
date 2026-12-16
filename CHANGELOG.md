@@ -2,6 +2,10 @@
 
 ## Belum dirilis
 
+### Diubah
+
+- **Menu Misi hanya berisi penyemprotan air di sawah (M3), pengantaran barang (M4 kota), dan inspeksi bangunan (M5 gedung dan jembatan), semuanya di peta realistis.** Peta acak, M1, M2, dan misi latihan tidak lagi ditawarkan, dan tombol "Mulai" (latihan terbang) di menu utama dihapus. Daftarnya ada di `PLAYABLE` (`src/catalog.js`). Dunia acak tetap ada sebagai data untuk tes paritas, latihan RL B, dan tes C; gateway dan kontrak tidak berubah.
+
 ### Diperbaiki (temuan B, uji peramban tahap 7)
 
 - **"Rencanakan ulang" (M4, M5) dan "Tambal" (M3) kini menghentikan skrip yang berjalan** lalu menunggu drone melayang (di bawah 0,3 m/s, paling lama 4 s) sebelum mengirim `params.progress`. Sebelumnya drone terus terbang selagi planner menjawab, dan rute ulang dimulai dari posisi yang sudah ditinggalkan (run r_18 B: tabrakan tiang fasad). Saat capit M4 sedang bekerja, permintaan ditolak dengan pesan "tunggu capit selesai bekerja".

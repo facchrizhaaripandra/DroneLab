@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moveFocus } from '../src/ui.js';
 import { mainMenuSpec, missionSpec, resultSpec, pauseSpec } from '../src/screens.js';
-import { MISSIONS, getMission } from '../src/missions.js';
+import { PLAYABLE, getMission } from '../src/missions.js';
+import { scenarioFor } from '../src/scenarios.js';
 
 const noop = () => {};
 
@@ -15,18 +16,23 @@ test('moveFocus skips disabled items and wraps around', () => {
 });
 
 test('main menu has the six spec entries; all entries are enabled', () => {
-  const s = mainMenuSpec({ quickStart: noop, missions: noop, freeroam: noop, scenes: noop, editor: noop, settings: noop, help: noop });
-  assert.deepEqual(s.items.map((i) => i.label), ['Mulai', 'Misi', 'Freeroam', 'Peta realistis', 'Editor perintah', 'Pengaturan', 'Bantuan']);
+  const s = mainMenuSpec({ missions: noop, freeroam: noop, scenes: noop, editor: noop, settings: noop, help: noop });
+  assert.deepEqual(s.items.map((i) => i.label), ['Misi', 'Freeroam', 'Peta realistis', 'Editor perintah', 'Pengaturan', 'Bantuan']);
   assert.ok(s.items.every((i) => i.enabled !== false));
 });
 
-test('mission list: every mission playable, one entry per variant', () => {
-  const s = missionSpec(MISSIONS, 'stub', { start: noop, back: noop });
-  const playable = s.items.filter((i) => i.enabled !== false && i.label !== 'Kembali');
-  assert.equal(playable.length, 19); // 3 latihan + 16 varian utama: M1, M2, M5 masing-masing 2 peta realistis + 2 acak, M3 dan M4 masing-masing 1 + 1 acak
-  assert.ok(playable.some((i) => /sawah \(peta realistis\)/.test(i.label)) && playable.some((i) => /lahan \(acak\)/.test(i.label)));
+test('mission list: only spraying, delivery and inspection, all on realistic maps', () => {
+  const started = [];
+  const s = missionSpec(PLAYABLE, 'stub', { start: (m, v) => started.push([m.id, v]), back: noop });
+  assert.deepEqual(s.items.map((i) => i.label), ['Penyemprotan air di sawah', 'Pengantaran barang', 'Inspeksi bangunan: gedung', 'Inspeksi bangunan: jembatan', 'Kembali']);
+  s.items.slice(0, -1).forEach((i) => i.action());
+  assert.deepEqual(started, [['m3_agri', 'sawah'], ['m4_delivery', 'kota'], ['m5_inspeksi', 'gedung'], ['m5_inspeksi', 'jembatan']]);
+  for (const [id, v] of started) {
+    assert.ok(getMission(id).variants.includes(v), `${id} ${v} is in the catalog`);
+    assert.ok(scenarioFor(id, v)?.scene, `${id} ${v} flies on a realistic map`);
+  }
   assert.match(s.subtitle, /lokal/);
-  assert.match(missionSpec(MISSIONS, 'online', { start: noop, back: noop }).subtitle, /resmi/);
+  assert.match(missionSpec(PLAYABLE, 'online', { start: noop, back: noop }).subtitle, /resmi/);
 });
 
 test('result screen shows the breakdown, labels provisional vs official, and escapes text', () => {

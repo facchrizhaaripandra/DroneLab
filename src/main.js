@@ -58,7 +58,7 @@ import {
 } from "./settings.js";
 import { DEFAULT_KEYS } from "./bindings.js";
 import { AdaptiveQuality } from "./quality.js";
-import { MISSIONS, getMission, MissionRun } from "./missions.js";
+import { PLAYABLE, MissionRun } from "./missions.js";
 import { Battery } from "./battery.js";
 import { AabbPhysics, createPhysics } from "./physics.js";
 import { makeWater, missionWaterZones, WATER_WARN } from "./water.js";
@@ -629,7 +629,6 @@ function showMain() {
   hud.setVisible(false);
   menu.open(
     mainMenuSpec({
-      quickStart: () => startMission(getMission("latihan_terbang")),
       missions: showMissions,
       freeroam: startFreeroam,
       scenes: showScenes,
@@ -779,7 +778,7 @@ async function showMissions() {
   await gateway.check();
   refreshGatewayLabel();
   menu.open(
-    missionSpec(MISSIONS, gateway.mode, {
+    missionSpec(PLAYABLE, gateway.mode, {
       start: startMission,
       back: showMain,
     }),
