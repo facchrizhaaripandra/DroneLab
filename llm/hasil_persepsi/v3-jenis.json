@@ -1,0 +1,89 @@
+{
+ "waktu": "2026-12-14T19:32:08Z",
+ "dataset": "v3 ae8cff15",
+ "bobot": "models/jenis_v3.json",
+ "latih": {
+  "l2": 3.0,
+  "val_acc": 0.9667,
+  "n_train": 218,
+  "n_val": 90,
+  "dataset": "v3 ae8cff15",
+  "val_acc_normal": 0.9744,
+  "val_acc_panas": 0.9167,
+  "val_ece": 0.0304,
+  "val_ece_tanpa_kalibrasi": 0.0479
+ },
+ "suhu": 0.732,
+ "kotak_gt": {
+  "benar": 40,
+  "n": 40,
+  "akurasi": 1.0,
+  "ci95": [
+   0.9124,
+   1.0
+  ],
+  "confusion": {
+   "retak": {
+    "retak": 20,
+    "karat": 0
+   },
+   "karat": {
+    "retak": 0,
+    "karat": 20
+   }
+  },
+  "per_mode": {
+   "normal": {
+    "benar": 30,
+    "n": 30
+   },
+   "panas": {
+    "benar": 10,
+    "n": 10
+   }
+  },
+  "keyakinan_rata": 0.975,
+  "ece": 0.0251
+ },
+ "kotak_yolo": {
+  "benar": 28,
+  "n": 28,
+  "akurasi": 1.0,
+  "ci95": [
+   0.8794,
+   1.0
+  ],
+  "confusion": {
+   "retak": {
+    "retak": 13,
+    "karat": 0
+   },
+   "karat": {
+    "retak": 0,
+    "karat": 15
+   }
+  },
+  "per_mode": {
+   "normal": {
+    "benar": 24,
+    "n": 24
+   },
+   "panas": {
+    "benar": 4,
+    "n": 4
+   }
+  },
+  "keyakinan_rata": 0.976,
+  "ece": 0.0239,
+  "cacat_tidak_terdeteksi": 12,
+  "kotak_defect_tanpa_pasangan": 2,
+  "iou_min": 0.5,
+  "yolo_conf": 0.4
+ },
+ "waktu_ms_per_cacat": {
+  "median": 1.32,
+  "p95": 2.24,
+  "maks": 2.65
+ },
+ "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD"
+}

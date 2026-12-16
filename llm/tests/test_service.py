@@ -52,7 +52,7 @@ def test_health_reports_ollama_yolo_and_contract(service):
     assert body["status"] == "down" and body["llm"] is False
     assert body["ollama"]["reachable"] is False
     assert body["yolo"]["loaded"] is False and body["yolo"]["available"] is False
-    assert body["contract"] == "0.2.2"
+    assert body["contract"] == "0.3.0"
 
 
 def test_detect_without_yolo_is_501_so_ai_stays_online(service):

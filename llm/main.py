@@ -26,12 +26,16 @@ from navigator import (
     validate_intent,
     warm_up,
 )
+from persepsi import jenis
 from persepsi.dataset import default_weights
 from route_planner import PlanningError, Scene, compile_route, default_scene
 
 # --- KONFIGURASI (bisa diubah lewat environment variable) ---
 # Bawaan: bobot hasil latih models/dronelab_v3.onnx (9 kelas simulator) bila ada, kalau tidak yolov8n.pt (COCO).
 YOLO_MODEL_PATH = default_weights(os.getenv("YOLO_MODEL_PATH"), Path(__file__).parent)
+# Jenis cacat retak/karat (kontrak v0.3 bagian 4); tanpa berkas ini /detect menjawab tanpa kind.
+KIND_MODEL_PATH = os.getenv("KIND_MODEL_PATH") or str(Path(__file__).parent / jenis.WEIGHTS_FILE)
+KIND_CLASSIFIER = jenis.load(KIND_MODEL_PATH)
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 # Daftar origin frontend yang diizinkan, dipisah koma. "*" = semua (hanya untuk pengembangan).
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
@@ -326,7 +330,9 @@ async def detect_from_file(
 # --- ADAPTER SIMULATOR WEB TIM (/api/health, /api/command, /api/vision) ---
 dronelab_adapter.configure(run_yolo=run_yolo_inference, decode_image=decode_image, write_log=write_log,
                            yolo_status=yolo_status, yolo_unavailable=YoloUnavailable,
-                           model_name=Path(YOLO_MODEL_PATH).name)
+                           model_name=Path(YOLO_MODEL_PATH).name,
+                           classify_kind=KIND_CLASSIFIER.classify if KIND_CLASSIFIER else None,
+                           kind_model=Path(KIND_MODEL_PATH).name if KIND_CLASSIFIER else None)
 app.include_router(dronelab_adapter.router)
 
 

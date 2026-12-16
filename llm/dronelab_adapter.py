@@ -30,6 +30,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import logging
 import math
 import os
 import re
@@ -47,6 +48,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import route_planner as planner
+import tanya_deteksi
 from persepsi.posisi import world_pos
 from navigator import (
     OllamaUnavailable,
@@ -78,22 +80,27 @@ MIN_TURN_DEG = 3.0       # rotate lebih kecil dari ini dilewati
 CARRY_ALT_M = 35.0       # ketinggian jelajah M4: di atas gedung tertinggi kota (30 m)
 
 _hooks: dict[str, Callable] = {}
+log = logging.getLogger("dronelab_adapter")
 _sweep_lock = threading.Lock()
 
 
-CONTRACT_VERSION = "0.2.2"  # kontrak antarperan yang diikuti layanan ini (backend/contracts/contract-v0.2.md)
+CONTRACT_VERSION = "0.3.0"  # kontrak antarperan yang diikuti layanan ini (backend/contracts/contract-v0.3.md)
 GATEWAY_PATHS = {"/health", "/command", "/detect", "/decide"}
 
 
 def configure(*, run_yolo: Optional[Callable], decode_image: Optional[Callable], write_log: Callable,
               yolo_status: Optional[Callable] = None, yolo_unavailable: type = RuntimeError,
-              model_name: str = "yolo"):
+              model_name: str = "yolo", classify_kind: Optional[Callable] = None,
+              kind_model: Optional[str] = None):
     """Dipanggil dari main.py agar adapter memakai model YOLO dan logger yang sama.
 
     model_name = nama berkas bobot, dikirim di field "model" jawaban /detect.
+    classify_kind(frame, box) -> ("retak" | "karat", keyakinan): jenis cacat (kontrak v0.3 bagian 4,
+    persepsi/jenis.py). None bila bobotnya tidak ada; /detect lalu menjawab tanpa kind.
     """
     _hooks.update(run_yolo=run_yolo, decode_image=decode_image, write_log=write_log,
-                  yolo_status=yolo_status, yolo_unavailable=yolo_unavailable, model_name=model_name)
+                  yolo_status=yolo_status, yolo_unavailable=yolo_unavailable, model_name=model_name,
+                  classify_kind=classify_kind, kind_model=kind_model)
 
 
 def api_error(status: int, code: str, message: str) -> JSONResponse:
@@ -862,6 +869,7 @@ def gateway_health():
     body = {"status": "ok" if ok else "down", "llm": ok, "model": o["model"],
             "ollama": {k: o[k] for k in ("url", "reachable", "model_available") if k in o},
             "yolo": status_fn() if status_fn else {"loaded": False, "available": False},
+            "kind": {"loaded": bool(_hooks.get("classify_kind")), "model": _hooks.get("kind_model")},
             "contract": CONTRACT_VERSION, "worlds": WORLDS_DIR.exists()}
     return body if ok else JSONResponse(body, status_code=503)
 
@@ -1173,6 +1181,14 @@ def gateway_command(body: CommandBody):
         write_log(rec)
         return _reply(status, lines, warnings, **extra)
 
+    # Pertanyaan tentang cacat yang sudah dilihat AI: dijawab dari context.detections, tanpa skrip dan LLM.
+    if tanya_deteksi.is_question(text):
+        dets = ctx.get("detections")
+        mission = ((world or {}).get("config") or {}).get("mission") or {}
+        struct = mission.get("structure") if isinstance(mission.get("structure"), dict) else None
+        reply = tanya_deteksi.answer(text, dets if isinstance(dets, list) else None, struct)
+        return done("ok", [], [reply], mode="answer", answer=reply)
+
     # Rujukan samar tanpa objek ("ke sana", "yang tadi"): tanya dulu, kecuali aksinya memang tidak bisa.
     vague = vague_reference(text, scene)
     if vague and not command_violations(text, allow=_MISSION_VERBS):
@@ -1297,6 +1313,16 @@ def gateway_command(body: CommandBody):
     return done("ok", lines, notes_out, **extra)
 
 
+def _kind_of(frame, box) -> dict:
+    """{"kind", "kind_conf"} untuk satu defect; kind null bila klasifikasi gagal (kontrak v0.3 bagian 4)."""
+    try:
+        kind, conf = _hooks["classify_kind"](frame, box)
+    except Exception as e:  # potongan aneh tidak boleh menggagalkan seluruh /detect
+        log.warning("Klasifikasi jenis cacat gagal: %s", e)
+        return {"kind": None}
+    return {"kind": kind, "kind_conf": round(float(conf), 3)}
+
+
 @router.post("/detect")
 def gateway_detect(body: DetectBody):
     """Deteksi YOLO. Tanpa YOLO: 501 detector_unavailable (gateway: ai_not_supported, AI tetap "terhubung")."""
@@ -1320,8 +1346,11 @@ def gateway_detect(body: DetectBody):
     dets = []
     for o in res["objects"]:
         box = [o["bbox"]["x1"], o["bbox"]["y1"], o["bbox"]["x2"], o["bbox"]["y2"]]
-        dets.append({"cls": o["label"], "conf": o["confidence"], "bbox": box,
-                     "world_pos": world_pos(box, o["label"], body.camera_pose, w, h)})
+        det = {"cls": o["label"], "conf": o["confidence"], "bbox": box,
+               "world_pos": world_pos(box, o["label"], body.camera_pose, w, h)}
+        if o["label"] == "defect" and _hooks.get("classify_kind"):
+            det.update(_kind_of(frame, box))
+        dets.append(det)
     return {"frame_id": body.frame_id, "detections": dets, "model": _hooks.get("model_name") or "yolo"}
 
 
