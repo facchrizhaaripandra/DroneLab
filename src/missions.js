@@ -155,8 +155,8 @@ export class MissionRun {
         const t = this.carrying ? p.drop : p.pickup;
         const d = Math.round(Math.hypot(sim.pos[0] - t.x, sim.pos[2] - t.z));
         const tag = n > 1 ? `Paket ${this.parcelIndex + 1}/${n}: ` : '';
-        this.text = this.grab.active ? this.grab.text : this.carrying ? `${tag}antar ke ${t.name || 'zona hijau'}: ${d} m (tekan P di bawah 3 m)`
-          : `${tag}ambil di ${t.name || 'titik kuning'}: ${d} m (tekan P di bawah 3 m)`;
+        this.text = this.grab.active ? this.grab.text : this.carrying ? `${tag}antar ke ${t.name || 'zona hijau'}: ${d} m (tekan F / X di bawah 3 m)`
+          : `${tag}ambil di ${t.name || 'titik kuning'}: ${d} m (tekan F / X di bawah 3 m)`;
       }
       if (z) this.text += ' | ZONA TERLARANG';
     }

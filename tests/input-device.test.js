@@ -23,11 +23,11 @@ test('keyboard and gamepad both reach the same action; device and hints switch w
   events.on('input', (e) => seen.push(e.name));
 
   // keyboard: W + E
-  fire('keydown', { code: 'KeyW' }); fire('keydown', { code: 'KeyE' });
+  fire('keydown', { code: 'KeyW' }); fire('keydown', { code: 'ArrowRight' });
   input.poll(1 / 60);
   assert.equal(input.device, 'keyboard');
   assert.deepEqual(input.action, { forward: 1, yaw: 1, climb: 0, strafe: 0 });
-  fire('keyup', { code: 'KeyW' }); fire('keyup', { code: 'KeyE' });
+  fire('keyup', { code: 'KeyW' }); fire('keyup', { code: 'ArrowRight' });
 
   // gamepad appears (centered), then the right stick goes up (Mode 2 -> forward)
   pads = [makePad()];
@@ -80,19 +80,65 @@ test('hold X (keyboard) or A (gamepad) emits takeoff_land once; a tap does not',
   input.poll(1 / 60);
 });
 
-test('button impulses: B home, X photo, RT spray on/off', () => {
+test('mission actions follow the mission: F / X and R / Y; spraying is held', () => {
   const input = createInput();
   const seen = [];
   events.on('input', (e) => seen.push(e.name + (e.on === undefined ? '' : ':' + e.on)));
   const pad = makePad(); pads = [pad];
   input.poll(1 / 60);
-  pad.buttons[1] = btn(true); pad.buttons[2] = btn(true); pad.buttons[7] = btn(true);
+
+  input.context = 'inspeksi'; // X = foto, Y = tandai, B = home
+  pad.buttons[1] = btn(true); pad.buttons[2] = btn(true); pad.buttons[3] = btn(true);
   input.poll(1 / 60);
-  pad.buttons[1] = btn(); pad.buttons[2] = btn(); pad.buttons[7] = btn();
+  input.poll(1 / 60); // still held: fires only once
+  pad.buttons[1] = btn(); pad.buttons[2] = btn(); pad.buttons[3] = btn();
   input.poll(1 / 60);
-  assert.ok(seen.includes('home') && seen.includes('photo'));
-  assert.ok(seen.includes('spray:true') && seen.includes('spray:false'));
+  assert.deepEqual(seen.splice(0), ['home', 'photo', 'mark']);
+
+  input.context = 'agri'; // X held = spray on, release = off
+  pad.buttons[2] = btn(true);
+  input.poll(1 / 60);
+  pad.buttons[2] = btn();
+  input.poll(1 / 60);
+  assert.deepEqual(seen.splice(0), ['spray:true', 'spray:false']);
   pads = [];
+  input.poll(1 / 60);
+
+  input.context = 'delivery'; // keyboard F = ambil / lepas paket; R does nothing here
+  fire('keydown', { code: 'KeyF' }); fire('keydown', { code: 'KeyR' });
+  input.poll(1 / 60);
+  fire('keyup', { code: 'KeyF' }); fire('keyup', { code: 'KeyR' });
+  input.poll(1 / 60);
+  assert.deepEqual(seen.splice(0), ['pickup_drop']);
+
+  input.context = 'agri'; // a menu opening while spraying turns the spray off
+  fire('keydown', { code: 'KeyF' });
+  input.poll(1 / 60);
+  input.menuMode = true;
+  input.poll(1 / 60);
+  fire('keyup', { code: 'KeyF' });
+  input.menuMode = false;
+  assert.deepEqual(seen.splice(0), ['spray:true', 'spray:false']);
+});
+
+test('LB held: right stick aims the camera, left stick up/down zooms, the drone hovers', () => {
+  const input = createInput();
+  pads = [makePad()];
+  input.poll(1 / 60);
+  const pad = makePad({ axes: [0, -1, 0.5, -1] }); pad.buttons[4] = btn(true); pads = [pad];
+  input.poll(1 / 60);
+  assert.equal(input.device, 'gamepad');
+  assert.deepEqual(input.action, { yaw: 0, climb: 0, strafe: 0, forward: 0 });
+  assert.equal(input.gimbal, 1);      // right stick up = camera up
+  assert.equal(input.gimbalRoll, 0.5);
+  assert.equal(input.zoomRate, 1);    // left stick up = zoom in
+  assert.equal(input.manual, false);
+  pads = [makePad({ axes: [0, -1, 0.5, -1] })]; // LB released: the same sticks fly the drone again
+  input.poll(1 / 60);
+  assert.equal(input.gimbal, 0);
+  assert.ok(input.action.forward > 0.8); // radial deadzone: (0.5, -1) is scaled to length 1
+  pads = [];
+  input.poll(1 / 60);
 });
 
 test('controller turned off: control returns to the keyboard immediately and the drone stops', () => {

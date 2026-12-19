@@ -2,7 +2,7 @@
 import { esc } from './ui.js';
 import { getMission } from './catalog.js';
 import { debriefPanelHtml, debriefMapHtml } from './debriefview.js';
-import { keyLabel, DEFAULT_KEYS } from './bindings.js';
+import { keyLabel, DEFAULT_KEYS, LAYOUTS, LAYOUT_NAMES, padLabel } from './bindings.js';
 import { RAMP_NAMES, PRESET_NAMES } from './settings.js';
 
 export function mainMenuSpec(cb) {
@@ -77,6 +77,7 @@ function extraBody(res, photoCards = false) {
 
 export function pauseSpec(cb) {
   const items = [{ label: 'Lanjut', action: cb.resume }, { label: 'Ulangi', action: cb.retry }];
+  if (cb.help) items.push({ label: 'Lihat kontrol', note: 'keyboard dan controller', action: cb.help });
   if (cb.settings) items.push({ label: 'Pengaturan', note: 'keyboard, controller, grafik', action: cb.settings });
   if (cb.finish) items.push({ label: 'Akhiri dan lihat skor', note: 'selesai sekarang', action: cb.finish });
   items.push({ label: 'Menu utama', action: cb.main });
@@ -87,10 +88,12 @@ export function pauseSpec(cb) {
   };
 }
 
-// Help: what each control does, grouped by task. Keyboard keys follow the player's own bindings.
-export function helpSpec(cb, keys = DEFAULT_KEYS) {
+// Help: what each control does, grouped by task. Keyboard keys follow the player's own bindings,
+// controller button names follow the layout (Xbox or PlayStation).
+export function helpSpec(cb, keys = DEFAULT_KEYS, type = 'xbox') {
   const k = (a) => `<span class="key">${esc(keyLabel(keys[a] || DEFAULT_KEYS[a]))}</span>`;
-  const p = (...b) => b.map((x) => `<span class="key pad">${esc(x)}</span>`).join('');
+  const p = (...b) => b.map((x) => `<span class="key pad">${esc(padLabel(x, type))}</span>`).join('');
+  const lb = (what) => `${p('LB')} + ${esc(what)}`;
   const rows = [
     ['Terbang', [
       ['Maju, mundur, geser', `${k('forward')}${k('left')}${k('back')}${k('right')}`, p('Stick kanan')],
@@ -99,29 +102,29 @@ export function helpSpec(cb, keys = DEFAULT_KEYS) {
       ['Lepas landas / mendarat (tahan)', k('takeoffLand'), p('A')],
       ['Pulang ke pad', k('home'), p('B')],
     ]],
-    ['Kamera dan misi', [
-      ['Foto', k('photo'), p('X')],
-      ['Rekam video', k('record'), p('D-pad ←')],
-      ['Tandai korban atau cacat', k('mark'), p('D-pad ↑')],
-      ['Semprot (tahan)', k('spray'), p('RT')],
+    ['Aksi misi (mengikuti misi)', [
+      ['Aksi misi (semprot tahan / ambil paket / foto)', k('action'), p('X')],
+      ['Aksi kedua (tandai cacat / rekam)', k('action2'), p('Y')],
       ['Mode panas', k('thermal'), p('D-pad ↓')],
-      ['Ambil / lepas paket', k('pickupDrop'), p('D-pad →')],
-      ['Ganti kamera', k('camera'), p('LB', 'RB')],
-      ['Arahkan kamera atas / bawah', `${k('gimbalUp')} ${k('gimbalDown')} (${k('gimbalReset')} lurus)`, p('Y')],
-      ['Putar kamera miring kiri / kanan', `${k('gimbalRollLeft')} ${k('gimbalRollRight')}`, '–'],
-      ['Zoom kamera drone', `${k('zoomIn')} ${k('zoomOut')} atau roda mouse`, p('Back')],
+    ]],
+    ['Kamera', [
+      ['Ganti kamera', k('camera'), p('RB')],
+      ['Arahkan kamera atas / bawah', `${k('gimbalUp')} ${k('gimbalDown')}`, lb('stick kanan ↑↓')],
+      ['Putar kamera miring kiri / kanan', `${k('gimbalRollLeft')} ${k('gimbalRollRight')}`, lb('stick kanan ←→')],
+      ['Kamera lurus', k('gimbalReset'), p('D-pad ↑')],
+      ['Zoom kamera drone', `${k('zoomIn')} ${k('zoomOut')} atau roda mouse`, lb('stick kiri ↑↓')],
     ]],
     ['Lainnya', [
       ['Editor perintah', k('command'), ''],
       ['Panel asisten AI', k('panelAI'), ''],
       ['Tambah objek (freeroam)', k('addObject'), ''],
-      ['Jeda', k('pause'), p('Start')],
+      ['Jeda', k('pause'), p('START')],
       ['Panel data controller', '<span class="key">`</span>', ''],
     ]],
   ];
   const table = (groups) => `<table class="help"><tr class="hd"><td></td><td>Keyboard</td><td>Controller</td></tr>${groups.map(([group, list]) =>
     `<tr class="grp"><td colspan="3">${group}</td></tr>` + list.map(([what, kb, pad]) => `<tr><td>${what}</td><td>${kb}</td><td>${pad}</td></tr>`).join('')).join('')}</table>`;
-  const body = `<div class="help-cols">${table([rows[0], rows[2]])}${table([rows[1]])}</div>`; // flying + other on the left, camera and mission on the right
+  const body = `<div class="help-cols">${table([rows[0], rows[3]])}${table([rows[1], rows[2]])}</div>`; // flying + other on the left, mission and camera on the right
   return { title: 'Bantuan', subtitle: 'Tombol keyboard mengikuti pengaturan Anda.', body, items: [{ label: 'Kembali', action: cb.back }], onBack: cb.back, wide: true };
 }
 
@@ -130,7 +133,7 @@ export function helpSpec(cb, keys = DEFAULT_KEYS) {
 const ACTION_NAMES = {
   forward: 'Maju', back: 'Mundur', left: 'Geser kiri', right: 'Geser kanan', up: 'Naik', down: 'Turun',
   yawLeft: 'Putar kiri', yawRight: 'Putar kanan', takeoffLand: 'Takeoff / Land (tahan)', home: 'Return home',
-  photo: 'Foto', record: 'Rekam', spray: 'Semprot (tahan)', pickupDrop: 'Ambil / lepas paket', mark: 'Tandai',
+  action: 'Aksi misi (semprot, ambil paket, foto)', action2: 'Aksi kedua (tandai, rekam)',
   thermal: 'Termal', command: 'Editor perintah', panelAI: 'Panel AI', addObject: 'Tambah objek', camera: 'Ganti kamera', pause: 'Jeda', zoomIn: 'Zoom masuk', zoomOut: 'Zoom keluar',
   gimbalUp: 'Kamera miring ke atas', gimbalDown: 'Kamera miring ke bawah', gimbalReset: 'Kamera lurus',
   gimbalRollLeft: 'Kamera putar kiri', gimbalRollRight: 'Kamera putar kanan',
@@ -179,6 +182,7 @@ export function controllerSpec(get, cb) {
     foot: FOOT, onBack: cb.back, rebuild: () => controllerSpec(get, cb),
     items: [
       { label: 'Skema stick', note: `Mode ${s.mode}`, step: (d) => cb.set('controller.mode', stepList([1, 2], s.mode, d)) },
+      { label: 'Layout tombol', note: LAYOUT_NAMES[s.layout] || LAYOUT_NAMES.auto, step: (d) => cb.set('controller.layout', stepList(LAYOUTS, s.layout || 'auto', d)) },
       { label: 'Sensitivitas', note: pct(s.sensitivity), step: (d) => cb.set('controller.sensitivity', stepNum(s.sensitivity, 0.5, 1.5, 0.1, d)) },
       { label: 'Deadzone', note: pct(s.deadzone), step: (d) => cb.set('controller.deadzone', stepNum(s.deadzone, 0.05, 0.3, 0.05, d)) },
       { label: 'Balik sumbu Y', note: onOff(s.invertY), step: () => cb.set('controller.invertY', !s.invertY) },

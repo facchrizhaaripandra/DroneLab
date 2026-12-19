@@ -9,6 +9,7 @@ import { DETECT_SIZE, DETECT_JPEG_QUALITY, DETECT_SHOW_MS, detectBoxes, detectPo
 import { detectionEvent, deliveryProgress, inspectionProgress } from "./inspectai.js";
 import { heatAt, HEAT_RATE, FIRE_WARN } from "./fire.js";
 import { randomWind, windText } from "./sky.js";
+const ZOOM_RATE = 1.1; // ln(zoom) per detik saat LB + stick kiri ditahan penuh
 const GIMBAL_RATE = 45; // derajat per detik, kecepatan gimbal drone konsumen (sekitar 20-100)
 import { buildWorld } from "./world.js";
 import { makeMissionConfig, normalizeConfig } from "./worldconfig.js";
@@ -17,7 +18,7 @@ import { createCargo } from "./cargo.js";
 import { FollowCamera } from "./camera.js";
 import { createInput } from "./input.js";
 import { Autopilot } from "./autopilot.js";
-import { buildHints } from "./bindings.js";
+import { buildHints, keyLabel, padLabel } from "./bindings.js";
 import { createHud, PIP_VIEW, actionLabel } from "./hud.js";
 import { createMenu } from "./ui.js";
 import { createEditor } from "./editor.js";
@@ -641,7 +642,7 @@ function showMain() {
         showSettings();
       },
       help: () =>
-        menu.open(helpSpec({ back: showMain }, settings.keyboard.keys)),
+        menu.open(helpSpec({ back: showMain }, settings.keyboard.keys, input.padType)),
     }),
   );
 }
@@ -791,6 +792,7 @@ function enterPlay(context, title) {
   state = "play";
   hud.setVisible(true);
   hintContext = context;
+  input.context = context; // F / X and R / Y follow the mission
   hintDevice = ""; // force the hint bar to rebuild
   hud.setTitle(title);
   hud.setPanel(false, assist);
@@ -978,6 +980,8 @@ function pauseGame() {
         settingsReturn = pauseGame;
         showSettings();
       }, // the game stays paused underneath
+      help: () =>
+        menu.open(helpSpec({ back: pauseGame }, settings.keyboard.keys, input.padType)),
       finish:
         session.kind === "mission" && session.def.tier === "utama"
           ? () => {
@@ -1194,6 +1198,8 @@ function frame(now) {
     if (input.gimbalRoll)
       drone.nudgeGimbalRoll(input.gimbalRoll * GIMBAL_RATE * dt);
     if (input.gimbal) drone.nudgeGimbal(input.gimbal * GIMBAL_RATE * dt); // drone tetap diam, hanya kamera yang bergerak
+    if (input.zoomRate)
+      drone.setZoom(drone.zoom * Math.exp(input.zoomRate * ZOOM_RATE * dt)); // LB + stick kiri, kira-kira 3x per detik
     acc += dt;
     let n = 0;
     while (acc >= STEP && n < 5) {
@@ -1414,7 +1420,7 @@ function updateHud(now) {
       flightTime: run ? run.t : flightTime,
       collisions: sim.collisionCount,
       goalText: run
-        ? run.text || "Lepas landas (tahan X / A)"
+        ? run.text || `Lepas landas (tahan ${keyLabel(input.bindings.takeoffLand)} / ${padLabel("A", input.padType)})`
         : `Terbang bebas · objek ditambah: ${session.extra}`,
       progress: run ? run.progress : 0,
       rings: world.rings,

@@ -2,7 +2,7 @@
  {
   "id": "m1_sar",
   "title": "Pencarian dan penyelamatan",
-  "desc": "Temukan semua korban sebelum baterai habis. Tekan M di dekat korban untuk menandai, T untuk mode panas. Hindari zona api.",
+  "desc": "Temukan semua korban sebelum baterai habis. Tekan F (X / □ di controller) di dekat korban untuk menandai, T untuk mode panas. Hindari zona api.",
   "scorer": "sar",
   "par_time_s": 300,
   "variants": [
@@ -54,7 +54,7 @@
  {
   "id": "m3_agri",
   "title": "Penyiraman dan pupuk",
-  "desc": "Semprot lahan merata (tahan G), hindari rumah dan sungai. Mendarat di H mengisi tangki (sampai 15 s) dan mengganti baterai di bawah 60% (25 s).",
+  "desc": "Semprot lahan merata (tahan F, atau X / □ di controller), hindari rumah dan sungai. Mendarat di H mengisi tangki (sampai 15 s) dan mengganti baterai di bawah 60% (25 s).",
   "scorer": "agri",
   "par_time_s": 360,
   "limit_s": 1200,
@@ -77,7 +77,7 @@
  {
   "id": "m4_delivery",
   "title": "Pengiriman barang",
-  "desc": "Antar tiga paket satu per satu sebelum hitung mundur tiap kaki habis: ambil di titik kuning, antar ke zona hijau. Tekan P rendah di atas titik: drone turun otomatis dan capit menjepit atau melepas paket.",
+  "desc": "Antar tiga paket satu per satu sebelum hitung mundur tiap kaki habis: ambil di titik kuning, antar ke zona hijau. Tekan F (X / □ di controller) rendah di atas titik: drone turun otomatis dan capit menjepit atau melepas paket.",
   "scorer": "delivery",
   "par_time_s": 300,
   "variants": [
@@ -96,7 +96,7 @@
  {
   "id": "m5_inspeksi",
   "title": "Inspeksi bangunan",
-  "desc": "Foto semua sisi struktur dari jarak 3 sampai 8 m, foto (F) dan tandai (M) tiap cacat. Hasilnya laporan inspeksi.",
+  "desc": "Foto semua sisi struktur dari jarak 3 sampai 8 m, foto (F, atau X / □) dan tandai (R, atau Y / △) tiap cacat. Hasilnya laporan inspeksi.",
   "scorer": "inspection",
   "par_time_s": 300,
   "variants": [

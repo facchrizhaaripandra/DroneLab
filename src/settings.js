@@ -1,6 +1,6 @@
 // User settings (pure JS). Stored in localStorage as JSON; every load goes through sanitize(),
 // so a hand-edited or old file can never put the app in a broken state.
-import { DEFAULT_KEYS, keyLabel } from './bindings.js';
+import { DEFAULT_KEYS, KEY_SCHEME, LAYOUTS, keyLabel } from './bindings.js';
 
 export const STORAGE_KEY = 'dronelab.settings.v1';
 
@@ -17,8 +17,8 @@ export const PRESETS = {
 export const PRESET_NAMES = { low: 'Rendah', medium: 'Sedang', high: 'Tinggi', custom: 'Kustom' };
 
 export const DEFAULT_SETTINGS = {
-  keyboard: { keys: { ...DEFAULT_KEYS }, sensitivity: 1, ramp: 5 },           // ramp: level 1..5
-  controller: { mode: 2, sensitivity: 1, deadzone: 0.15, invertY: false, rumble: true },
+  keyboard: { keys: { ...DEFAULT_KEYS }, scheme: KEY_SCHEME, sensitivity: 1, ramp: 5 }, // ramp: level 1..5
+  controller: { mode: 2, layout: 'auto', sensitivity: 1, deadzone: 0.15, invertY: false, rumble: true }, // layout: button names
   graphics: { preset: 'medium', targetFps: 60, renderScale: 0.8, shadows: true, hudScale: 1, autoQuality: false },
 };
 
@@ -34,7 +34,8 @@ export function sanitize(raw) {
 
   // Keys: only known actions, string codes, and no code used twice (otherwise back to the defaults).
   const keys = { ...DEFAULT_KEYS };
-  if (k.keys && typeof k.keys === 'object') {
+  // Keys saved with an older default scheme are not kept: the defaults changed, so start from the new ones.
+  if (k.scheme === KEY_SCHEME && k.keys && typeof k.keys === 'object') {
     for (const a of Object.keys(DEFAULT_KEYS)) if (typeof k.keys[a] === 'string' && k.keys[a]) keys[a] = k.keys[a];
   }
   if (new Set(Object.values(keys)).size !== Object.keys(keys).length) Object.assign(keys, DEFAULT_KEYS);
@@ -44,11 +45,13 @@ export function sanitize(raw) {
   return {
     keyboard: {
       keys,
+      scheme: KEY_SCHEME,
       sensitivity: num(k.sensitivity, 0.3, 1, d.keyboard.sensitivity),
       ramp: Math.round(num(k.ramp, 1, 5, d.keyboard.ramp)),
     },
     controller: {
       mode: pick(c.mode, [1, 2], d.controller.mode),
+      layout: pick(c.layout, LAYOUTS, d.controller.layout),
       sensitivity: num(c.sensitivity, 0.5, 1.5, d.controller.sensitivity),
       deadzone: num(c.deadzone, 0.05, 0.3, d.controller.deadzone),
       invertY: bool(c.invertY, d.controller.invertY),

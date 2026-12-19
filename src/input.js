@@ -1,6 +1,6 @@
 // Unified input: keyboard + gamepad -> one action object -> sim.applyAction() (called from main).
 // Also tracks the last-used device so the HUD can switch key hints automatically.
-import { DEFAULT_KEYS, KEY_IMPULSES, PAD, PAD_IMPULSES } from './bindings.js';
+import { DEFAULT_KEYS, KEY_IMPULSES, PAD, PAD_IMPULSES, missionAction } from './bindings.js';
 import { DEFAULT_INPUT, mapSticks, keysToAction, padType, pickStickAxes, approach, HoldTracker } from './inputmap.js';
 import { rampRate } from './settings.js';
 import { events } from './events.js';
@@ -28,6 +28,10 @@ export function createInput() {
     manual: false,           // true while the player is deflecting any control
     device: 'keyboard',      // last used device: 'keyboard' | 'gamepad'
     padType: 'xbox',         // 'xbox' | 'ps' (only meaningful for gamepad)
+    layout: 'auto',          // button names: 'auto' (from the pad id) | 'xbox' | 'ps', from Settings
+    context: 'latihan',      // hint context of the running mission: decides what F / X and R / Y do
+    gimbal: 0, gimbalRoll: 0, // camera tilt and roll rate, -1..1 (keyboard arrows or LB + right stick)
+    zoomRate: 0,             // -1..1 while LB + left stick up/down is held
     holdProgress: 0,         // 0..1, takeoff/land hold-to-confirm
     menuMode: false,         // true while a menu is open: only 'nav' events, the drone gets no action
     debugOn: false,          // toggled with the ` key: shows raw gamepad data in the HUD
@@ -52,6 +56,8 @@ export function createInput() {
   // Apply a sanitized settings object (settings.js) to the live input.
   input.applySettings = (s) => {
     Object.assign(input.config, { mode: s.controller.mode, sensitivity: s.controller.sensitivity, deadzone: s.controller.deadzone, invertY: s.controller.invertY });
+    input.layout = s.controller.layout || 'auto';
+    if (input.layout !== 'auto') input.padType = input.layout;
     input.rumbleOn = s.controller.rumble;
     input.kbd.sensitivity = s.keyboard.sensitivity;
     input.kbd.rampRate = rampRate(s.keyboard.ramp);
@@ -83,7 +89,8 @@ export function createInput() {
   }
   window.addEventListener('gamepaddisconnected', dropPad);
 
-  let sprayOn = false;
+  // Mission action slots (0 = F / X, 1 = R / Y). `held` is the hold action that is still on (spray).
+  const slots = [{ down: false, held: null }, { down: false, held: null }];
   let holdArmed = true;
   const emit = (name, extra) => events.emit('input', { name, ...extra });
 
@@ -138,7 +145,9 @@ export function createInput() {
     pad.yaw = pad.climb = pad.strafe = pad.forward = 0;
 
     const gp = activePad();
-    let padDown = false, padSpray = false;
+    let padDown = false, padModifier = false;
+    const padSlot = [false, false];
+    let padGimbal = 0, padRoll = 0, padZoom = 0;
     if (!gp) {
       if (padIndex !== -1 || input.device === 'gamepad') dropPad();
     } else {
@@ -146,7 +155,7 @@ export function createInput() {
         padIndex = gp.index; padId = gp.id; primed = false;
         axisMap = pickStickAxes(gp.axes, gp.mapping);
       }
-      input.padType = padType(gp.id);
+      input.padType = input.layout === 'auto' ? padType(gp.id) : input.layout;
 
       // "Activity" means something CHANGED (axis moved or button pressed). A value that merely sits
       // at some offset (drift, stale data) never counts, so it cannot steal control from the keyboard.
@@ -172,8 +181,19 @@ export function createInput() {
         }
         prev[i] = down;
       }
-      padDown = gp.buttons[PAD.A] ? gp.buttons[PAD.A].pressed : false;
-      padSpray = gp.buttons[PAD.RT] ? gp.buttons[PAD.RT].value > 0.5 : false;
+      const pressed = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      padDown = pressed(PAD.A);
+      padSlot[0] = pressed(PAD.X);
+      padSlot[1] = pressed(PAD.Y);
+      // LB held = camera modifier: the sticks aim the camera and zoom, the drone hovers in place.
+      padModifier = pressed(PAD.LB);
+      if (padModifier) {
+        const dz = input.config.deadzone, dead = (v) => (Math.abs(v) < dz ? 0 : v);
+        padGimbal = -dead(sticks[3]);
+        padRoll = dead(sticks[2]);
+        padZoom = -dead(sticks[1]);
+        pad.yaw = pad.climb = pad.strafe = pad.forward = 0;
+      }
       if (activity) input.device = 'gamepad';
     }
 
@@ -186,11 +206,28 @@ export function createInput() {
     if (hold.update(dt, holding)) emit('takeoff_land');
     input.holdProgress = holding ? hold.progress : 0;
 
-    // Hold-to-spray (G or RT). Only the state change is announced.
-    input.gimbal = input.menuMode ? 0 : (keys.has(input.bindings.gimbalUp) ? 1 : 0) - (keys.has(input.bindings.gimbalDown) ? 1 : 0);
-    input.gimbalRoll = input.menuMode ? 0 : (keys.has(input.bindings.gimbalRollRight) ? 1 : 0) - (keys.has(input.bindings.gimbalRollLeft) ? 1 : 0);
-    const spray = !input.menuMode && (keys.has(input.bindings.spray) || padSpray);
-    if (spray !== sprayOn) { sprayOn = spray; emit('spray', { on: spray }); }
+    // Camera: arrows / [ ] on the keyboard, LB + right stick on the pad (rates -1..1).
+    const kGimbal = (keys.has(input.bindings.gimbalUp) ? 1 : 0) - (keys.has(input.bindings.gimbalDown) ? 1 : 0);
+    const kRoll = (keys.has(input.bindings.gimbalRollRight) ? 1 : 0) - (keys.has(input.bindings.gimbalRollLeft) ? 1 : 0);
+    input.gimbal = input.menuMode ? 0 : clamp(kGimbal + padGimbal, -1, 1);
+    input.gimbalRoll = input.menuMode ? 0 : clamp(kRoll + padRoll, -1, 1);
+    input.zoomRate = input.menuMode ? 0 : padZoom;
+
+    // Mission actions: F / X and R / Y. What they do follows the mission (bindings.js MISSION_ACTIONS).
+    // A hold action (spray) is on while the button is down; the others fire once per press.
+    for (let i = 0; i < 2; i++) {
+      const sl = slots[i];
+      const down = !input.menuMode && (keys.has(input.bindings[i ? 'action2' : 'action']) || padSlot[i]);
+      if (down && !sl.down) {
+        const act = missionAction(input.context, i);
+        if (act && act.hold) { sl.held = act.name; emit(act.name, { on: true }); }
+        else if (act) emit(act.name);
+      } else if (!down && sl.down && sl.held) {
+        emit(sl.held, { on: false });
+        sl.held = null;
+      }
+      sl.down = down;
+    }
 
     // Only the last-used device drives the drone, so a stale or drifting pad cannot fight the keyboard.
     const src = input.device === 'gamepad' ? pad : kbd;

@@ -20,7 +20,7 @@ test('defaults are valid and sanitize() repairs garbage without throwing', () =>
   assert.deepEqual(S.sanitize(null), S.DEFAULT_SETTINGS);
   assert.deepEqual(S.sanitize('x'), S.DEFAULT_SETTINGS);
   const bad = S.sanitize({
-    keyboard: { sensitivity: 99, ramp: 'fast', keys: { forward: 5, bogus: 'KeyZ', left: 'KeyL' } },
+    keyboard: { sensitivity: 99, ramp: 'fast', scheme: S.DEFAULT_SETTINGS.keyboard.scheme, keys: { forward: 5, bogus: 'KeyZ', left: 'KeyL' } },
     controller: { mode: 3, sensitivity: -1, deadzone: 'a', invertY: 'yes', rumble: null },
     graphics: { preset: 'ultra', targetFps: 144, renderScale: 5, shadows: 1, hudScale: 2 },
   });
@@ -37,15 +37,30 @@ test('defaults are valid and sanitize() repairs garbage without throwing', () =>
   assert.equal(bad.graphics.hudScale, 1);
 });
 
+test('keys saved with the old scheme (Q/E putar, G semprot) start again from the new defaults', () => {
+  const old = S.sanitize({ keyboard: { keys: { ...DEFAULT_KEYS, yawLeft: 'KeyQ', yawRight: 'KeyE', down: 'KeyC' } } }); // no scheme field
+  assert.deepEqual(old.keyboard.keys, DEFAULT_KEYS);
+  assert.equal(old.keyboard.keys.yawLeft, 'ArrowLeft');
+  assert.equal(old.keyboard.keys.action, 'KeyF');
+  const now = S.sanitize({ keyboard: { scheme: S.DEFAULT_SETTINGS.keyboard.scheme, keys: { ...DEFAULT_KEYS, home: 'KeyJ' } } });
+  assert.equal(now.keyboard.keys.home, 'KeyJ'); // current scheme: the player's own keys are kept
+});
+
+test('controller layout: auto, xbox or ps; anything else falls back to auto', () => {
+  assert.equal(S.DEFAULT_SETTINGS.controller.layout, 'auto');
+  assert.equal(S.sanitize({ controller: { layout: 'ps' } }).controller.layout, 'ps');
+  assert.equal(S.sanitize({ controller: { layout: 'switch' } }).controller.layout, 'auto');
+});
+
 test('duplicate key codes are rejected (all keys back to defaults)', () => {
-  const s = S.sanitize({ keyboard: { keys: { forward: 'KeyZ', back: 'KeyZ' } } });
+  const s = S.sanitize({ keyboard: { scheme: S.DEFAULT_SETTINGS.keyboard.scheme, keys: { forward: 'KeyZ', back: 'KeyZ' } } });
   assert.deepEqual(s.keyboard.keys, DEFAULT_KEYS);
 });
 
 test('settings survive a "reload": save to storage, load again, same values; broken storage falls back to defaults', () => {
   const st = fakeStorage();
   const s = S.sanitize({ ...S.DEFAULT_SETTINGS, controller: { ...S.DEFAULT_SETTINGS.controller, mode: 1, deadzone: 0.25, invertY: true },
-    keyboard: { ...S.DEFAULT_SETTINGS.keyboard, keys: S.remapKey(DEFAULT_KEYS, 'photo', 'KeyJ'), ramp: 2 }, graphics: { ...S.DEFAULT_SETTINGS.graphics, targetFps: 30, hudScale: 0.9 } });
+    keyboard: { ...S.DEFAULT_SETTINGS.keyboard, keys: S.remapKey(DEFAULT_KEYS, 'action', 'KeyJ'), ramp: 2 }, graphics: { ...S.DEFAULT_SETTINGS.graphics, targetFps: 30, hudScale: 0.9 } });
   assert.equal(S.saveSettings(st, s), true);
   assert.deepEqual(S.loadSettings(st), s);
   st.setItem(S.STORAGE_KEY, '{not json');
@@ -55,11 +70,11 @@ test('settings survive a "reload": save to storage, load again, same values; bro
 });
 
 test('remapKey swaps with the action that already uses the key, so codes stay unique', () => {
-  const k = S.remapKey(DEFAULT_KEYS, 'photo', 'KeyW');
-  assert.equal(k.photo, 'KeyW');
+  const k = S.remapKey(DEFAULT_KEYS, 'action', 'KeyW');
+  assert.equal(k.action, 'KeyW');
   assert.equal(k.forward, 'KeyF');
   assert.equal(new Set(Object.values(k)).size, Object.keys(k).length);
-  assert.equal(S.remapKey(DEFAULT_KEYS, 'photo', 'KeyJ').photo, 'KeyJ');
+  assert.equal(S.remapKey(DEFAULT_KEYS, 'action', 'KeyJ').action, 'KeyJ');
 });
 
 test('presets set their own values; a manual change makes the preset custom', () => {
@@ -90,8 +105,8 @@ test('approach() ramps, clamps and supports instant', () => {
 test('applySettings reaches the live input: remapped key, sensitivity, ramp, controller options, persisted mode', () => {
   const input = createInput();
   const s = S.sanitize({ ...S.DEFAULT_SETTINGS,
-    keyboard: { keys: S.remapKey(DEFAULT_KEYS, 'forward', 'KeyI'), sensitivity: 0.5, ramp: 2 },
-    controller: { mode: 1, sensitivity: 1.2, deadzone: 0.3, invertY: true, rumble: false } });
+    keyboard: { scheme: S.DEFAULT_SETTINGS.keyboard.scheme, keys: S.remapKey(DEFAULT_KEYS, 'forward', 'KeyI'), sensitivity: 0.5, ramp: 2 },
+    controller: { mode: 1, layout: 'ps', sensitivity: 1.2, deadzone: 0.3, invertY: true, rumble: false } });
   input.applySettings(s);
   fire('keydown', { code: 'KeyW' });
   input.poll(1 / 60);
@@ -104,6 +119,7 @@ test('applySettings reaches the live input: remapped key, sensitivity, ramp, con
   assert.equal(input.action.forward, 0.5);        // sensitivity caps the deflection
   fire('keyup', { code: 'KeyI' });
   assert.deepEqual([input.config.mode, input.config.deadzone, input.config.invertY, input.rumbleOn], [1, 0.3, true, false]);
+  assert.equal(input.padType, 'ps'); // layout chosen by hand wins over detection
 });
 
 test('instant ramp with zero dt does not produce NaN', () => {
@@ -157,16 +173,20 @@ test('settings screens: values step, clamp and write through the callbacks', () 
   const calls = [];
   const cb = { set: (p, v) => calls.push([p, v]), remap() {}, resetKeys() {}, back() {}, test() {}, preset: (p) => calls.push(['preset', p]), setCustom: (p, v) => calls.push(['custom', p, v]) };
   const get = () => S.DEFAULT_SETTINGS;
-  const kb = keyboardSpec(get, () => 'photo', cb);
+  const kb = keyboardSpec(get, () => 'action', cb);
   kb.items[0].step(-1); kb.items[1].step(-1);
   assert.deepEqual(calls, [['keyboard.sensitivity', 0.9], ['keyboard.ramp', 4]]);
-  assert.match(kb.items.find((i) => i.label === 'Foto').note, /tekan tombol/);
+  assert.match(kb.items.find((i) => i.label.startsWith('Aksi misi')).note, /tekan tombol/);
   const c = controllerSpec(get, cb);
-  c.items[0].step(1); c.items[3].step(1); c.items[2].step(-1);
+  c.items[0].step(1); c.items[4].step(1); c.items[3].step(-1);
   assert.deepEqual(calls.slice(2), [['controller.mode', 1], ['controller.invertY', true], ['controller.deadzone', 0.1]]);
   const g = graphicsSpec(get, cb);
   g.items[0].step(1); g.items[2].step(-1); g.items[3].step(1);
   assert.deepEqual(calls.slice(5), [['preset', 'high'], ['custom', 'graphics.renderScale', 0.7], ['custom', 'graphics.shadows', false]]);
+  const layout = c.items.find((i) => i.label === 'Layout tombol');
+  assert.equal(layout.note, 'Otomatis');
+  layout.step(1);
+  assert.deepEqual(calls.at(-1), ['controller.layout', 'xbox']);
 });
 
 test('graphics never change by themselves unless the player turns auto quality on', () => {

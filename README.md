@@ -40,12 +40,19 @@ Gateway memakai port 8000, jadi jalankan **salah satu** saja: gateway Python ata
 | Aksi | Keyboard | Controller (Mode 2) |
 | --- | --- | --- |
 | Gerak maju / mundur / kiri / kanan | W / S / A / D | Stick kanan |
-| Naik / turun | Spasi / C | Stick kiri atas / bawah |
-| Putar kiri / kanan | Q / E | Stick kiri kiri / kanan |
-| Takeoff / Land (tahan 0,6 detik) | X | A |
-| Return home (autopilot) | H | B |
+| Naik / turun | Spasi / Shift | Stick kiri atas / bawah |
+| Putar kiri / kanan | ← / → | Stick kiri kiri / kanan |
+| Takeoff / Land (tahan 0,6 detik) | X | A (✕) |
+| Return home (autopilot) | H | B (○) |
+| Aksi misi: semprot (tahan) di sawah, ambil / lepas paket di pengantaran, foto di inspeksi | F | X (□) |
+| Aksi kedua: tandai cacat di inspeksi, rekam di misi foto dan freeroam | R | Y (△) |
+| Arah kamera atas / bawah, miring kiri / kanan | ↑ / ↓, [ / ] (Home = lurus) | Tahan LB (L1) + stick kanan (D-pad atas = lurus) |
+| Zoom kamera drone | = / - atau roda mouse | Tahan LB (L1) + stick kiri atas / bawah, atau View (Create) |
+| Ganti pandangan | V | RB (R1), D-pad kiri / kanan |
 
-Aksi kamera dan misi (Tahap 8): **F** foto, **R** mulai/berhenti rekam, **M** tandai (M1 korban, M5 cacat), **G** semprot (tahan, M3), **T** mode panas, **P** ambil/lepas paket (M4), **V** kamera, **B** tambah objek (freeroam), **Enter** editor perintah, **Tab** panel AI, **Esc** jeda. Di controller: X foto, RT semprot (tahan), D-pad atas = tandai, kiri = rekam, kanan = ambil/lepas, bawah = mode panas, LB/RB kamera, Start jeda. Menu Jeda punya "Akhiri dan lihat skor" di misi utama (dipakai kalau misi tidak bisa selesai otomatis).
+Arti tombol aksi mengikuti misi (`MISSION_ACTIONS` di `src/bindings.js`), jadi pemain cukup ingat F / X dan R / Y. Lainnya: **T** mode panas (D-pad bawah), **B** tambah objek (freeroam), **Enter** editor perintah, **Tab** panel AI, **Esc** jeda (Menu / Options). Selama LB ditahan drone melayang di tempat dan stick hanya menggerakkan kamera. Menu Jeda punya "Lihat kontrol" (tabel lengkap) dan "Akhiri dan lihat skor" di misi utama.
+
+Nama tombol controller di layar mengikuti **Pengaturan → Controller → Layout tombol**: Otomatis (dari ID controller; Sony = PlayStation), Xbox (A B X Y, LB RB LT RT, View / Menu) atau PlayStation (✕ ○ □ △, L1 R1 L2 R2, Create / Options). Tombol keyboard yang disimpan dengan skema lama (Q / E putar, G semprot, P ambil paket) dikembalikan sekali ke bawaan baru.
 
 Pengaturan bawaan: deadzone 0,15 (radial), Mode 2. Mengubahnya lewat menu ada di Fase 5.
 
